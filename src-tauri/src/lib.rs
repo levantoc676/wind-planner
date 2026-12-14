@@ -89,7 +89,8 @@ fn open_data_dir(app: AppHandle) -> Result<(), String> {
 
 // ---------------- Google OAuth (Desktop app, PKCE + loopback) ----------------
 
-const SCOPES: &str = "openid email profile https://www.googleapis.com/auth/calendar";
+// Quyền tối thiểu: quản lý sự kiện + xem danh sách lịch (không xoá/chia sẻ được cả cuốn lịch)
+const SCOPES: &str = "openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
 
 fn rand_str(n: usize) -> String {
     rand::thread_rng().sample_iter(&Alphanumeric).take(n).map(char::from).collect()
