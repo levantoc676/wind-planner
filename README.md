@@ -12,13 +12,14 @@ Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tậ
 | **Học tập & mục tiêu** | Mục tiêu có hạn chót, các bước, thanh tiến độ; đẩy một bước vào kế hoạch hôm nay |
 | **Tập trung** | Pomodoro 25/5, gắn với một việc, thống kê phút tập trung |
 | **Chi tiêu** | Thu/chi theo tháng, nhập nhanh kiểu `45k`, `2tr`; chi theo nhóm |
+| **Tài khoản** | Kết nối một hoặc nhiều tài khoản Google, chọn lịch hiển thị, đồng bộ hai chiều với Google Calendar |
 | **Lưu trữ / Cài đặt** | Việc đã xong; giao diện tối, thông báo, mở cùng Windows, sao lưu/khôi phục JSON |
 
 Phím tắt: `N` thêm việc · `Ctrl+K` thêm nhanh · `1`–`6` chuyển trang · `Esc` đóng hộp thoại.
 
-## Chạy thử ngay (không cần cài gì)
+## Chạy nhanh
 
-Mở `src/index.html` bằng Chrome/Edge.
+Nhấp đúp `run.bat`. Máy có Node.js và Rust thì mở bản app, không có thì mở bản web trong trình duyệt.
 
 ## Build ra file .exe bằng Tauri (trên Windows)
 
@@ -51,10 +52,21 @@ Lần đầu mở bản .exe, app tự bật **mở cùng Windows**. Muốn tắ
 
 ## Dữ liệu được lưu ở đâu?
 
-- Bản .exe: trong WebView2 của app (`%LOCALAPPDATA%\vn.wind.planner\`).
-- Bản mở bằng trình duyệt: localStorage của trình duyệt đó.
+- **Bản .exe**: file `%APPDATA%\vn.wind.planner\data.json` (thường là `C:\Users\<tên>\AppData\Roaming\vn.wind.planner\data.json`). Mỗi lần lưu, bản trước được giữ lại ở `data.json.bak`. Mở nhanh: **Cài đặt → Nơi lưu dữ liệu → Mở thư mục**.
+- **Bản web** (mở `src/index.html`): localStorage của trình duyệt.
+- Lần đầu chạy bản .exe, dữ liệu cũ trong localStorage của WebView được tự chuyển sang `data.json`.
+- Mã truy cập Google cũng nằm trong `data.json`, không gửi đi đâu ngoài Google. Đừng chia sẻ file này.
 
-Hai nơi này **không dùng chung**. Để chuyển dữ liệu sang chỗ khác: **Cài đặt → Xuất file** rồi **Nhập file** ở bên kia. Nên sao lưu định kỳ.
+## Đồng bộ Google Calendar
+
+1. Tạo OAuth Client loại **Desktop app** trên Google Cloud. Hướng dẫn từng bước có trong trang **Tài khoản** của app.
+2. Dán Client ID và Client secret vào app, rồi bấm **+ Kết nối tài khoản Google**.
+3. Cách đồng bộ:
+   - Việc có ngày trong Wind được tạo thành sự kiện trong lịch chính (việc có giờ dài 30 phút, việc không có giờ là sự kiện cả ngày). Việc hoàn thành có thêm "✓ " ở đầu tên.
+   - Việc sửa trên Google (tên, ngày, giờ, ghi chú, thêm/bỏ ✓) được cập nhật ngược về Wind.
+   - Xoá ở bên nào thì bên kia cũng bị xoá.
+   - Sự kiện Google khác hiện trong Wind ở chế độ chỉ xem (60 ngày trước → 180 ngày tới).
+   - App tự đồng bộ khi mở, mỗi 10 phút, và vài giây sau mỗi lần bạn sửa việc.
 
 ## Đổi icon
 
