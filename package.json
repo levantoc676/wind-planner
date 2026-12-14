@@ -1,0 +1,14 @@
+{
+  "name": "wind-planner",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Kế hoạch, ghi chú, thói quen, học tập, tập trung, chi tiêu — tất cả trong một app",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
