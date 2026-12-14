@@ -53,6 +53,25 @@ fn data_path(app: AppHandle) -> Result<String, String> {
     Ok(data_file(&app)?.to_string_lossy().to_string())
 }
 
+// ---------------- Nhạc báo thức tự chọn: lưu dạng data URL trong alarm-sound.txt ----------------
+
+fn sound_file(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(data_file(app)?.with_file_name("alarm-sound.txt"))
+}
+
+#[tauri::command]
+fn save_sound(app: AppHandle, data: String) -> Result<(), String> {
+    if !data.starts_with("data:audio/") {
+        return Err("Không phải file âm thanh".into());
+    }
+    std::fs::write(sound_file(&app)?, data.as_bytes()).map_err(err)
+}
+
+#[tauri::command]
+fn load_sound(app: AppHandle) -> Result<Option<String>, String> {
+    Ok(std::fs::read_to_string(sound_file(&app)?).ok())
+}
+
 fn open_target(target: &str) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
@@ -256,6 +275,8 @@ pub fn run() {
             data_path,
             open_url,
             open_data_dir,
+            save_sound,
+            load_sound,
             google_auth,
             google_refresh,
             google_api

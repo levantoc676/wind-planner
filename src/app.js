@@ -42,6 +42,7 @@
     text: svg('<path d="M4 6h16M4 11h16M4 16h10"/>'),
     repeat: svg('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
     tag: svg('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'),
+    bell: svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'),
     ext: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
   };
 
@@ -414,6 +415,8 @@
       rows:
         timeRow(t.date, allDay, t.time || "09:00", t.endTime || "", "", true) +
         evRow(I.repeat, `<select class="in" name="repeat">${Object.entries(REPEAT).map(([k, v]) => `<option value="${k}" ${t.repeat === k ? "selected" : ""}>${v}</option>`).join("")}</select>`) +
+        evRow(I.bell, `<select class="in" name="alert">${Object.entries(ALERTS).map(([k, v]) => `<option value="${k}" ${alertOf(t) === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+          <div class="muted ev-hint" data-alert-hint></div>`, "ev-alert") +
         evRow(I.text, `<textarea class="in" name="note" placeholder="Thêm mô tả">${esc(t.note)}</textarea>`) +
         evRow(I.tag, `<select class="in" name="cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${t.cat === k ? "selected" : ""}>${v}</option>`).join("")}</select>`) +
         evRow(I.cal, cal, "ev-cal"),
@@ -423,14 +426,28 @@
       const sb = m.querySelector('[data-ev="star"]');
       sb.onclick = () => { star = !star; sb.classList.toggle("on", star); sb.innerHTML = star ? I.starOn : I.star; };
       if (!t.endTime && t.time) { const [h, mi] = t.time.split(":").map(Number); f.endTime.value = hm(new Date(2000, 0, 1, h, mi + 30)); }
+      // Gợi ý cho ô Thông báo: chỉ áp dụng khi việc có giờ cụ thể
+      const hint = m.querySelector("[data-alert-hint]");
+      const syncAlert = () => {
+        const timed = !f.allDay.checked && f.time.value;
+        f.alert.disabled = !timed;
+        hint.textContent = !timed ? "Chọn giờ cụ thể để được báo khi đến giờ"
+          : f.alert.value === "repeat" ? `Phát nhạc + thông báo, nhắc lại mỗi ${repeatEvery()} phút đến khi bấm Tắt hoặc Xong`
+          : f.alert.value === "once" ? "Phát nhạc + thông báo một lần khi đến giờ" : "";
+      };
+      ["change", "input"].forEach(ev => [f.allDay, f.time, f.alert].forEach(x => x.addEventListener(ev, syncAlert)));
+      syncAlert();
       f.addEventListener("submit", e => {
         e.preventDefault();
         const timed = !f.allDay.checked && f.time.value;
+        const oldWhen = t.date + " " + t.time;
         Object.assign(t, {
           title: f.title.value.trim(), note: f.note.value.trim(), date: f.date.value || null,
           time: timed ? f.time.value : "", endTime: timed ? f.endTime.value : "",
-          repeat: f.repeat.value, cat: f.cat.value, star,
+          repeat: f.repeat.value, cat: f.cat.value, star, alert: f.alert.value,
         });
+        // đổi ngày/giờ → cho phép báo lại theo giờ mới
+        if (!isNew && oldWhen !== t.date + " " + t.time) { delete S.notified[t.id + "|" + today()]; dismissAlarm(t.id + "|" + today()); }
         if (!t.date) t.repeat = "none";
         if (isNew) S.tasks.push(t);
         dirty(t);
@@ -747,7 +764,20 @@
       <div class="page-head"><h1>Cài đặt</h1></div>
       <div class="scroll" style="flex:1"><div class="settings">
         <div class="panel setting"><div class="t"><b>Giao diện tối</b><small>Đổi màu sáng/tối</small></div><button class="switch ${S.settings.theme === "dark" ? "on" : ""}" data-act="setTheme"></button></div>
-        <div class="panel setting"><div class="t"><b>Thông báo nhắc việc</b><small>Hiện thông báo khi tới giờ của một việc (khi app đang mở)</small></div><button class="switch ${S.settings.notify ? "on" : ""}" data-act="setNotify"></button></div>
+        <div class="panel setting"><div class="t"><b>Thông báo nhắc việc</b><small>Đến giờ: thông báo Windows + phát nhạc (khi app đang mở, kể cả thu nhỏ)</small></div><button class="switch ${S.settings.notify ? "on" : ""}" data-act="setNotify"></button></div>
+        <div class="panel setting"><div class="t"><b>Kiểu thông báo mặc định</b><small>Áp dụng cho việc chưa chọn riêng và sự kiện Google</small></div>
+          <select class="in" id="setAlert">${["once", "repeat"].map(k => `<option value="${k}" ${(S.settings.alertDefault || "once") === k ? "selected" : ""}>${ALERTS[k]}</option>`).join("")}</select></div>
+        <div class="panel setting"><div class="t"><b>Nhắc lại mỗi</b><small>Với kiểu “Lặp lại đến khi tắt” (tối đa ${MAX_RINGS} lần)</small></div>
+          <select class="in" id="setEvery">${[1, 2, 5, 10, 15, 30].map(n => `<option value="${n}" ${repeatEvery() === n ? "selected" : ""}>${n} phút</option>`).join("")}</select></div>
+        <div class="panel setting"><div class="t"><b>Nhạc báo thức</b><small id="soundHint">${S.settings.sound === "custom" ? "Đang dùng file nhạc của bạn" : S.settings.sound === "link" ? "Đang dùng link nhạc bên ngoài" : "Chọn giai điệu có sẵn, file nhạc trên máy hoặc link nhạc"}</small></div>
+          <select class="in" id="setSound">${Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}" ${(S.settings.sound || "melody") === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+          <button class="btn" data-act="pickSound">Chọn file…</button><input type="file" id="soundFile" accept="audio/*" hidden/>
+          <button class="btn" data-act="testSound">Nghe thử</button></div>
+        ${S.settings.sound === "link" ? `<div class="panel setting"><div class="t"><b>Link nhạc</b><small id="linkHint">${linkHint(S.settings.soundUrl)}</small>
+          <input class="in" id="soundUrl" type="url" placeholder="https://… (link file .mp3 hoặc YouTube, Spotify, Zing MP3…)" value="${esc(S.settings.soundUrl || "")}" style="width:100%;margin-top:8px"/></div>
+          <button class="btn primary" data-act="saveSoundUrl">Lưu link</button></div>` : ""}
+        <div class="panel setting"><div class="t"><b>Âm lượng</b><small id="volHint">${Math.round(Sound.vol() * 100)}%</small></div>
+          <input type="range" id="setVol" min="0" max="100" step="5" value="${Math.round(Sound.vol() * 100)}" style="width:180px"/></div>
         <div class="panel setting"><div class="t"><b>Mở cùng Windows</b><small id="asHint">${isTauri() ? "Tự mở Wind Planner khi bật máy" : "Chỉ có trong bản app .exe"}</small></div><button class="switch" id="asSwitch" data-act="setAutostart" ${isTauri() ? "" : "disabled style='opacity:.4'"}></button></div>
         <div class="panel setting"><div class="t"><b>Nơi lưu dữ liệu</b><small id="dataPath">${isTauri() ? "Đang lấy đường dẫn…" : "Bản web: lưu trong trình duyệt này (localStorage). Bản .exe lưu ra file data.json."}</small></div>${isTauri() ? `<button class="btn" data-act="openDataDir">Mở thư mục</button>` : ""}</div>
         <div class="panel setting"><div class="t"><b>Sao lưu dữ liệu</b><small>Tải toàn bộ dữ liệu ra file JSON</small></div><button class="btn" data-act="exportData">Xuất file</button></div>
@@ -764,11 +794,50 @@
         save(); render(); toast("Đã khôi phục dữ liệu", file.name);
       } catch (err) { toast("Không nhập được", String(err.message || err)); }
     });
+    $("#setAlert").addEventListener("change", e => { S.settings.alertDefault = e.target.value; save(); });
+    $("#setEvery").addEventListener("change", e => { S.settings.repeatEvery = +e.target.value; save(); });
+    $("#setSound").addEventListener("change", async e => {
+      S.settings.sound = e.target.value; save();
+      if (e.target.value === "custom" && !(await Sound.loadCustom())) return $("#soundFile").click();
+      if (e.target.value === "link") { render(); const i = $("#soundUrl"); if (i && !i.value) return i.focus(); }
+      Sound.play();
+    });
+    $("#setVol").addEventListener("input", e => { S.settings.volume = +e.target.value / 100; $("#volHint").textContent = e.target.value + "%"; if (Sound.audio) Sound.audio.volume = Sound.vol(); save(); });
+    $("#soundFile").addEventListener("change", async e => {
+      const file = e.target.files[0]; if (!file) return;
+      const max = isTauri() ? 15 : 3; // MB — bản web lưu trong localStorage nên giới hạn nhỏ
+      if (file.size > max * 1024 * 1024) return toast("File quá lớn", `Tối đa ${max} MB`);
+      try {
+        let data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
+        // một số file (m4a, flac…) không có MIME → gắn audio/* để WebView phát được
+        data = data.replace(/^data:[^;,]*/, "data:" + (/^audio\//.test(file.type) ? file.type : "audio/mpeg"));
+        if (isTauri()) await invoke("save_sound", { data }); else localStorage.setItem(SOUND_KEY, data);
+        Sound.custom = data; S.settings.sound = "custom"; save(); render();
+        toast("Đã đặt nhạc báo thức", file.name); Sound.play("custom", 8000);
+      } catch (err) { toast("Không dùng được file này", String(err.message || err)); }
+    });
+    const su = $("#soundUrl");
+    if (su) {
+      su.addEventListener("input", () => { $("#linkHint").textContent = linkHint(su.value.trim()); });
+      su.addEventListener("keydown", e => { if (e.key === "Enter") actions.saveSoundUrl(); });
+    }
     if (isTauri()) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu bản trước vào data.json.bak)"; }).catch(() => {});
     autostartState().then(on => { const sw = $("#asSwitch"); if (sw && on != null) sw.classList.toggle("on", !!on); });
   }
   Object.assign(actions, {
     setTheme: () => { S.settings.theme = S.settings.theme === "dark" ? "light" : "dark"; save(); render(); },
+    pickSound: () => $("#soundFile").click(),
+    saveSoundUrl: () => {
+      const url = $("#soundUrl").value.trim();
+      if (url && !validUrl(url)) return toast("Link không hợp lệ", "Link phải bắt đầu bằng http:// hoặc https://");
+      S.settings.soundUrl = url; save();
+      toast(url ? "Đã lưu link nhạc" : "Đã xoá link nhạc", url ? (isAudioUrl(url) ? "Sẽ phát ngay trong app khi đến giờ" : "Sẽ mở link khi đến giờ") : "Báo thức dùng giai điệu có sẵn");
+    },
+    testSound: el => {
+      if (Sound.timer || Sound.audio) { Sound.stop(); el.textContent = "Nghe thử"; return; }
+      Sound.play(undefined, 8000); el.textContent = "Dừng";
+      setTimeout(() => { if (el.isConnected) el.textContent = "Nghe thử"; }, 8000);
+    },
     setNotify: () => { S.settings.notify = !S.settings.notify; save(); render(); if (S.settings.notify) askNotifyPermission(); },
     setAutostart: async el => {
       if (!isTauri()) return;
@@ -1162,38 +1231,200 @@
     if (undo) el.querySelector("button").onclick = () => { undo(); el.remove(); };
     $("#toasts").appendChild(el); setTimeout(() => el.remove(), undo ? 6000 : 3500);
   }
-  function beep() {
+  // ---------- Âm thanh báo thức ----------
+  // Giai điệu tổng hợp bằng WebAudio (không cần file) + tuỳ chọn file nhạc riêng của người dùng
+  const SOUNDS = { melody: "Giai điệu", bell: "Chuông ngân", beep: "Bíp bíp", custom: "File nhạc của bạn", link: "Link nhạc bên ngoài", off: "Tắt tiếng" };
+  // Link thẳng tới file âm thanh → phát trong app; còn lại (YouTube, Spotify, Zing MP3…) → mở bằng trình duyệt/app mặc định
+  const isAudioUrl = u => /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|webm)([?#]|$)/i.test(u || "");
+  const validUrl = u => { try { return /^https?:$/.test(new URL(u).protocol); } catch (e) { return false; } };
+  const linkHint = u => !u ? "Dán link nhạc rồi bấm Lưu link"
+    : !validUrl(u) ? "Link phải bắt đầu bằng http:// hoặc https://"
+    : isAudioUrl(u) ? "Link file nhạc → phát ngay trong app, nút Tắt sẽ dừng nhạc"
+    : "Link trang nghe nhạc → mở bằng trình duyệt/app khi đến giờ (lần nhắc lại sau dùng giai điệu có sẵn)";
+  const openExternal = url => isTauri() ? invoke("open_url", { url }).catch(e => toast("Không mở được link", String(e))) : window.open(url, "_blank");
+  const TUNES = {
+    melody: { len: 2.6, type: "triangle", notes: [[523.25, 0, .32], [659.25, .3, .32], [783.99, .6, .32], [1046.5, .9, .65], [783.99, 1.5, .28], [1046.5, 1.8, .6]] },
+    bell: { len: 2.6, type: "sine", bell: true, notes: [[880, 0, 1.3], [659.25, .65, 1.7]] },
+    beep: { len: 1.3, type: "square", notes: [[988, 0, .12], [988, .2, .12], [988, .4, .12], [988, .6, .12]] },
+  };
+  const SOUND_KEY = "wind-planner-sound";
+  const Sound = {
+    ctx: null, timer: null, audio: null, custom: undefined,
+    ac() {
+      this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      return this.ctx;
+    },
+    vol: () => Math.max(0, Math.min(1, S.settings.volume ?? .8)),
+    tone(f, at, dur, type, bell) {
+      const ctx = this.ac(), v = this.vol() * .35;
+      [[f, 1], ...(bell ? [[f * 2.76, .35], [f * 5.4, .12]] : [])].forEach(([fr, k]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.value = fr; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v * k), at + .015);
+        g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+        o.start(at); o.stop(at + dur + .05);
+      });
+    },
+    async loadCustom() {
+      if (this.custom !== undefined) return this.custom;
+      try { this.custom = isTauri() ? await invoke("load_sound") : localStorage.getItem(SOUND_KEY); } catch (e) { this.custom = null; }
+      return this.custom;
+    },
+    // Phát nhạc trong `ms` mili-giây (lặp giai điệu); ms = 0 → phát đúng 1 lượt
+    // Phát một nguồn âm thanh (file/URL); lỗi tải (link hỏng, mất mạng) → chuyển sang giai điệu có sẵn
+    playSrc(src, ms) {
+      const a = this.audio = new Audio(src);
+      a.volume = this.vol(); a.loop = ms > 0;
+      const fallback = () => { if (this.audio === a) this.play("melody", ms); };
+      a.addEventListener("error", fallback, { once: true });
+      a.play().catch(err => { if (err && err.name !== "AbortError") fallback(); });
+      this.timer = setTimeout(() => this.stop(), ms || 120000);
+    },
+    // opts.openLink: với link trang nghe nhạc, có mở trình duyệt lần này không (tránh mở cả chục tab khi báo lặp)
+    async play(kind = S.settings.sound || "melody", ms = 0, opts = {}) {
+      this.stop();
+      if (kind === "off") return;
+      if (kind === "custom") {
+        const src = await this.loadCustom();
+        if (src) return this.playSrc(src, ms);
+        kind = "melody"; // chưa chọn file → dùng giai điệu có sẵn
+      }
+      if (kind === "link") {
+        const url = S.settings.soundUrl;
+        if (validUrl(url) && isAudioUrl(url)) return this.playSrc(url, ms);
+        if (validUrl(url) && opts.openLink !== false) return openExternal(url);
+        kind = "melody"; // chưa có link, hoặc lần nhắc lại của link trang web → giai điệu có sẵn
+      }
+      const tune = TUNES[kind] || TUNES.melody;
+      const end = Date.now() + (ms || tune.len * 1000 * 2); // 1 lần = 2 lượt giai điệu
+      const loop = () => {
+        if (Date.now() >= end) return this.stop();
+        const t0 = this.ac().currentTime + .05;
+        tune.notes.forEach(([f, at, d]) => this.tone(f, t0 + at, d, tune.type, tune.bell));
+        this.timer = setTimeout(loop, tune.len * 1000);
+      };
+      loop();
+    },
+    stop() {
+      clearTimeout(this.timer); this.timer = null;
+      if (this.audio) { this.audio.pause(); this.audio = null; }
+    },
+  };
+  // WebView chỉ cho phát âm thanh sau khi người dùng tương tác: mở khoá AudioContext ở lần bấm đầu tiên
+  document.addEventListener("pointerdown", () => { try { Sound.ac(); } catch (e) { /* */ } }, { once: true, capture: true });
+
+  function askNotifyPermission() {
+    if (isTauri()) return; // app Windows: plugin thông báo luôn được phép
+    try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) { /* */ }
+  }
+  // Thông báo hệ thống (Action Center của Windows)
+  function nativeNotify(title, body) {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      [0, .18].forEach(t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
-        g.gain.setValueAtTime(.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(.2, ctx.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + t + .15);
-        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .16); });
-    } catch (e) { /* không có âm thanh */ }
+      if (isTauri()) invoke("plugin:notification|notify", { options: { title, body } }).catch(() => {});
+      else if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body });
+    } catch (e) { /* */ }
   }
-  function askNotifyPermission() { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) { /* */ } }
-  function notify(title, body) {
-    toast(title, body); beep();
-    try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body }); } catch (e) { /* */ }
+  function notify(title, body) { toast(title, body); Sound.play(); nativeNotify(title, body); }
+
+  // ---------- Báo thức khi đến giờ ----------
+  const ALERTS = { once: "Thông báo 1 lần", repeat: "Lặp lại đến khi tắt", off: "Không thông báo" };
+  const alertOf = t => t.alert || S.settings.alertDefault || "once";
+  const repeatEvery = () => S.settings.repeatEvery || 5; // phút
+  const MAX_RINGS = 12;  // lặp tối đa 12 lần rồi tự dừng
+  const RING_MS = 60000; // chế độ lặp: mỗi lần reo nhạc chạy tối đa 1 phút
+  const SNOOZE_MIN = 5;
+  const Alarms = new Map(); // key -> { key, title, body, mode, taskId, ds, count, nextAt }
+
+  function ensureAlarmBox() {
+    let box = $("#alarms");
+    if (!box) { box = document.createElement("div"); box.id = "alarms"; box.className = "alarms"; document.body.appendChild(box); }
+    return box;
   }
+  function alarmCard(a) {
+    const box = ensureAlarmBox();
+    let el = box.querySelector(`[data-key="${CSS.escape(a.key)}"]`);
+    if (!el) { el = document.createElement("div"); el.className = "alarm"; el.dataset.key = a.key; box.prepend(el); }
+    const t = a.taskId && findTask(a.taskId);
+    const sub = a.mode === "repeat"
+      ? `Lần ${a.count}/${MAX_RINGS} · nhắc lại sau ${repeatEvery()} phút nếu chưa tắt`
+      : "Thông báo 1 lần";
+    el.innerHTML = `
+      <div class="alarm-ic">${I.bell}</div>
+      <div class="alarm-b"><b>${esc(a.title)}</b><span>${esc(a.body)}</span><small>${esc(sub)}</small></div>
+      <div class="alarm-act">
+        ${t ? `<button class="btn tiny" data-al="done">Xong</button>` : ""}
+        <button class="btn tiny" data-al="snooze">Báo lại ${SNOOZE_MIN}'</button>
+        <button class="btn tiny primary" data-al="stop">Tắt</button>
+      </div>`;
+    el.querySelector('[data-al="stop"]').onclick = () => dismissAlarm(a.key);
+    el.querySelector('[data-al="snooze"]').onclick = () => snoozeAlarm(a.key);
+    const d = el.querySelector('[data-al="done"]');
+    if (d) d.onclick = () => { dismissAlarm(a.key); if (!isDone(t, a.ds)) toggleDone(t, a.ds); };
+  }
+  function removeCard(key) { const el = document.querySelector(`#alarms [data-key="${CSS.escape(key)}"]`); if (el) el.remove(); }
+  function ringingAny() { return [...Alarms.values()].some(a => a.ringing); }
+  function ring(a) {
+    a.count++;
+    a.ringing = true;
+    nativeNotify(a.title, a.body + (a.mode === "repeat" && a.count > 1 ? ` (nhắc lần ${a.count})` : ""));
+    alarmCard(a);
+    Sound.play(undefined, a.mode === "repeat" ? RING_MS : 0, { openLink: a.count === 1 || a.snoozed });
+    a.snoozed = false;
+    clearTimeout(a.ringOff);
+    a.ringOff = setTimeout(() => { a.ringing = false; }, a.mode === "repeat" ? RING_MS : 8000);
+    a.nextAt = a.mode === "repeat" && a.count < MAX_RINGS ? Date.now() + repeatEvery() * 60000 : null;
+  }
+  function startAlarm(o) {
+    if (Alarms.has(o.key)) return;
+    const a = { count: 0, ...o };
+    Alarms.set(a.key, a);
+    ring(a);
+  }
+  function stopSoundIfIdle() { if (!ringingAny()) Sound.stop(); }
+  function dismissAlarm(key, auto) {
+    const a = Alarms.get(key); if (!a) return;
+    clearTimeout(a.ringOff); Alarms.delete(key); removeCard(key);
+    if (auto) stopSoundIfIdle(); else Sound.stop(); // người dùng bấm Tắt → im lặng ngay
+  }
+  function snoozeAlarm(key) {
+    const a = Alarms.get(key); if (!a) return;
+    clearTimeout(a.ringOff); a.ringing = false; a.snoozed = true;
+    a.nextAt = Date.now() + SNOOZE_MIN * 60000;
+    removeCard(key); stopSoundIfIdle();
+    toast("Sẽ báo lại sau " + SNOOZE_MIN + " phút", a.title);
+  }
+  // Gọi định kỳ: reo lại các báo thức lặp/báo lại, tự tắt khi việc đã được đánh dấu xong
+  function tickAlarms() {
+    const now = Date.now();
+    for (const a of [...Alarms.values()]) {
+      const t = a.taskId && findTask(a.taskId);
+      if (a.taskId && (!t || isDone(t, a.ds))) { dismissAlarm(a.key, true); continue; }
+      if (a.nextAt && now >= a.nextAt) ring(a);
+    }
+  }
+
   function checkReminders() {
+    tickAlarms();
     if (!S.settings.notify) return;
     const now = new Date(), td = today(), hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const lateMin = time => (now.getHours() * 60 + now.getMinutes()) - (+time.slice(0, 2) * 60 + +time.slice(3));
     tasksOn(td).forEach(t => {
       if (!t.time || isDone(t, td)) return;
-      const key = t.id + "|" + td;
+      const key = t.id + "|" + td, mode = alertOf(t);
       if (t.time <= hm && !S.notified[key]) {
-        const late = (now.getHours() * 60 + now.getMinutes()) - (+t.time.slice(0, 2) * 60 + +t.time.slice(3));
         S.notified[key] = true; save();
-        if (late <= 10) notify("⏰ " + t.title, t.note || `Đến giờ rồi (${t.time})`);
+        if (mode !== "off" && lateMin(t.time) <= 10)
+          startAlarm({ key, mode, taskId: t.id, ds: td, title: "⏰ " + t.title, body: t.note || `Đến giờ rồi (${t.time}${t.endTime ? " – " + t.endTime : ""})` });
       }
     });
     eventsOn(td).forEach(e => {
       if (e.allDay || !e.time) return;
-      const key = "g" + e.id + "|" + td;
+      const key = "g" + e.id + "|" + td, mode = S.settings.alertDefault || "once";
       if (e.time <= hm && !S.notified[key]) {
-        const late = (now.getHours() * 60 + now.getMinutes()) - (+e.time.slice(0, 2) * 60 + +e.time.slice(3));
         S.notified[key] = true; save();
-        if (late <= 10) notify("📅 " + e.title, `${e.time}–${e.endTime} · ${e.calName}`);
+        if (mode !== "off" && lateMin(e.time) <= 10)
+          startAlarm({ key, mode, title: "📅 " + e.title, body: `${e.time}–${e.endTime} · ${e.calName}` });
       }
     });
     // dọn khoá nhắc cũ
@@ -1228,7 +1459,7 @@
   setInterval(() => {
     checkReminders();
     if (today() !== lastDay) { lastDay = today(); if (!$("#modalRoot").children.length && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); }
-  }, 20000);
+  }, 10000);
 
   (async () => {
     S = await load();

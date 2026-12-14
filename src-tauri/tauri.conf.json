@@ -17,7 +17,8 @@
         "minWidth": 1000,
         "minHeight": 640,
         "center": true,
-        "maximized": true
+        "maximized": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"
       }
     ],
     "security": {

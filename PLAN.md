@@ -27,6 +27,11 @@
 - ✅ Chi tiêu (thu/chi theo tháng, nhập `45k`, `2tr`, chi theo nhóm)
 - ✅ Lưu trữ việc đã xong, sao lưu/khôi phục JSON
 - ✅ Phím tắt: N, Ctrl+K, 1–6, Esc
+- ✅ Báo thức khi đến giờ: thông báo Windows + phát nhạc + thẻ báo thức (Tắt / Báo lại 5' / Xong)
+  - Mỗi việc chọn: Thông báo 1 lần (mặc định) / Lặp lại đến khi tắt (mỗi N phút, tối đa 12 lần) / Không thông báo
+  - Nhạc: 3 giai điệu có sẵn hoặc file nhạc riêng (lưu `alarm-sound.txt` cạnh `data.json`), chỉnh âm lượng
+  - Link nhạc bên ngoài: link file (.mp3…) phát trong app; link YouTube/Spotify/Zing MP3 mở bằng trình duyệt khi đến giờ
+- ⬜ Báo thức cả khi đã đóng cửa sổ (cần chạy nền ở khay hệ thống)
 - ⬜ Kéo-thả việc để đổi ngày/giờ
 - ⬜ Tìm kiếm chung (việc + sự kiện + ghi chú)
 
