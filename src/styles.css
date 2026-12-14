@@ -1,6 +1,6 @@
 :root {
   /* Mệnh Thổ (Mậu Dần 1998): màu đất, vàng, cam đất nung (Thổ) + đỏ/cam (Hoả sinh Thổ). Tránh xanh lá (Mộc khắc Thổ). */
-  --bg: #f6f2ec;
+  --bg: #f8f6f2;
   --panel: rgba(255, 253, 250, 0.82);
   --panel-solid: #fdfbf8;
   --card: rgba(255, 254, 252, 0.94);
@@ -63,9 +63,9 @@ button { cursor: pointer; }
 /* Background forest */
 .bg { position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(1200px 600px at 70% -10%, rgba(255,255,255,.7), transparent 60%), var(--bg); }
-.trees { position: absolute; bottom: 0; width: 100%; height: 48vh; }
-.trees .far { fill: var(--tree-far); opacity: .65; }
-.trees .near { fill: var(--tree-near); opacity: .6; }
+.trees { position: absolute; bottom: 0; width: 100%; height: 34vh; }
+.trees .far { fill: var(--tree-far); opacity: .45; }
+.trees .near { fill: var(--tree-near); opacity: .4; }
 .trees .sun { fill: var(--sun); opacity: .35; }
 
 /* Sidebar */
@@ -390,3 +390,23 @@ select.in { cursor: pointer; }
 .ev-foot .spacer { flex: 1; }
 .ev-cal .ev-c { justify-content: flex-start; }
 .ev-c > select.in { align-self: flex-start; min-width: 200px; }
+
+/* --- Đợt 4: lịch Google giống việc, hôm nay nổi bật, lịch tháng rộng --- */
+.sync-dot.ok { background: #4caf6a; box-shadow: 0 0 0 3px rgba(76,175,106,.18); }
+.badge.calb { background: color-mix(in srgb, var(--gc) 14%, transparent); color: color-mix(in srgb, var(--gc) 55%, var(--ink)); display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.badge.calb i { width: 7px; height: 7px; border-radius: 50%; background: var(--gc); }
+.card .check, .mini .check { flex: none; }
+.day.is-today { background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 22px; padding: 18px 14px; margin: 4px -14px; border-bottom-color: transparent; }
+.today-pill { display: inline-block; background: var(--accent); color: #fff; padding: 3px 12px; border-radius: 999px; font-size: 13px; }
+.day-head.is-today .num { color: var(--accent); }
+.plan.mode-month { grid-template-columns: minmax(0, 1fr); }
+.plan.mode-month .left { display: none; }
+.plan.mode-month .month { grid-template-rows: auto; grid-auto-rows: minmax(calc((100vh - 330px) / 6), 1fr); height: 100%; }
+.plan.mode-month .cell { min-height: 0; overflow: hidden; }
+.cell.today { background: color-mix(in srgb, var(--accent) 10%, var(--card)); border-color: var(--accent); }
+/* logo cạnh chữ Wind */
+.brand { gap: 12px; }
+.logo { width: 44px; height: 44px; padding: 5px; border: 0; border-radius: 14px; background: linear-gradient(160deg, #f6e8d6, #ecd3b4); box-sizing: border-box; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(120, 80, 40, .12); }
+.logo svg { width: 34px; height: 34px; }
+[data-theme="dark"] .logo { background: linear-gradient(160deg, #3a2c20, #2c2118); }
+.check.ro { border-style: dashed; opacity: .5; cursor: default; }

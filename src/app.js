@@ -54,17 +54,7 @@
       id: uid(), title, note, date, time, repeat: "none", star: false, done: false, doneDates: [], skipDates: [], cat: "work", createdAt: Date.now(), ...extra
     });
     return {
-      tasks: [
-        mk("Dành 10 phút lên kế hoạch hôm nay", "Chọn một việc quan trọng nhất, làm nó trước.", t, "08:00", { cat: "life" }),
-        mk("Gửi báo cáo tuần trước giờ họp", "Kiểm tra số liệu lần cuối.", t, "09:00", { star: true }),
-        mk("Đi bộ một vòng, để đầu óc nghỉ ngơi", "20 phút không màn hình.", t, "17:30", { cat: "life" }),
-        mk("Đọc vài trang sách", "Ví dụ về thói quen lặp mỗi ngày.", addDays(t, 1), "21:00", { repeat: "daily", cat: "study" }),
-        mk("Chuẩn bị bản tóm tắt cho trưởng nhóm", "Ba điều đã xong, hai điểm cần quyết định.", addDays(t, 1)),
-        mk("Ôn Java: Spring Transaction", "Propagation, isolation, rollback rules.", addDays(t, 2), "20:00", { cat: "study", star: true }),
-        mk("Phản hồi đề xuất workshop", "", addDays(t, -1), "15:00", { star: true }),
-        mk("Lên ý tưởng video tuần này", "", null, "", { cat: "life" }),
-        mk("Dọn hộp thư, giữ lại điều quan trọng", "", null),
-      ],
+      tasks: [],
       notes: [
         { id: uid(), title: "Chào mừng đến Wind 🌿", body: "Mọi thứ ở một nơi: kế hoạch, ghi chú, thói quen, học tập, tập trung và chi tiêu.\n\n• Ctrl+K hoặc N: thêm việc nhanh\n• Ô 'Ghi nhanh' ở góc trái: Ctrl+Enter để lưu thành ghi chú\n• Cài đặt → Sao lưu dữ liệu ra file JSON", pinned: true, updatedAt: Date.now() },
       ],
@@ -82,6 +72,18 @@
       settings: { theme: "light", notify: true },
       notified: {},
     };
+  }
+  // Tiêu đề các việc mẫu của bản đầu tiên — dọn một lần (kể cả bản đã đẩy lên Google)
+  const OLD_SAMPLES = ["Dành 10 phút lên kế hoạch hôm nay", "Gửi báo cáo tuần trước giờ họp", "Đi bộ một vòng, để đầu óc nghỉ ngơi",
+    "Đọc vài trang sách", "Chuẩn bị bản tóm tắt cho trưởng nhóm", "Ôn Java: Spring Transaction", "Phản hồi đề xuất workshop",
+    "Lên ý tưởng video tuần này", "Dọn hộp thư, giữ lại điều quan trọng"];
+  function cleanSamples() {
+    if (S.settings.samplesCleaned) return 0;
+    S.settings.samplesCleaned = true;
+    const old = S.tasks.filter(t => OLD_SAMPLES.includes(t.title));
+    old.forEach(t => { if (t.gEventId) S.google.deleted.push({ email: t.gEmail, calId: t.gCalId || "primary", eventId: t.gEventId, taskId: t.id }); });
+    S.tasks = S.tasks.filter(t => !old.includes(t));
+    return old.length;
   }
   function normalize() {
     S.notified ||= {}; S.focus ||= { sessions: [] }; S.money ||= []; S.goals ||= []; S.habits ||= []; S.notes ||= [];
@@ -210,18 +212,18 @@
   function reminderGroups() {
     const td = today();
     const overdue = S.tasks.filter(t => t.repeat === "none" && t.date && t.date < td && !t.done).map(t => [t, t.date]);
-    const todayList = tasksOn(td).map(t => [t, td]);
+    const todayList = [...eventsOn(td).map(e => [e, "g"]), ...tasksOn(td).map(t => [t, td])]
+      .sort((a, b) => ((a[1] === "g" ? (a[0].allDay ? "" : a[0].time) : a[0].time || "99")).localeCompare(b[1] === "g" ? (b[0].allDay ? "" : b[0].time) : b[0].time || "99"));
     const upcoming = [];
-    for (let i = 1; i <= 7; i++) { const ds = addDays(td, i); tasksOn(ds).forEach(t => upcoming.push([t, ds])); }
-    const important = [...overdue, ...todayList, ...upcoming].filter(([t, ds]) => t.star && !isDone(t, ds))
+    for (let i = 1; i <= 7; i++) { const ds = addDays(td, i); eventsOn(ds).forEach(e => upcoming.push([e, "g"])); tasksOn(ds).forEach(t => upcoming.push([t, ds])); }
+    const important = [...overdue, ...todayList, ...upcoming].filter(([t, ds]) => ds !== "g" && t.star && !isDone(t, ds))
       .filter(([t], i, arr) => arr.findIndex(([x]) => x.id === t.id) === i);
-    const gToday = eventsOn(td);
     return [
       ["Quá hạn", "var(--warn)", overdue],
       ["Hôm nay", "var(--today)", todayList],
       ["Quan trọng", "var(--star)", important],
       ["Sắp tới (7 ngày)", "var(--tomorrow)", upcoming],
-    ].concat(gToday.length ? [["Lịch Google hôm nay", "var(--today)", gToday.map(e => [e, "g"])]] : []);
+    ];
   }
   function renderLeft() {
     if (UI.planTab === "inbox") {
@@ -263,10 +265,10 @@
       if (!list.length && !evs.length && ds !== td) continue;
       const items = [...evs.map(e => [e.allDay ? "" : e.time, gCard(e, ds)]), ...list.map(t => [t.time || "99", card(t, ds)])]
         .sort((a, b) => a[0].localeCompare(b[0]));
-      html += `<section class="day" id="day-${ds}">
+      html += `<section class="day ${ds === td ? "is-today" : ""}" id="day-${ds}">
         <div class="day-head ${ds === td ? "is-today" : ""}">
-          <div class="lbl">${dayLabel(ds)}</div><div class="num">${pad(d)}</div>
-          <div class="mo">tháng ${mo + 1} · ${y}</div><div class="cnt">${list.length} việc${evs.length ? ` · ${evs.length} sự kiện` : ""}</div>
+          <div class="lbl">${ds === td ? `<span class="today-pill">Hôm nay</span>` : dayLabel(ds)}</div><div class="num">${pad(d)}</div>
+          <div class="mo">tháng ${mo + 1} · ${y}</div><div class="cnt">${list.length + evs.length} lịch</div>
           <button class="btn tiny" data-act="addOn" data-ds="${ds}">+ Thêm</button>
         </div>
         <div class="cards">${items.map(x => x[1]).join("") || `<div class="muted" style="padding:18px">Chưa có gì cho hôm nay. Thêm một việc nhỏ nhé.</div>`}</div>
@@ -283,7 +285,7 @@
     for (let i = 0; i < 42; i++) {
       const d = new Date(start); d.setDate(start.getDate() + i);
       const ds = ymd(d); const list = tasksOn(ds); const evs = eventsOn(ds);
-      const chips = [...evs.map(e => [e.allDay ? "" : e.time, `<div class="chip g" style="--gc:${esc(e.color)}" data-act="gOpen" data-id="${esc(e.id)}">${e.allDay ? "" : e.time + " "}${esc(e.title)}</div>`]),
+      const chips = [...evs.map(e => [e.allDay ? "" : e.time, `<div class="chip g ${e.done ? "done" : ""}" style="--gc:${esc(e.color)}" data-act="gOpen" data-id="${esc(e.id)}">${e.allDay ? "" : e.time + " "}${esc(e.title)}</div>`]),
         ...list.map(t => [t.time || "99", `<div class="chip ${t.star ? "star" : ""} ${isDone(t, ds) ? "done" : ""}" data-act="edit" data-id="${t.id}">${t.time ? t.time + " " : ""}${esc(t.title)}</div>`])]
         .sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]);
       html += `<div class="cell ${d.getMonth() !== mo ? "out" : ""} ${ds === td ? "today" : ""}" data-act="addOn" data-ds="${ds}">
@@ -299,7 +301,7 @@
     const m = UI.month;
     main.innerHTML = `
       <div class="page-head"><h1>Kế hoạch</h1><div class="sub">${WD[new Date().getDay()]}, ${vnDate(today())}</div><div class="spacer"></div><button class="btn primary" data-act="addOn" data-ds="${today()}">+ Thêm việc <span style="opacity:.55;font-weight:500">(N)</span></button></div>
-      <div class="plan">
+      <div class="plan ${UI.planMode === "month" ? "mode-month" : ""}">
         <div class="panel left">
           <div class="seg"><button class="${UI.planTab === "inbox" ? "on" : ""}" data-act="planTab" data-v="inbox">Kho công việc</button><button class="${UI.planTab === "reminder" ? "on" : ""}" data-act="planTab" data-v="reminder">Nhắc nhở</button></div>
           <div class="scroll" data-keep-scroll="left" style="flex:1;padding-right:4px">${renderLeft()}</div>
@@ -808,17 +810,72 @@
       .sort((a, b) => (a.allDay ? "" : a.time).localeCompare(b.allDay ? "" : b.time));
   }
   const evTime = e => e.allDay ? "Cả ngày" : `${e.time} – ${e.endTime}`;
+  const evDay = e => e.date;
+  function gBadge(e) {
+    const td = today(), d = evDay(e);
+    if (d === td) return `<span class="badge today">Hôm nay</span>`;
+    if (d === addDays(td, 1)) return `<span class="badge tomorrow">Ngày mai</span>`;
+    if (d === addDays(td, 2)) return `<span class="badge later">Ngày mốt</span>`;
+    return "";
+  }
+  const calChip = e => `<span class="badge calb" style="--gc:${esc(e.color)}"><i></i>${esc(e.calName)}</span>`;
   function gCard(e) {
-    return `<div class="card gcard" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
-      <span class="gbar"></span>
-      <div class="body"><h3>${esc(e.title)}</h3>${e.note ? `<p>${esc(e.note)}</p>` : ""}
-        <div class="meta"><span class="gdot" style="background:${esc(e.color)}"></span><span>${evTime(e)}</span><span>· ${esc(e.calName)}</span>${e.location ? `<span>· ${esc(e.location)}</span>` : ""}</div></div>
+    return `<div class="card ${e.done ? "is-done" : ""}" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
+      ${e.canEdit === false ? `<span class="check ro" title="Lịch chỉ xem"></span>` : `<button class="check ${e.done ? "done" : ""}" data-act="gDone" data-id="${esc(e.id)}" title="${e.done ? "Bỏ hoàn thành" : "Hoàn thành"}">✓</button>`}
+      <div class="body">
+        <h3>${esc(e.title)}</h3>
+        ${e.note ? `<p>${esc(e.note)}</p>` : ""}
+        <div class="meta">${gBadge(e)}${calChip(e)}<span>${vnDate(e.date)} · ${evTime(e)}${e.location ? " · " + esc(e.location) : ""}</span></div>
+      </div>
+      <div class="actions">${e.canEdit === false ? "" : `
+        ${e.recurring ? "" : `<button class="icon-btn" data-act="gLater" data-id="${esc(e.id)}" title="Dời sang ngày mai">${I.later}</button>`}
+        <button class="icon-btn del" data-act="gDel" data-id="${esc(e.id)}" title="Xoá">${I.trash}</button>`}
+      </div>
     </div>`;
   }
   function gMini(e) {
-    return `<div class="mini" data-act="gOpen" data-id="${esc(e.id)}"><span class="gdot" style="background:${esc(e.color)}"></span>
+    return `<div class="mini ${e.done ? "is-done" : ""}" data-act="gOpen" data-id="${esc(e.id)}">
+      <button class="check sm ${e.done ? "done" : ""}" data-act="gDone" data-id="${esc(e.id)}" title="Hoàn thành">✓</button>
       <div class="t"><b>${esc(e.title)}</b><small>${evTime(e)} · ${esc(e.calName)}</small></div></div>`;
   }
+  const gFind = id => S.gEvents.find(x => x.id === id);
+  const gPath = e => {
+    const acc = accByEmail(e.email);
+    const calId = e.calId || (acc && acc.calendars && (acc.calendars.find(c => c.summary === e.calName) || {}).id) || "primary";
+    return [acc, `/calendars/${enc(calId)}/events/${enc(e.evId || e.id.split("|").slice(1).join("|"))}`, calId];
+  };
+  async function gPatch(e, body, okMsg) {
+    const [acc, path, calId] = gPath(e);
+    if (!acc || !isTauri()) return toast("Chỉ sửa được trong bản app khi đã đăng nhập Google");
+    if (e.canEdit === false) return toast("Lịch này chỉ cho xem", e.calName);
+    try {
+      const r = await gApi(acc, "PATCH", path, body);
+      const cal = (acc.calendars || []).find(c => c.id === calId) || { color: e.color, summary: e.calName };
+      Object.assign(e, mapEvent(r, acc, cal)); save(); render(); if (okMsg) toast(okMsg, e.title);
+    } catch (err) { toast("Không lưu được", String(err.message || err)); render(); }
+  }
+  Object.assign(actions, {
+    gDone: el => {
+      const e = gFind(el.dataset.id); if (!e) return;
+      e.done = !e.done; render(); // cập nhật ngay trên màn hình
+      gPatch(e, { summary: (e.done ? "✓ " : "") + e.title });
+    },
+    gLater: el => {
+      const e = gFind(el.dataset.id); if (!e) return;
+      const shift = d => addDays(d, 1);
+      const body = e.allDay
+        ? { start: { date: shift(e.date) }, end: { date: shift(e.endDate) } }
+        : { start: { dateTime: `${shift(e.date)}T${e.time}:00`, timeZone: TZ }, end: { dateTime: `${shift(e.endDate || e.date)}T${e.endTime}:00`, timeZone: TZ } };
+      gPatch(e, body, "Đã dời sang ngày mai");
+    },
+    gDel: async el => {
+      const e = gFind(el.dataset.id); if (!e) return;
+      if (!(await confirmBox(`Xoá "${e.title}"?`))) return;
+      const [acc, path] = gPath(e);
+      try { await gApi(acc, "DELETE", path); } catch (err) { if (![404, 410].includes(err.status)) return toast("Không xoá được", String(err.message || err)); }
+      S.gEvents = S.gEvents.filter(x => x !== e); save(); render(); toast("Đã xoá", e.title);
+    },
+  });
   actions.gOpen = el => gEventModal(S.gEvents.find(x => x.id === el.dataset.id));
   function gEventModal(e) {
     if (!e) return;
@@ -947,7 +1004,9 @@
     let date, time = "", endDate, endTime = "";
     if (allDay) { date = ev.start.date; endDate = (ev.end && ev.end.date) || addDays(date, 1); }
     else { const st = new Date(ev.start.dateTime), en = new Date((ev.end && ev.end.dateTime) || ev.start.dateTime); date = ymd(st); time = hm(st); endDate = ymd(en); endTime = hm(en); }
-    return { id: acc.email + "|" + ev.id, evId: ev.id, calId: cal.id, canEdit: cal.canEdit !== false, recurring: !!ev.recurringEventId, title: ev.summary || "(Không tiêu đề)", note: ev.description || "", location: ev.location || "",
+    let title = ev.summary || "(Không tiêu đề)", done = false;
+    if (title.startsWith("✓ ")) { done = true; title = title.slice(2); }
+    return { done, id: acc.email + "|" + ev.id, evId: ev.id, calId: cal.id, canEdit: cal.canEdit !== false, recurring: !!ev.recurringEventId, title, note: ev.description || "", location: ev.location || "",
       date, time, endDate, endTime, allDay, color: cal.color, calName: cal.summary, email: acc.email, link: ev.htmlLink || "" };
   }
   function syncSoon() {
@@ -1174,6 +1233,8 @@
   (async () => {
     S = await load();
     normalize();
+    const cleaned = cleanSamples();
+    if (cleaned) setTimeout(() => toast("Đã dọn việc mẫu", `${cleaned} việc mẫu đã được xoá (cả bản trên Google Calendar)`), 800);
     if (isTauri()) persist();
     render();
     checkReminders();
