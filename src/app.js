@@ -30,6 +30,9 @@
     star: svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
     starOn: svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', true),
     focus: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'),
+    // Quả cà chua (Pomodoro) màu đỏ
+    tomato: `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="14" r="8" fill="#e5483b"/><ellipse cx="9" cy="11.5" rx="2" ry="1.2" fill="#fff" opacity=".35" transform="rotate(-30 9 11.5)"/><path d="M12 6.5l-1.6-2.3 1.6.9 1.6-.9zM12 6.5L8 5.6l2.6 2.2-3 1.4 4.4-.6 4.4.6-3-1.4L16 5.6z" fill="#3f9b4a"/><path d="M12 6.5V3.2" stroke="#3f9b4a" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    back: svg('<path d="M15 5l-7 7 7 7"/>'),
     later: svg('<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>'),
     trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', false),
     edit: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
@@ -118,7 +121,23 @@
     view: "plan", planTab: "reminder", planMode: "timeline",
     month: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
     noteId: null, noteQuery: "", moneyMonth: today().slice(0, 7),
+    history: [], // ngăn xếp để quay lại đúng chỗ trước khi vào
   };
+  // Vị trí cuộn đã lưu cho từng màn hình
+  const viewScroll = {};
+  let renderedView = null;
+  // Mở một màn hình con, ghi nhớ trạng thái hiện tại để quay lại
+  function goTo(view) {
+    UI.history.push({ view: UI.view, planTab: UI.planTab, planMode: UI.planMode, month: UI.month });
+    UI.view = view; render();
+  }
+  // Chuyển màn hình từ thanh bên / phím tắt: không có lịch sử quay lại
+  function switchView(view) { UI.history = []; UI.view = view; render(); }
+  function goBack() {
+    const h = UI.history.pop(); if (!h) return;
+    Object.assign(UI, h); render();
+  }
+  const backBtn = () => UI.history.length ? `<button class="icon-btn back-btn" data-act="back" title="Quay lại (Alt+←)">${I.back}</button>` : "";
 
   // ---------- Logic công việc ----------
   function occursOn(t, ds) {
@@ -183,12 +202,24 @@
     document.documentElement.dataset.theme = S.settings.theme;
     $("#themeToggle").textContent = S.settings.theme === "dark" ? "☀" : "☾";
     document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === UI.view));
-    const keep = {};
+    let keep = {};
     main.querySelectorAll("[data-keep-scroll]").forEach(el => keep[el.dataset.keepScroll] = el.scrollTop);
+    if (renderedView !== UI.view) {
+      if (renderedView) viewScroll[renderedView] = keep;
+      keep = viewScroll[UI.view] || {};
+    }
+    const firstPlan = UI.view === "plan" && !viewScroll.plan && renderedView !== "plan";
+    renderedView = UI.view;
     ({ plan: renderPlan, notes: renderNotes, habits: renderHabits, study: renderStudy, focus: renderFocus, money: renderMoney, archive: renderArchive, settings: renderSettings, accounts: renderAccounts })[UI.view]();
     const dot = $("#syncDot");
     if (dot) { dot.className = "sync-dot " + (!S.google.accounts.length ? "" : G.busy ? "busy" : G.error ? "err" : "ok"); dot.title = G.error || (S.google.lastSync ? "Đồng bộ " + ago(S.google.lastSync) : ""); }
     main.querySelectorAll("[data-keep-scroll]").forEach(el => { if (keep[el.dataset.keepScroll] != null) el.scrollTop = keep[el.dataset.keepScroll]; });
+    // Lần đầu mở Kế hoạch: tự chọn và cuộn tới hôm nay
+    if (firstPlan) scrollToToday(false);
+  }
+  function scrollToToday(smooth) {
+    const sc = $("#planScroll"), sec = document.getElementById("day-" + today());
+    if (sc && sec) sc.scrollTo({ top: sc.scrollTop + sec.getBoundingClientRect().top - sc.getBoundingClientRect().top, behavior: smooth ? "smooth" : "auto" });
   }
   // Event delegation: mọi nút có data-act
   const actions = {};
@@ -248,7 +279,7 @@
       </div>
       <div class="actions">
         <button class="icon-btn star ${t.star ? "on" : ""}" data-act="star" data-id="${t.id}" title="Quan trọng">${t.star ? I.starOn : I.star}</button>
-        <button class="icon-btn" data-act="focusTask" data-id="${t.id}" title="Bắt đầu tập trung">${I.focus}</button>
+        <button class="icon-btn" data-act="focusTask" data-id="${t.id}" title="Bắt đầu tập trung">${I.tomato}</button>
         <button class="icon-btn" data-act="postpone" data-id="${t.id}" data-ds="${ds}" title="${t.repeat !== "none" ? "Bỏ qua lần này" : "Dời sang ngày mai"}">${I.later}</button>
         <button class="icon-btn del" data-act="del" data-id="${t.id}" title="Xoá">${I.trash}</button>
       </div>
@@ -346,7 +377,7 @@
     month: el => { UI.month = new Date(UI.month.getFullYear(), UI.month.getMonth() + Number(el.dataset.v), 1); render(); },
     goToday: () => {
       const d = new Date(); UI.month = new Date(d.getFullYear(), d.getMonth(), 1); render();
-      const sec = document.getElementById("day-" + today()); if (sec) sec.scrollIntoView({ behavior: "smooth" });
+      scrollToToday(true);
     },
     done: el => { const t = findTask(el.dataset.id); if (t) toggleDone(t, el.dataset.ds || t.date || today()); },
     star: el => { const t = findTask(el.dataset.id); if (t) { t.star = !t.star; save(); render(); } },
@@ -354,7 +385,8 @@
     del: el => { const t = findTask(el.dataset.id); if (t) removeTask(t); },
     edit: el => { const t = findTask(el.dataset.id); if (t) taskModal(t); },
     addOn: el => taskModal(null, el.dataset.ds),
-    focusTask: el => { UI.view = "focus"; Focus.taskId = el.dataset.id; render(); },
+    focusTask: el => { Focus.taskId = el.dataset.id; goTo("focus"); },
+    back: () => goBack(),
   });
 
   // ---------- Modal ----------
@@ -621,7 +653,7 @@
     const mins = todays.reduce((a, s) => a + s.minutes, 0);
     const open = S.tasks.filter(t => (t.date === td || (t.date && occursOn(t, td))) && !isDone(t, td));
     main.innerHTML = `
-      <div class="page-head"><h1>Tập trung</h1><div class="sub">Pomodoro ${Focus.len.work}/${Focus.len.break} phút</div></div>
+      <div class="page-head">${backBtn()}<h1>Tập trung</h1><div class="sub">Pomodoro ${Focus.len.work}/${Focus.len.break} phút</div></div>
       <div class="focus">
         <div class="panel timer">
           <div class="seg"><button class="${Focus.mode === "work" ? "on" : ""}" data-act="fMode" data-v="work">Tập trung</button><button class="${Focus.mode === "break" ? "on" : ""}" data-act="fMode" data-v="break">Nghỉ</button></div>
@@ -1432,7 +1464,7 @@
   }
 
   // ---------- Sidebar & phím tắt ----------
-  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => { UI.view = b.dataset.view; render(); }));
+  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
   $("#themeToggle").addEventListener("click", () => { S.settings.theme = S.settings.theme === "dark" ? "light" : "dark"; save(); render(); });
   const qn = $("#quickNote");
   const saveQuick = () => {
@@ -1446,12 +1478,13 @@
     if (e.key === "Escape") return closeModal();
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault(); UI.view = "plan"; render(); $("#quickAdd input[name=title]").focus(); return;
+      e.preventDefault(); switchView("plan"); $("#quickAdd input[name=title]").focus(); return;
     }
+    if (e.altKey && e.key === "ArrowLeft" && UI.history.length) { e.preventDefault(); return goBack(); }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || $("#modalRoot").children.length) return;
     if (e.key === "n" || e.key === "N") { e.preventDefault(); taskModal(null, today()); }
     const views = ["plan", "notes", "habits", "study", "focus", "money"];
-    if (/^[1-6]$/.test(e.key)) { UI.view = views[+e.key - 1]; render(); }
+    if (/^[1-6]$/.test(e.key)) switchView(views[+e.key - 1]);
   });
 
   // Tự làm mới khi qua ngày mới
