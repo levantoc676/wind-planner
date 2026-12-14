@@ -745,6 +745,10 @@
   const G = { busy: false, error: null, connecting: false, timer: null };
   const enc = encodeURIComponent;
   const CAL = "https://www.googleapis.com/calendar/v3";
+  const CFG = window.WIND_CONFIG || {};
+  const baked = () => !!(CFG.googleClientId && CFG.googleClientSecret);
+  const gCid = () => baked() ? CFG.googleClientId : S.google.clientId;
+  const gSec = () => baked() ? CFG.googleClientSecret : S.google.clientSecret;
   const accByEmail = email => S.google.accounts.find(a => a.email === email);
   const pushAcc = () => accByEmail(S.google.pushAccount) || S.google.accounts[0];
   function ago(ts) {
@@ -784,7 +788,7 @@
 
   async function gToken(acc) {
     if (acc.accessToken && acc.expiresAt > Date.now() + 60000) return acc.accessToken;
-    const r = await invoke("google_refresh", { clientId: S.google.clientId, clientSecret: S.google.clientSecret, refreshToken: acc.refreshToken });
+    const r = await invoke("google_refresh", { clientId: gCid(), clientSecret: gSec(), refreshToken: acc.refreshToken });
     acc.accessToken = r.access_token; acc.expiresAt = Date.now() + (r.expires_in || 3600) * 1000; acc.needsLogin = false; save();
     return acc.accessToken;
   }
@@ -863,7 +867,7 @@
   }
   async function syncGoogle(manual) {
     if (!isTauri() || !S.google.accounts.length || G.busy) return;
-    if (!S.google.clientId || !S.google.clientSecret) return;
+    if (!gCid() || !gSec()) return;
     G.busy = true; G.error = null; render();
     let removed = 0;
     try {
@@ -917,11 +921,11 @@
     } finally { G.busy = false; render(); }
   }
   async function connectGoogle() {
-    if (!S.google.clientId || !S.google.clientSecret) return toast("Thiếu Client ID / Secret", "Nhập ở bước 1 trước");
+    if (!gCid() || !gSec()) return toast("Chưa có Google Client ID", "Nhập ở mục Cài đặt nâng cao bên dưới");
     G.connecting = true; render();
     toast("Đang mở trình duyệt…", "Đăng nhập Google và cho phép Wind Planner truy cập lịch");
     try {
-      const r = await invoke("google_auth", { clientId: S.google.clientId, clientSecret: S.google.clientSecret });
+      const r = await invoke("google_auth", { clientId: gCid(), clientSecret: gSec() });
       if (!r.refresh_token) throw new Error("Google không trả refresh token. Hãy gỡ quyền cũ của app ở myaccount.google.com/permissions rồi thử lại.");
       let acc = accByEmail(r.email);
       if (!acc) { acc = { email: r.email, calendars: [] }; S.google.accounts.push(acc); }
@@ -938,11 +942,11 @@
 
   // ---------- TÀI KHOẢN ----------
   function renderAccounts() {
-    const g = S.google, ready = g.clientId && g.clientSecret;
+    const g = S.google, ready = !!(gCid() && gSec());
     main.innerHTML = `
       <div class="page-head"><h1>Tài khoản</h1><div class="sub">Kết nối Google để đồng bộ hai chiều với Google Calendar</div><div class="spacer"></div>
         ${g.accounts.length ? `<button class="btn" data-act="gSync" ${G.busy ? "disabled" : ""}>${G.busy ? "⟳ Đang đồng bộ…" : "↻ Đồng bộ ngay"}</button>` : ""}
-        <button class="btn primary" data-act="gConnect" ${!isTauri() || !ready || G.connecting ? "disabled" : ""}>${G.connecting ? "Đang chờ đăng nhập…" : "+ Kết nối tài khoản Google"}</button></div>
+        <button class="btn primary" data-act="gConnect" ${!isTauri() || !ready || G.connecting ? "disabled" : ""}>${G.connecting ? "Đang chờ đăng nhập…" : g.accounts.length ? "+ Thêm tài khoản Google" : "Đăng nhập bằng Google"}</button></div>
       <div class="scroll" style="flex:1"><div class="settings" style="max-width:860px">
         ${!isTauri() ? `<div class="panel setting"><div class="t"><b>Chỉ có trong bản app .exe</b><small>Đồng bộ Google cần chạy Wind Planner bằng Tauri (run.bat).</small></div></div>` : ""}
         ${g.accounts.length ? `<div class="panel setting"><div class="t"><b>Trạng thái đồng bộ</b><small>${G.error ? `<span style="color:var(--warn)">Lỗi: ${esc(G.error)}</span>` : `Lần cuối: ${ago(g.lastSync)} · ${S.gEvents.length} sự kiện · tự đồng bộ mỗi 10 phút và sau mỗi lần sửa việc`}</small></div></div>
@@ -963,8 +967,8 @@
             </div>
           </div>`).join("")}
 
-        <details class="panel guide" ${ready ? "" : "open"}>
-          <summary><b>Bước 1 · Google OAuth Client</b> <span class="muted">${ready ? "✓ đã nhập" : "(làm một lần, ~5 phút)"}</span></summary>
+        ${baked() ? "" : `<details class="panel guide" ${ready ? "" : "open"}>
+          <summary><b>Cài đặt nâng cao · Google OAuth Client</b> <span class="muted">${ready ? "✓ đã nhập" : "(chỉ người làm app cần, làm một lần)"}</span></summary>
           <ol>
             <li>Vào <a href="#" data-act="gLinkOpen" data-url="https://console.cloud.google.com/projectcreate">console.cloud.google.com</a>, tạo project mới (VD: <i>Wind Planner</i>).</li>
             <li>Bật <a href="#" data-act="gLinkOpen" data-url="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">Google Calendar API</a> cho project.</li>
@@ -976,8 +980,9 @@
             <div class="field"><label>Client secret</label><input class="input" id="gcsec" type="password" value="${esc(g.clientSecret)}" placeholder="GOCSPX-…"/></div>
           </div>
           <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="gSaveClient">Lưu</button></div>
-          <p class="muted" style="font-size:12px;margin:10px 0 0">Ở chế độ "Testing", Google bắt đăng nhập lại sau 7 ngày. Muốn dùng lâu dài: Audience → <b>Publish app</b> (app cá nhân không cần xác minh, chỉ hiện cảnh báo "chưa xác minh" khi đăng nhập).</p>
-        </details>
+          <p class="muted" style="font-size:12px;margin:10px 0 0">Ở chế độ "Testing", Google bắt đăng nhập lại sau 7 ngày. Muốn dùng lâu dài: Audience → <b>Publish app</b> (app cá nhân không cần xác minh, chỉ hiện cảnh báo "chưa xác minh" khi đăng nhập). Muốn phát hành cho người khác: điền vào <code>src/config.js</code> rồi build lại.</p>
+        </details>`}
+        ${g.accounts.length ? "" : `<div class="panel setting"><div class="t"><b>Lần đầu đăng nhập</b><small>Nếu Google báo "Google chưa xác minh ứng dụng này": bấm <b>Nâng cao</b> → <b>Đi tới Wind Planner</b>. App chỉ truy cập lịch của bạn và lưu dữ liệu trên máy bạn.</small></div></div>`}
         <div class="muted" style="font-size:12px;padding:0 4px">Mã truy cập Google được lưu trong file data.json trên máy bạn, không gửi đi đâu khác ngoài Google.</div>
       </div></div>`;
   }

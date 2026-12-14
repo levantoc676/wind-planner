@@ -57,6 +57,15 @@ Lần đầu mở bản .exe, app tự bật **mở cùng Windows**. Muốn tắ
 - Lần đầu chạy bản .exe, dữ liệu cũ trong localStorage của WebView được tự chuyển sang `data.json`.
 - Mã truy cập Google cũng nằm trong `data.json`, không gửi đi đâu ngoài Google. Đừng chia sẻ file này.
 
+## Gửi app cho người khác (mỗi người đăng nhập Google của mình)
+
+1. Tạo OAuth Client loại **Desktop app** trên Google Cloud (một lần). Ở mục **Audience**, bấm **Publish app** để không phải thêm email từng người và không bị đăng xuất sau 7 ngày.
+2. Điền `googleClientId` và `googleClientSecret` vào `src/config.js`.
+3. `npm run build`, rồi gửi file `src-tauri\target\release\bundle\nsis\Wind Planner_x.y.z_x64-setup.exe`.
+4. Người nhận cài đặt. Nếu Windows báo "Windows protected your PC", bấm **More info → Run anyway**. Sau đó vào **Tài khoản → Đăng nhập bằng Google**. Khi Google báo "chưa xác minh", bấm **Nâng cao → Đi tới Wind Planner**.
+
+App chưa xác minh với Google sẽ bị giới hạn **100 người dùng** trong suốt vòng đời project. Gửi cho bạn bè và người quen thì đủ dùng.
+
 ## Đồng bộ Google Calendar
 
 1. Tạo OAuth Client loại **Desktop app** trên Google Cloud. Hướng dẫn từng bước có trong trang **Tài khoản** của app.
