@@ -685,8 +685,14 @@
           <button class="icon-btn del" data-act="del" data-id="${t.id}" title="Xoá">${I.trash}</button></div>`).join("") || `<div class="empty">Chưa có việc nào hoàn thành.</div>`}
       </div></div>`;
   }
-  actions.clearDone = () => { if (confirmBox("Xoá vĩnh viễn mọi việc đã hoàn thành?")) { S.tasks = S.tasks.filter(t => !(t.repeat === "none" && t.done)); save(); render(); } };
-  const confirmBox = msg => window.confirm(msg);
+  actions.clearDone = async () => { if (await confirmBox("Xoá vĩnh viễn mọi việc đã hoàn thành?")) { S.tasks = S.tasks.filter(t => !(t.repeat === "none" && t.done)); save(); render(); } };
+  const confirmBox = msg => new Promise(resolve => {
+    openModal(`<h2>Xác nhận</h2><p style="margin:0 0 6px">${esc(msg)}</p>
+      <div class="foot"><button class="btn" id="cbNo">Huỷ</button><button class="btn primary" id="cbYes">Đồng ý</button></div>`, m => {
+      $("#cbNo", m).onclick = () => { closeModal(); resolve(false); };
+      $("#cbYes", m).onclick = () => { closeModal(); resolve(true); };
+    });
+  });
 
   // ---------- CÀI ĐẶT ----------
   async function autostartState() {
@@ -738,7 +744,7 @@
     },
     importData: () => $("#importFile").click(),
     openDataDir: () => invoke("open_data_dir").catch(e => toast("Không mở được", String(e))),
-    resetData: () => { if (confirmBox("Xoá toàn bộ dữ liệu và bắt đầu lại? (Tài khoản Google vẫn giữ)")) { const g = S.google; S = sample(); normalize(); S.google = { ...g, deleted: [] }; save(); render(); } },
+    resetData: async () => { if (await confirmBox("Xoá toàn bộ dữ liệu và bắt đầu lại? (Tài khoản Google vẫn giữ)")) { const g = S.google; S = sample(); normalize(); S.google = { ...g, deleted: [] }; save(); render(); } },
   });
 
   // ---------- GOOGLE CALENDAR (đồng bộ hai chiều) ----------
@@ -772,19 +778,73 @@
     return `<div class="mini" data-act="gOpen" data-id="${esc(e.id)}"><span class="gdot" style="background:${esc(e.color)}"></span>
       <div class="t"><b>${esc(e.title)}</b><small>${evTime(e)} · ${esc(e.calName)}</small></div></div>`;
   }
-  actions.gOpen = el => {
-    const e = S.gEvents.find(x => x.id === el.dataset.id); if (!e) return;
-    openModal(`<h2>${esc(e.title)}</h2><div class="stack">
-      <div class="meta" style="font-size:14px"><span class="badge g" style="--gc:${esc(e.color)}">Google</span>${esc(e.calName)} · ${esc(e.email)}</div>
-      <div><b>${vnDate(e.date)}</b> · ${evTime(e)}</div>
-      ${e.location ? `<div>📍 ${esc(e.location)}</div>` : ""}
-      ${e.note ? `<div style="white-space:pre-wrap;color:var(--ink-2)">${esc(e.note)}</div>` : ""}
-      <div class="muted" style="font-size:12px">Sự kiện này thuộc lịch Google, sửa trên Google Calendar rồi đồng bộ lại.</div>
-      <div class="foot"><button class="btn" id="gClose">Đóng</button>${e.link && isTauri() ? `<button class="btn primary" id="gLink">Mở trên Google Calendar</button>` : ""}</div></div>`, m => {
-      $("#gClose", m).onclick = closeModal;
-      const l = $("#gLink", m); if (l) l.onclick = () => invoke("open_url", { url: e.link });
+  actions.gOpen = el => gEventModal(S.gEvents.find(x => x.id === el.dataset.id));
+  function gEventModal(e) {
+    if (!e) return;
+    const acc = accByEmail(e.email);
+    const evId = e.evId || e.id.split("|").slice(1).join("|");
+    const calId = e.calId || (acc && acc.calendars && (acc.calendars.find(c => c.summary === e.calName) || {}).id) || "primary";
+    const editable = isTauri() && acc && e.canEdit !== false;
+    const ro = editable ? "" : "disabled";
+    openModal(`<h2>${editable ? "Sửa sự kiện Google" : esc(e.title)}</h2>
+      <div class="meta" style="font-size:13px;margin:-8px 0 14px"><span class="badge g" style="--gc:${esc(e.color)}">Google</span>${esc(e.calName)} · ${esc(e.email)}${e.recurring ? " · sự kiện lặp lại (chỉ sửa lần này)" : ""}</div>
+      <form class="stack" id="gef">
+        <div class="field"><label>Tiêu đề</label><input class="input" name="title" value="${esc(e.title)}" ${ro} required/></div>
+        <div class="grid2">
+          <div class="field"><label>Ngày</label><input class="input" type="date" name="date" value="${e.date}" ${ro} required/></div>
+          <label class="row" style="align-self:end;padding-bottom:10px"><input type="checkbox" name="allDay" ${e.allDay ? "checked" : ""} ${ro}/> Cả ngày</label>
+          <div class="field tfield"><label>Bắt đầu</label><input class="input" type="time" name="time" value="${e.time || "09:00"}" ${ro}/></div>
+          <div class="field tfield"><label>Kết thúc</label><input class="input" type="time" name="endTime" value="${e.endTime || "10:00"}" ${ro}/></div>
+        </div>
+        <div class="field"><label>Địa điểm</label><input class="input" name="location" value="${esc(e.location)}" ${ro}/></div>
+        <div class="field"><label>Ghi chú</label><textarea class="input" name="note" ${ro}>${esc(e.note)}</textarea></div>
+        ${editable ? "" : `<div class="muted" style="font-size:12px">${!isTauri() ? "Chỉ sửa được trong bản app." : "Lịch này chỉ cho xem (ví dụ lịch ngày lễ), không sửa được."}</div>`}
+        <div class="foot">
+          ${editable ? `<div class="left-btns"><button type="button" class="btn danger" id="geDel">Xoá</button></div>` : ""}
+          ${e.link && isTauri() ? `<button type="button" class="btn" id="geLink">Mở trên Google</button>` : ""}
+          <button type="button" class="btn" id="geClose">${editable ? "Huỷ" : "Đóng"}</button>
+          ${editable ? `<button class="btn primary">Lưu</button>` : ""}
+        </div>
+      </form>`, m => {
+      const f = $("#gef", m);
+      const syncTime = () => m.querySelectorAll(".tfield").forEach(x => x.style.display = f.allDay.checked ? "none" : "");
+      f.allDay.addEventListener("change", syncTime); syncTime();
+      $("#geClose", m).onclick = closeModal;
+      const l = $("#geLink", m); if (l) l.onclick = () => invoke("open_url", { url: e.link });
+      const path = `/calendars/${enc(calId)}/events/${enc(evId)}`;
+      const del = $("#geDel", m);
+      if (del) del.onclick = async () => {
+        if (!(await confirmBox(`Xoá sự kiện "${e.title}" khỏi Google Calendar?`))) return gEventModal(e);
+        try {
+          await gApi(acc, "DELETE", path);
+          S.gEvents = S.gEvents.filter(x => x !== e); save(); render(); toast("Đã xoá trên Google Calendar", e.title);
+        } catch (err) { if ([404, 410].includes(err.status)) { S.gEvents = S.gEvents.filter(x => x !== e); save(); render(); } else toast("Không xoá được", String(err.message || err)); }
+      };
+      if (editable) f.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const date = f.date.value, allDay = f.allDay.checked;
+        const body = { summary: f.title.value.trim(), description: f.note.value, location: f.location.value.trim() };
+        if (allDay) {
+          const span = e.allDay ? Math.max(1, Math.round((parse(e.endDate) - parse(e.date)) / 864e5)) : 1;
+          body.start = { date, dateTime: null, timeZone: null }; body.end = { date: addDays(date, span), dateTime: null, timeZone: null };
+        } else {
+          let t1 = f.time.value || "09:00", t2 = f.endTime.value;
+          const [h, mi] = t1.split(":").map(Number); const st = parse(date); st.setHours(h, mi);
+          let en = parse(date); if (t2) { const [h2, m2] = t2.split(":").map(Number); en.setHours(h2, m2); }
+          if (!t2 || en <= st) { en = new Date(st); en.setMinutes(en.getMinutes() + 60); }
+          body.start = { dateTime: `${date}T${t1}:00`, timeZone: TZ, date: null };
+          body.end = { dateTime: `${ymd(en)}T${hm(en)}:00`, timeZone: TZ, date: null };
+        }
+        const btn = f.querySelector(".btn.primary"); btn.disabled = true; btn.textContent = "Đang lưu…";
+        try {
+          const r = await gApi(acc, "PATCH", path, body);
+          const cal = (acc.calendars || []).find(c => c.id === calId) || { color: e.color, summary: e.calName };
+          Object.assign(e, mapEvent(r, acc, cal));
+          save(); closeModal(); render(); toast("Đã lưu lên Google Calendar", e.title);
+        } catch (err) { btn.disabled = false; btn.textContent = "Lưu"; toast("Không lưu được", String(err.message || err)); }
+      });
     });
-  };
+  }
 
   async function gToken(acc) {
     if (acc.accessToken && acc.expiresAt > Date.now() + 60000) return acc.accessToken;
@@ -806,6 +866,7 @@
     const old = Object.fromEntries((acc.calendars || []).map(c => [c.id, c.enabled]));
     acc.calendars = (r.items || []).map(c => ({
       id: c.id, summary: c.summaryOverride || c.summary, color: c.backgroundColor || "#c27a1a", primary: !!c.primary,
+      canEdit: !c.accessRole || c.accessRole === "owner" || c.accessRole === "writer",
       enabled: c.id in old ? old[c.id] : (!!c.primary || c.selected !== false),
     })).sort((a, b) => b.primary - a.primary);
   }
@@ -858,7 +919,7 @@
     let date, time = "", endDate, endTime = "";
     if (allDay) { date = ev.start.date; endDate = (ev.end && ev.end.date) || addDays(date, 1); }
     else { const st = new Date(ev.start.dateTime), en = new Date((ev.end && ev.end.dateTime) || ev.start.dateTime); date = ymd(st); time = hm(st); endDate = ymd(en); endTime = hm(en); }
-    return { id: acc.email + "|" + ev.id, title: ev.summary || "(Không tiêu đề)", note: ev.description || "", location: ev.location || "",
+    return { id: acc.email + "|" + ev.id, evId: ev.id, calId: cal.id, canEdit: cal.canEdit !== false, recurring: !!ev.recurringEventId, title: ev.summary || "(Không tiêu đề)", note: ev.description || "", location: ev.location || "",
       date, time, endDate, endTime, allDay, color: cal.color, calName: cal.summary, email: acc.email, link: ev.htmlLink || "" };
   }
   function syncSoon() {
@@ -995,7 +1056,7 @@
     gCals: async el => { const a = accByEmail(el.dataset.email); try { await loadCalendars(a); save(); render(); } catch (e) { toast("Lỗi", String(e.message || e)); } },
     gLogout: async el => {
       const a = accByEmail(el.dataset.email);
-      if (!confirmBox(`Ngắt kết nối ${a.email}? Sự kiện đã tạo trên Google vẫn giữ nguyên.`)) return;
+      if (!(await confirmBox(`Ngắt kết nối ${a.email}? Sự kiện đã tạo trên Google vẫn giữ nguyên.`))) return;
       try { await invoke("google_api", { method: "POST", url: "https://oauth2.googleapis.com/revoke?token=" + enc(a.refreshToken), token: "", body: null }); } catch (e) { /* bỏ qua */ }
       S.google.accounts = S.google.accounts.filter(x => x !== a);
       S.gEvents = S.gEvents.filter(e => e.email !== a.email);
