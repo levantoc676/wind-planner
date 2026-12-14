@@ -37,6 +37,12 @@
     task: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
     cal: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
     x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    loc: svg('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+    text: svg('<path d="M4 6h16M4 11h16M4 16h10"/>'),
+    repeat: svg('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
+    tag: svg('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'),
+    ext: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
   };
 
   // ---------- Lưu trữ ----------
@@ -166,7 +172,7 @@
     if (ds === addDays(td, 2)) return `<span class="badge later">Ngày mốt</span>`;
     return "";
   }
-  const metaLine = (t, ds) => [ds ? vnDate(ds) : "Chưa lên lịch", t.repeat !== "none" ? REPEAT[t.repeat] : "", t.time].filter(Boolean).join(" · ");
+  const metaLine = (t, ds) => [ds ? vnDate(ds) : "Chưa lên lịch", t.repeat !== "none" ? REPEAT[t.repeat] : "", t.time ? (t.endTime ? `${t.time} – ${t.endTime}` : t.time) : ""].filter(Boolean).join(" · ");
 
   // ---------- Render chung ----------
   const main = $("#main");
@@ -358,35 +364,70 @@
     const first = ov.querySelector("input,textarea"); first && first.focus();
   }
   const closeModal = () => { $("#modalRoot").innerHTML = ""; };
+  // Khung hộp sự kiện kiểu Google Calendar: tiêu đề lớn, các dòng có biểu tượng, nút X ở góc
+  const evRow = (icon, inner, cls = "") => `<div class="ev-row ${cls}"><span class="ev-ic">${icon}</span><div class="ev-c">${inner}</div></div>`;
+  function evShell({ id, title, readOnly, canDelete, headExtra = "", rows, footLeft = "", saveLabel = "Lưu" }) {
+    const ro = readOnly ? "disabled" : "";
+    return `<form class="ev" id="${id}" autocomplete="off">
+      <div class="ev-head">${headExtra}
+        ${canDelete ? `<button type="button" class="icon-btn" data-ev="del" title="Xoá">${I.trash}</button>` : ""}
+        <button type="button" class="icon-btn" data-ev="close" title="Đóng (Esc)">${I.x}</button></div>
+      <input class="ev-title" name="title" placeholder="Thêm tiêu đề" value="${esc(title)}" ${ro} required/>
+      <div class="ev-rows">${rows}</div>
+      <div class="ev-foot">${footLeft}<div class="spacer"></div>${readOnly ? "" : `<button class="btn primary">${saveLabel}</button>`}</div>
+    </form>`;
+  }
+  const calLabel = (color, name, email) => `<span class="gdot" style="background:${esc(color)}"></span><span>${esc(name)}</span>${email && S.google.accounts.length > 1 && email !== name ? `<span class="muted"> · ${esc(email)}</span>` : ""}`;
+  function timeRow(date, allDay, t1, t2, ro, allowEmptyDate) {
+    return evRow(I.clock, `<div class="ev-time">
+      <input class="in" type="date" name="date" value="${date || ""}" ${ro} ${allowEmptyDate ? "" : "required"}/>
+      <span class="tpart"><input class="in" type="time" name="time" value="${t1 || ""}" ${ro}/><span class="muted">–</span><input class="in" type="time" name="endTime" value="${t2 || ""}" ${ro}/></span>
+      <label class="chk"><input type="checkbox" name="allDay" ${allDay ? "checked" : ""} ${ro}/> Cả ngày</label></div>
+      ${allowEmptyDate ? `<div class="muted ev-hint">Bỏ trống ngày → đưa vào Kho công việc</div>` : ""}`);
+  }
+  function wireShell(m, { onDelete }) {
+    const f = m.querySelector("form.ev");
+    m.querySelector('[data-ev="close"]').onclick = closeModal;
+    const d = m.querySelector('[data-ev="del"]'); if (d && onDelete) d.onclick = onDelete;
+    const sync = () => m.querySelectorAll(".tpart").forEach(x => x.style.display = f.allDay.checked ? "none" : "");
+    if (f.allDay) { f.allDay.addEventListener("change", sync); sync(); }
+    // giờ kết thúc tự lùi theo giờ bắt đầu (+1 tiếng) như Google Calendar
+    if (f.time && f.endTime) f.time.addEventListener("change", () => {
+      if (!f.time.value) return; const [h, mi] = f.time.value.split(":").map(Number);
+      const d2 = new Date(2000, 0, 1, h, mi + 60); f.endTime.value = hm(d2);
+    });
+    setTimeout(() => { if (!f.title.value) f.title.focus(); }, 0);
+    return f;
+  }
   function taskModal(t, presetDate) {
     const isNew = !t;
     t = t || newTask({ date: presetDate || today() });
-    openModal(`
-      <h2>${isNew ? "Thêm việc" : "Sửa việc"}</h2>
-      <form class="stack" id="taskForm">
-        <div class="field"><label>Tiêu đề</label><input class="input" name="title" value="${esc(t.title)}" required/></div>
-        <div class="field"><label>Ghi chú</label><textarea class="input" name="note">${esc(t.note)}</textarea></div>
-        <div class="grid2">
-          <div class="field"><label>Ngày (bỏ trống = kho công việc)</label><input class="input" type="date" name="date" value="${t.date || ""}"/></div>
-          <div class="field"><label>Giờ nhắc</label><input class="input" type="time" name="time" value="${t.time || ""}"/></div>
-          <div class="field"><label>Lặp lại</label><select class="input" name="repeat">${Object.entries(REPEAT).map(([k, v]) => `<option value="${k}" ${t.repeat === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-          <div class="field"><label>Nhóm</label><select class="input" name="cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${t.cat === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-        </div>
-        <label class="row"><input type="checkbox" name="star" ${t.star ? "checked" : ""}/> Đánh dấu quan trọng ★</label>
-        <div class="foot">
-          ${isNew ? "" : `<div class="left-btns"><button type="button" class="btn danger" id="tDel">Xoá</button></div>`}
-          <button type="button" class="btn" id="tCancel">Huỷ</button>
-          <button class="btn primary">${isNew ? "Thêm" : "Lưu"}</button>
-        </div>
-      </form>`, m => {
-      $("#tCancel", m).onclick = closeModal;
-      const del = $("#tDel", m); if (del) del.onclick = () => { closeModal(); removeTask(t); };
-      $("#taskForm", m).addEventListener("submit", e => {
+    const acc = t.gEmail ? accByEmail(t.gEmail) : (S.google.push ? pushAcc() : null);
+    const pc = acc && (acc.calendars || []).find(c => c.primary);
+    const cal = acc ? calLabel(pc ? pc.color : "var(--accent)", pc ? pc.summary : acc.email, acc.email) : calLabel("var(--accent)", "Wind (trên máy này)");
+    const allDay = !t.time;
+    openModal(evShell({
+      id: "taskForm", title: t.title, canDelete: !isNew, saveLabel: isNew ? "Lưu" : "Lưu",
+      headExtra: `<button type="button" class="icon-btn star ${t.star ? "on" : ""}" data-ev="star" title="Quan trọng">${t.star ? I.starOn : I.star}</button>`,
+      rows:
+        timeRow(t.date, allDay, t.time || "09:00", t.endTime || "", "", true) +
+        evRow(I.repeat, `<select class="in" name="repeat">${Object.entries(REPEAT).map(([k, v]) => `<option value="${k}" ${t.repeat === k ? "selected" : ""}>${v}</option>`).join("")}</select>`) +
+        evRow(I.text, `<textarea class="in" name="note" placeholder="Thêm mô tả">${esc(t.note)}</textarea>`) +
+        evRow(I.tag, `<select class="in" name="cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${t.cat === k ? "selected" : ""}>${v}</option>`).join("")}</select>`) +
+        evRow(I.cal, cal, "ev-cal"),
+    }), m => {
+      let star = !!t.star;
+      const f = wireShell(m, { onDelete: () => { closeModal(); removeTask(t); } });
+      const sb = m.querySelector('[data-ev="star"]');
+      sb.onclick = () => { star = !star; sb.classList.toggle("on", star); sb.innerHTML = star ? I.starOn : I.star; };
+      if (!t.endTime && t.time) { const [h, mi] = t.time.split(":").map(Number); f.endTime.value = hm(new Date(2000, 0, 1, h, mi + 30)); }
+      f.addEventListener("submit", e => {
         e.preventDefault();
-        const f = new FormData(e.target);
+        const timed = !f.allDay.checked && f.time.value;
         Object.assign(t, {
-          title: String(f.get("title")).trim(), note: String(f.get("note")).trim(), date: f.get("date") || null,
-          time: f.get("time") || "", repeat: f.get("repeat"), cat: f.get("cat"), star: !!f.get("star"),
+          title: f.title.value.trim(), note: f.note.value.trim(), date: f.date.value || null,
+          time: timed ? f.time.value : "", endTime: timed ? f.endTime.value : "",
+          repeat: f.repeat.value, cat: f.cat.value, star,
         });
         if (!t.date) t.repeat = "none";
         if (isNew) S.tasks.push(t);
@@ -766,12 +807,12 @@
     return (S.gEvents || []).filter(e => e.allDay ? (e.date <= ds && ds < e.endDate) : e.date === ds)
       .sort((a, b) => (a.allDay ? "" : a.time).localeCompare(b.allDay ? "" : b.time));
   }
-  const evTime = e => e.allDay ? "Cả ngày" : `${e.time}–${e.endTime}`;
+  const evTime = e => e.allDay ? "Cả ngày" : `${e.time} – ${e.endTime}`;
   function gCard(e) {
     return `<div class="card gcard" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
       <span class="gbar"></span>
       <div class="body"><h3>${esc(e.title)}</h3>${e.note ? `<p>${esc(e.note)}</p>` : ""}
-        <div class="meta"><span class="badge g">Google</span><span>${esc(e.calName)}</span><span>${evTime(e)}</span>${e.location ? `<span>· ${esc(e.location)}</span>` : ""}</div></div>
+        <div class="meta"><span class="gdot" style="background:${esc(e.color)}"></span><span>${evTime(e)}</span><span>· ${esc(e.calName)}</span>${e.location ? `<span>· ${esc(e.location)}</span>` : ""}</div></div>
     </div>`;
   }
   function gMini(e) {
@@ -786,40 +827,26 @@
     const calId = e.calId || (acc && acc.calendars && (acc.calendars.find(c => c.summary === e.calName) || {}).id) || "primary";
     const editable = isTauri() && acc && e.canEdit !== false;
     const ro = editable ? "" : "disabled";
-    openModal(`<h2>${editable ? "Sửa sự kiện Google" : esc(e.title)}</h2>
-      <div class="meta" style="font-size:13px;margin:-8px 0 14px"><span class="badge g" style="--gc:${esc(e.color)}">Google</span>${esc(e.calName)} · ${esc(e.email)}${e.recurring ? " · sự kiện lặp lại (chỉ sửa lần này)" : ""}</div>
-      <form class="stack" id="gef">
-        <div class="field"><label>Tiêu đề</label><input class="input" name="title" value="${esc(e.title)}" ${ro} required/></div>
-        <div class="grid2">
-          <div class="field"><label>Ngày</label><input class="input" type="date" name="date" value="${e.date}" ${ro} required/></div>
-          <label class="row" style="align-self:end;padding-bottom:10px"><input type="checkbox" name="allDay" ${e.allDay ? "checked" : ""} ${ro}/> Cả ngày</label>
-          <div class="field tfield"><label>Bắt đầu</label><input class="input" type="time" name="time" value="${e.time || "09:00"}" ${ro}/></div>
-          <div class="field tfield"><label>Kết thúc</label><input class="input" type="time" name="endTime" value="${e.endTime || "10:00"}" ${ro}/></div>
-        </div>
-        <div class="field"><label>Địa điểm</label><input class="input" name="location" value="${esc(e.location)}" ${ro}/></div>
-        <div class="field"><label>Ghi chú</label><textarea class="input" name="note" ${ro}>${esc(e.note)}</textarea></div>
-        ${editable ? "" : `<div class="muted" style="font-size:12px">${!isTauri() ? "Chỉ sửa được trong bản app." : "Lịch này chỉ cho xem (ví dụ lịch ngày lễ), không sửa được."}</div>`}
-        <div class="foot">
-          ${editable ? `<div class="left-btns"><button type="button" class="btn danger" id="geDel">Xoá</button></div>` : ""}
-          ${e.link && isTauri() ? `<button type="button" class="btn" id="geLink">Mở trên Google</button>` : ""}
-          <button type="button" class="btn" id="geClose">${editable ? "Huỷ" : "Đóng"}</button>
-          ${editable ? `<button class="btn primary">Lưu</button>` : ""}
-        </div>
-      </form>`, m => {
-      const f = $("#gef", m);
-      const syncTime = () => m.querySelectorAll(".tfield").forEach(x => x.style.display = f.allDay.checked ? "none" : "");
-      f.allDay.addEventListener("change", syncTime); syncTime();
-      $("#geClose", m).onclick = closeModal;
-      const l = $("#geLink", m); if (l) l.onclick = () => invoke("open_url", { url: e.link });
-      const path = `/calendars/${enc(calId)}/events/${enc(evId)}`;
-      const del = $("#geDel", m);
-      if (del) del.onclick = async () => {
-        if (!(await confirmBox(`Xoá sự kiện "${e.title}" khỏi Google Calendar?`))) return gEventModal(e);
-        try {
-          await gApi(acc, "DELETE", path);
-          S.gEvents = S.gEvents.filter(x => x !== e); save(); render(); toast("Đã xoá trên Google Calendar", e.title);
-        } catch (err) { if ([404, 410].includes(err.status)) { S.gEvents = S.gEvents.filter(x => x !== e); save(); render(); } else toast("Không xoá được", String(err.message || err)); }
-      };
+    const path = `/calendars/${enc(calId)}/events/${enc(evId)}`;
+    openModal(evShell({
+      id: "gef", title: e.title, readOnly: !editable, canDelete: editable,
+      headExtra: e.link && isTauri() ? `<button type="button" class="icon-btn" data-ev="open" title="Mở trên Google Calendar">${I.ext}</button>` : "",
+      rows:
+        timeRow(e.date, e.allDay, e.time || "09:00", e.endTime || "10:00", ro, false) +
+        (e.recurring ? evRow(I.repeat, `<span class="muted">Sự kiện lặp lại · thay đổi chỉ áp dụng cho lần này</span>`) : "") +
+        evRow(I.loc, `<input class="in" name="location" placeholder="Thêm vị trí" value="${esc(e.location)}" ${ro}/>`) +
+        evRow(I.text, `<textarea class="in" name="note" placeholder="Thêm mô tả" ${ro}>${esc(e.note)}</textarea>`) +
+        evRow(I.cal, calLabel(e.color, e.calName, e.email) + (editable ? "" : `<span class="muted"> · chỉ xem</span>`), "ev-cal"),
+    }), m => {
+      const f = wireShell(m, {
+        onDelete: async () => {
+          if (!(await confirmBox(`Xoá "${e.title}"?`))) return gEventModal(e);
+          try { await gApi(acc, "DELETE", path); }
+          catch (err) { if (![404, 410].includes(err.status)) return toast("Không xoá được", String(err.message || err)); }
+          S.gEvents = S.gEvents.filter(x => x !== e); save(); render(); toast("Đã xoá", e.title);
+        },
+      });
+      const op = m.querySelector('[data-ev="open"]'); if (op) op.onclick = () => invoke("open_url", { url: e.link });
       if (editable) f.addEventListener("submit", async ev => {
         ev.preventDefault();
         const date = f.date.value, allDay = f.allDay.checked;
@@ -828,7 +855,7 @@
           const span = e.allDay ? Math.max(1, Math.round((parse(e.endDate) - parse(e.date)) / 864e5)) : 1;
           body.start = { date, dateTime: null, timeZone: null }; body.end = { date: addDays(date, span), dateTime: null, timeZone: null };
         } else {
-          let t1 = f.time.value || "09:00", t2 = f.endTime.value;
+          const t1 = f.time.value || "09:00", t2 = f.endTime.value;
           const [h, mi] = t1.split(":").map(Number); const st = parse(date); st.setHours(h, mi);
           let en = parse(date); if (t2) { const [h2, m2] = t2.split(":").map(Number); en.setHours(h2, m2); }
           if (!t2 || en <= st) { en = new Date(st); en.setMinutes(en.getMinutes() + 60); }
@@ -840,7 +867,7 @@
           const r = await gApi(acc, "PATCH", path, body);
           const cal = (acc.calendars || []).find(c => c.id === calId) || { color: e.color, summary: e.calName };
           Object.assign(e, mapEvent(r, acc, cal));
-          save(); closeModal(); render(); toast("Đã lưu lên Google Calendar", e.title);
+          save(); closeModal(); render(); toast("Đã lưu", e.title);
         } catch (err) { btn.disabled = false; btn.textContent = "Lưu"; toast("Không lưu được", String(err.message || err)); }
       });
     });
@@ -880,6 +907,7 @@
     };
     if (t.time) {
       const [h, m] = t.time.split(":").map(Number); const end = parse(t.date); end.setHours(h, m + 30);
+      if (t.endTime && t.endTime > t.time) { const [h2, m2] = t.endTime.split(":").map(Number); end.setHours(h2, m2); }
       body.start = { dateTime: `${t.date}T${t.time}:00`, timeZone: TZ, date: null };
       body.end = { dateTime: `${ymd(end)}T${hm(end)}:00`, timeZone: TZ, date: null };
     } else {
@@ -909,8 +937,8 @@
     let title = ev.summary || t.title, done = false;
     if (title.startsWith("✓ ")) { done = true; title = title.slice(2); }
     t.title = title; t.note = ev.description || "";
-    if (ev.start.date) { t.date = ev.start.date; t.time = ""; }
-    else { const st = new Date(ev.start.dateTime); t.date = ymd(st); t.time = hm(st); }
+    if (ev.start.date) { t.date = ev.start.date; t.time = ""; t.endTime = ""; }
+    else { const st = new Date(ev.start.dateTime); t.date = ymd(st); t.time = hm(st); if (ev.end && ev.end.dateTime) t.endTime = hm(new Date(ev.end.dateTime)); }
     if (t.repeat === "none") { t.done = done; t.doneAt = done ? (t.doneAt || Date.now()) : null; }
     t.gUpdated = ev.updated;
   }
