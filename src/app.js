@@ -93,7 +93,8 @@
     S.removed ||= {}; Core.KINDS.forEach(k => { S.removed[k] ||= []; });
     S.google ||= {};
     Object.assign(S.google, { clientId: "", clientSecret: "", accounts: [], deleted: [], push: true, pushAccount: "", lastSync: null, ...S.google });
-    S.moneyCats ||= [];
+    S.moneyCats ||= []; S.courses ||= []; S.quests ||= []; S.sessions ||= [];
+    S.settings.study = { ...Core.STUDY_DEFAULT, ...(S.settings.study || {}) };
     S.gEvents ||= []; S.gPostponed ||= {};
   }
   function loadLocal() {
@@ -125,7 +126,7 @@
     return r.data;
   }
   let saveTimer;
-  function save() { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); }
+  function save() { reconcileStudy(); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); }
   // Trả về true nếu đã lưu xong
   async function persist() {
     const data = JSON.stringify(S);
@@ -821,16 +822,175 @@
     }),
   });
 
-  // ---------- HỌC TẬP & MỤC TIÊU ----------
-  function renderStudy() {
-    main.innerHTML = `
-      <div class="page-head"><h1>Học tập &amp; mục tiêu</h1><div class="sub">${S.goals.length} mục tiêu</div><div class="spacer"></div><button class="btn primary" data-act="newGoal">+ Mục tiêu mới</button></div>
-      <div class="scroll" style="flex:1" data-keep-scroll="goals"><div class="goals">
+  // ---------- HỌC TẬP: môn học → nhiệm vụ → buổi học ----------
+  const STUDY_WINDOW = 14; // số ngày tới có buổi học được đưa sang Kế hoạch
+  const PRIO = { 1: "Cao", 2: "Vừa", 3: "Thấp" };
+  const STATE_LABEL = { active: "Đang học", waiting: "Đang chờ", paused: "Tạm dừng", done: "Đã xong", empty: "Chưa có buổi" };
+  const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  let studyState = {};
+  Object.assign(UI, { studyTab: "today", studyOpen: {} });
+  const studyCfg = () => S.settings.study;
+  const courseOf = id => S.courses.find(c => c.id === id);
+  const questOf = id => S.quests.find(q => q.id === id);
+  const sessionOf = id => S.sessions.find(s => s.id === id);
+  const byCourseOrder = (a, b) => (a.priority || 2) - (b.priority || 2) || (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0);
+  const questsOf = c => S.quests.filter(q => q.courseId === c.id).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const sessionsOfQuest = q => S.sessions.filter(s => s.questId === q.id).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const sessWhat = s => s.what || (questOf(s.questId) || {}).title || "Buổi học";
+  const sessTitle = s => `📚 ${(courseOf(s.courseId) || {}).title || "Học"}: ${sessWhat(s)}`;
+  const bySlot = (a, b) => (a.date || "").localeCompare(b.date || "") || (a.time || "99").localeCompare(b.time || "99");
+  // Dấu của việc liên kết ở lần đồng bộ trước: khác đi nghĩa là người dùng vừa sửa việc (ở Kế hoạch hoặc trên Google)
+  const linkKey = t => [t.date || "", t.time || "", !!t.done].join("|");
+  const newSession = (q, what, order) => ({ id: uid(), courseId: q.courseId, questId: q.id, what, order, done: false, doneAt: null, date: null, time: "",
+    pin: null, pinTime: "", hold: false, taskId: null, link: null, createdAt: Date.now(), updatedAt: Date.now() });
+
+  // Bỏ việc liên kết của một buổi học: việc chưa xong thì xoá (cả trên Google), việc đã xong giữ lại làm lịch sử
+  function unlinkSession(s) {
+    const t = s.taskId && findTask(s.taskId);
+    s.taskId = null; s.link = null;
+    if (!t) return;
+    if (t.done) { delete t.sessionId; return; }
+    queueGoogleDelete(t); Core.removeItem(S, "tasks", t.id);
+  }
+  // Xếp lịch buổi học và nối với Kế hoạch. Chạy mỗi lần lưu, khi mở app và khi qua ngày.
+  function reconcileStudy() {
+    if (!S.sessions || !S.settings.study) return;
+    const td = today(), cfg = studyCfg();
+    // 1) Việc liên kết vừa được sửa ở Kế hoạch hoặc trên Google -> cập nhật buổi học
+    for (const t of S.tasks.slice()) {
+      if (!t.sessionId) continue;
+      const s = sessionOf(t.sessionId);
+      if (!s) { if (t.done) delete t.sessionId; else { queueGoogleDelete(t); Core.removeItem(S, "tasks", t.id); } continue; }
+      if (s.taskId !== t.id) { s.taskId = t.id; s.link = null; } // vừa hoàn tác xoá việc
+      if (s.link === linkKey(t)) continue;
+      const [d0, t0, done0] = (s.link || "||false").split("|");
+      if (!!t.done !== (done0 === "true")) { s.done = !!t.done; s.doneAt = t.done ? (t.doneAt || Date.now()) : null; }
+      if (!t.date) { if (!s.done) { s.hold = true; s.pin = null; } }
+      else if (t.date !== d0 || (t.time || "") !== t0) {
+        if (s.done) { s.date = t.date; s.time = t.time || ""; }
+        else { s.pin = t.date; s.pinTime = t.time || ""; s.hold = false; } // dời tay: giữ ngày này
+      }
+      s.link = linkKey(t); Core.touch(s);
+    }
+    // 2) Việc liên kết đã bị xoá (ở Kế hoạch hoặc trên Google) -> buổi học về "chưa xếp lịch"
+    for (const s of S.sessions) if (s.taskId && !findTask(s.taskId)) {
+      s.taskId = null; s.link = null;
+      if (!s.done) { s.hold = true; s.pin = null; }
+      Core.touch(s);
+    }
+    // 3) Xếp ngày cho các buổi chưa xong
+    const r = Core.scheduleStudy({ courses: S.courses, quests: S.quests, sessions: S.sessions, study: cfg, today: td });
+    studyState = r.state;
+    for (const s of S.sessions) if (!s.done) { s.date = r.dates[s.id] || null; s.time = s.date ? (r.times[s.id] || "") : ""; }
+    // 4) Đưa buổi học 14 ngày tới sang Kế hoạch (rồi lên Google Calendar nếu đang bật đẩy lên)
+    const end = addDays(td, STUDY_WINDOW - 1);
+    for (const s of S.sessions) {
+      let t = s.taskId && findTask(s.taskId);
+      const want = cfg.toPlan && !s.done && !s.hold && s.date && s.date >= td && s.date <= end;
+      if (!want && !t) continue;
+      if (!want && !s.done) { if (!s.hold) unlinkSession(s); continue; }
+      if (!t) { t = newTask({ cat: "study", sessionId: s.id }); S.tasks.push(t); s.taskId = t.id; }
+      const v = { title: sessTitle(s), date: s.date || t.date, time: s.time || "", endTime: s.time ? addMin(s.time, Number(cfg.minutes) || 50) : "", done: !!s.done };
+      if (Object.keys(v).some(k => (t[k] || "") !== (v[k] || ""))) {
+        Object.assign(t, v); t.doneAt = v.done ? (t.doneAt || s.doneAt || Date.now()) : null; dirty(t);
+      }
+      s.link = linkKey(t);
+    }
+  }
+
+  // ---------- HỌC TẬP: giao diện ----------
+  function sessWhen(s) {
+    const c = courseOf(s.courseId);
+    if (s.done) return s.date ? "Xong " + vnDate(s.date) : "Đã xong";
+    if (s.hold) return "Chưa xếp lịch";
+    if (c && c.paused) return "Tạm dừng";
+    if (!s.date) return "Chờ xếp lịch";
+    return `${dayLabel(s.date)} ${vnDate(s.date).slice(0, 5)}${s.time ? " · " + s.time : ""}${s.pin ? " · đã dời" : ""}`;
+  }
+  function sessRow(s, { start } = {}) {
+    const c = courseOf(s.courseId) || {}, q = questOf(s.questId) || {};
+    const sub = [c.title, s.what && q.title !== s.what ? q.title : "", s.time, s.pin && !s.done ? "đã dời" : ""].filter(Boolean).join(" · ");
+    return `<div class="sess ${s.done ? "done" : ""} p${c.priority || 2}">
+      <button class="check ${s.done ? "done" : ""}" data-act="sessDone" data-id="${s.id}" title="${s.done ? "Bỏ đánh dấu xong" : "Xong buổi này"}">✓</button>
+      <div class="t"><b>${esc(sessWhat(s))}</b><small>${esc(sub)}</small></div>
+      ${start && !s.done ? `<button class="btn primary tiny" data-act="sessStart" data-id="${s.id}">${I.focus} Bắt đầu</button>` : ""}
+      <button class="icon-btn" data-act="sessEdit" data-id="${s.id}" title="Sửa buổi học">${I.edit}</button>
+    </div>`;
+  }
+  function studyToday(td) {
+    if (!S.courses.length) return `<div class="empty study-empty"><h3>Chưa có môn học nào</h3>
+      <p>Tạo một môn, chia thành các nhiệm vụ và buổi học. Wind tự xếp buổi học vào các ngày bạn chọn và đưa sang Kế hoạch.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-act="newCourse">+ Môn học đầu tiên</button>${S.goals.length ? `<button class="btn" data-act="studyTab" data-v="goals">Chuyển từ mục tiêu cũ</button>` : ""}</div></div>`;
+    const todays = S.sessions.filter(s => s.date === td).sort(bySlot);
+    const late = S.sessions.filter(s => !s.done && s.date && s.date < td);
+    const next = S.sessions.filter(s => !s.done && s.date && s.date > td && s.date <= addDays(td, STUDY_WINDOW - 1)).sort(bySlot);
+    const held = S.sessions.filter(s => !s.done && s.hold && courseOf(s.courseId));
+    const days = [...new Set(next.map(s => s.date))];
+    const cfg = studyCfg();
+    const courses = S.courses.slice().sort(byCourseOrder).filter(c => ["active", "waiting", "paused"].includes(studyState[c.id]));
+    return `<div class="study-today">
+      <div class="panel st-col">
+        <h3>Hôm nay <span class="muted">${WD[parse(td).getDay()]}, ${vnDate(td)}</span></h3>
+        ${todays.map(s => sessRow(s, { start: true })).join("") || `<div class="muted st-none">${cfg.days.includes(parse(td).getDay()) ? "Không còn buổi nào hôm nay 🎉" : "Hôm nay không phải ngày học."}</div>`}
+        ${late.length ? `<div class="muted">${late.length} buổi lỡ sẽ được dời sang ngày học tới.</div>` : ""}
+        ${held.length ? `<h4>Chưa xếp lịch <span class="muted">${held.length}</span></h4>
+          ${held.map(s => `<div class="sess hold"><div class="t"><b>${esc(sessWhat(s))}</b><small>${esc((courseOf(s.courseId) || {}).title || "")}</small></div>
+            <button class="btn tiny" data-act="sessUnhold" data-id="${s.id}">Xếp lịch lại</button></div>`).join("")}` : ""}
+      </div>
+      <div class="panel st-col">
+        <h3>Sắp tới <span class="muted">${next.length} buổi · ${STUDY_WINDOW} ngày</span></h3>
+        ${days.map(d => `<h4>${dayLabel(d)} <span class="muted">${vnDate(d)}</span></h4>${next.filter(s => s.date === d).map(s => sessRow(s)).join("")}`).join("")
+          || `<div class="muted st-none">${cfg.days.length ? "Chưa có buổi nào trong 14 ngày tới." : "Chưa chọn ngày học. Bấm Lịch học để chọn."}</div>`}
+      </div>
+      <div class="panel st-col st-courses">
+        <h3>Môn đang theo</h3>
+        ${courses.map(c => { const ss = S.sessions.filter(s => s.courseId === c.id), d = ss.filter(s => s.done).length, pct = ss.length ? Math.round(d / ss.length * 100) : 0;
+          return `<div class="st-course" data-act="openCourse" data-id="${c.id}"><div class="row"><b style="flex:1">${esc(c.title)}</b><span class="badge st st-${studyState[c.id]}">${STATE_LABEL[studyState[c.id]]}</span></div>
+            <div class="row"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><small class="muted">${d}/${ss.length}</small></div></div>`; }).join("") || `<div class="muted st-none">Các môn đã học xong.</div>`}
+        <div class="muted st-rule">${cfg.days.length ? `Học ${WEEK_ORDER.filter(d => cfg.days.includes(d)).map(d => WD_SHORT[(d + 6) % 7]).join(", ")} · ${cfg.perDay} buổi/ngày · từ ${cfg.time} · ${cfg.minutes} phút` : "Chưa chọn ngày học"} · tối đa ${cfg.maxActive} môn cùng lúc</div>
+      </div>
+    </div>`;
+  }
+  function courseCard(c) {
+    const qs = questsOf(c), ss = S.sessions.filter(s => s.courseId === c.id);
+    const done = ss.filter(s => s.done).length, pct = ss.length ? Math.round(done / ss.length * 100) : 0;
+    const next = ss.filter(s => !s.done && s.date).sort(bySlot)[0];
+    const st = studyState[c.id] || "empty", open = UI.studyOpen[c.id];
+    return `<div class="panel course p${c.priority || 2}" id="course-${c.id}">
+      <div class="row"><h3 style="flex:1">${esc(c.title)}</h3>
+        <button class="icon-btn" data-act="courseOutline" data-id="${c.id}" title="Dán danh sách nhiệm vụ">${I.text}</button>
+        <button class="icon-btn" data-act="editCourse" data-id="${c.id}" title="Sửa môn">${I.edit}</button>
+        <button class="icon-btn del" data-act="delCourse" data-id="${c.id}" title="Xoá môn">${I.trash}</button></div>
+      <div class="meta"><span class="badge st st-${st}">${STATE_LABEL[st]}</span><span class="badge cat">Ưu tiên ${PRIO[c.priority || 2].toLowerCase()}</span>
+        ${st !== "done" && st !== "empty" ? `<button class="btn tiny" data-act="pauseCourse" data-id="${c.id}">${c.paused ? "Học tiếp" : "Tạm dừng"}</button>` : ""}</div>
+      ${c.desc ? `<div class="muted">${esc(c.desc)}</div>` : ""}
+      <div class="row"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>
+      <div class="meta">${done}/${ss.length} buổi · ${qs.length} nhiệm vụ${next ? ` · buổi tới: ${esc(sessWhen(next))}` : ""}</div>
+      <button class="btn tiny st-toggle" data-act="courseOpen" data-id="${c.id}">${open ? "▴ Thu gọn" : "▾ Xem nhiệm vụ và buổi học"}</button>
+      ${open ? `<div class="quests">${qs.map(q => {
+        const qss = sessionsOfQuest(q), qd = qss.filter(s => s.done).length;
+        return `<div class="quest ${qss.length && qd === qss.length ? "done" : ""}">
+          <div class="q-head"><b>${esc(q.title)}</b><small class="muted">${qd}/${qss.length}</small>
+            <button class="icon-btn" data-act="questEdit" data-id="${q.id}" title="Sửa nhiệm vụ">${I.edit}</button>
+            <button class="icon-btn del" data-act="questDel" data-id="${q.id}" title="Xoá nhiệm vụ">${I.trash}</button></div>
+          ${q.evidence ? `<div class="q-ev">📎 ${esc(q.evidence)}</div>` : ""}
+          ${qss.map(s => `<div class="step ${s.done ? "done" : ""}">
+            <button class="check sm ${s.done ? "done" : ""}" data-act="sessDone" data-id="${s.id}">✓</button>
+            <span>${esc(sessWhat(s))}</span><small class="muted">${esc(sessWhen(s))}</small>
+            <button class="icon-btn" data-act="sessEdit" data-id="${s.id}" title="Sửa buổi học">${I.edit}</button>
+            <button class="icon-btn del" data-act="sessDel" data-id="${s.id}" title="Xoá buổi học">${I.x}</button></div>`).join("")}
+          <input class="input step-input sess-input" data-q="${q.id}" placeholder="+ Thêm buổi học rồi Enter"/>
+        </div>`; }).join("")}
+        <input class="input step-input quest-input" data-c="${c.id}" placeholder="+ Thêm nhiệm vụ rồi Enter"/></div>` : ""}
+    </div>`;
+  }
+  function studyGoals() {
+    return `<div class="goals">
       ${S.goals.map(g => {
         const done = g.steps.filter(s => s.done).length, pct = g.steps.length ? Math.round(done / g.steps.length * 100) : 0;
         const left = g.deadline ? Math.ceil((parse(g.deadline) - parse(today())) / 864e5) : null;
         return `<div class="panel goal">
-          <div class="row"><h3 style="flex:1">${esc(g.title)}</h3><button class="icon-btn" data-act="editGoal" data-id="${g.id}" title="Sửa">${I.edit}</button><button class="icon-btn del" data-act="delGoal" data-id="${g.id}" title="Xoá">${I.trash}</button></div>
+          <div class="row"><h3 style="flex:1">${esc(g.title)}</h3><button class="icon-btn" data-act="goalToCourse" data-id="${g.id}" title="Chuyển thành môn học">${I.repeat}</button><button class="icon-btn" data-act="editGoal" data-id="${g.id}" title="Sửa">${I.edit}</button><button class="icon-btn del" data-act="delGoal" data-id="${g.id}" title="Xoá">${I.trash}</button></div>
           ${g.desc ? `<div class="muted">${esc(g.desc)}</div>` : ""}
           <div class="row"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>
           <div class="meta">${done}/${g.steps.length} bước${left != null ? ` · ${left >= 0 ? `còn ${left} ngày (hạn ${vnDate(g.deadline)})` : `<span style="color:var(--warn)">trễ ${-left} ngày</span>`}` : ""}</div>
@@ -839,16 +999,185 @@
             <span>${esc(s.text)}</span>
             <button class="icon-btn" data-act="stepToTask" data-g="${g.id}" data-s="${s.id}" title="Đưa vào kế hoạch hôm nay">${I.cal}</button>
             <button class="icon-btn del" data-act="stepDel" data-g="${g.id}" data-s="${s.id}" title="Xoá bước">${I.x}</button></div>`).join("")}</div>
-          <input class="input step-input" data-g="${g.id}" placeholder="+ Thêm bước rồi Enter"/>
+          <input class="input step-input goal-input" data-g="${g.id}" placeholder="+ Thêm bước rồi Enter"/>
+          <button class="btn tiny" data-act="goalToCourse" data-id="${g.id}">Chuyển thành môn học</button>
         </div>`;
-      }).join("") || `<div class="empty">Tạo mục tiêu học tập đầu tiên: một khoá học, một chứng chỉ, một kỹ năng…</div>`}
-      </div></div>`;
-    main.querySelectorAll(".step-input").forEach(inp => inp.addEventListener("keydown", e => {
-      if (e.key === "Enter" && inp.value.trim()) {
-        const g = S.goals.find(x => x.id === inp.dataset.g); g.steps.push({ id: uid(), text: inp.value.trim(), done: false }); Core.touch(g); save(); render();
-        const again = main.querySelector(`.step-input[data-g="${g.id}"]`); again && again.focus();
-      }
+      }).join("") || `<div class="empty">Mục tiêu kiểu cũ: một danh sách bước. Nên dùng Môn học để Wind tự xếp lịch học.</div>`}
+    </div>`;
+  }
+  function renderStudy() {
+    const td = today(), tab = UI.studyTab;
+    const active = Object.values(studyState).filter(v => v === "active").length;
+    const left = S.sessions.filter(s => s.date === td && !s.done).length;
+    const sub = tab === "goals" ? `${S.goals.length} mục tiêu` : `${S.courses.length} môn · ${active} đang học · ${left ? `${left} buổi hôm nay` : "hôm nay xong rồi"}`;
+    const tabs = [["today", "Hôm nay"], ["courses", "Môn học"], ["goals", "Mục tiêu"]];
+    main.innerHTML = `
+      <div class="page-head"><h1>Học tập</h1><div class="sub">${sub}</div><div class="spacer"></div>
+        <div class="seg">${tabs.map(([k, v]) => `<button class="${tab === k ? "on" : ""}" data-act="studyTab" data-v="${k}">${v}</button>`).join("")}</div>
+        ${tab === "goals" ? `<button class="btn primary" data-act="newGoal">+ Mục tiêu</button>` : `<div class="row" style="gap:10px"><button class="btn" data-act="studyCfg">Lịch học</button><button class="btn primary" data-act="newCourse">+ Môn học</button></div>`}</div>
+      <div class="scroll" style="flex:1" data-keep-scroll="study-${tab}">
+        ${tab === "today" ? studyToday(td) : tab === "goals" ? studyGoals() : `<div class="courses">${S.courses.slice().sort(byCourseOrder).map(courseCard).join("")
+          || `<div class="empty">Chưa có môn học. Bấm <b>+ Môn học</b>, có thể dán sẵn danh sách nhiệm vụ.</div>`}</div>`}
+      </div>`;
+    const onEnter = (sel, fn) => main.querySelectorAll(sel).forEach(inp => inp.addEventListener("keydown", e => {
+      if (e.key !== "Enter" || !inp.value.trim()) return;
+      const again = fn(inp, inp.value.trim()); save(); render();
+      const el = again && main.querySelector(again); el && el.focus();
     }));
+    onEnter(".goal-input", (inp, text) => { const g = S.goals.find(x => x.id === inp.dataset.g); g.steps.push({ id: uid(), text, done: false }); Core.touch(g); return `.goal-input[data-g="${g.id}"]`; });
+    onEnter(".quest-input", (inp, text) => {
+      const c = courseOf(inp.dataset.c), now = Date.now();
+      const q = { id: uid(), courseId: c.id, title: text, evidence: "", order: questsOf(c).reduce((m, x) => Math.max(m, (x.order || 0) + 1), 0), createdAt: now, updatedAt: now };
+      S.quests.push(q); S.sessions.push(newSession(q, "", 0)); Core.touch(c);
+      return `.quest-input[data-c="${c.id}"]`;
+    });
+    onEnter(".sess-input", (inp, text) => {
+      const q = questOf(inp.dataset.q), list = sessionsOfQuest(q);
+      S.sessions.push(newSession(q, text, list.reduce((m, x) => Math.max(m, (x.order || 0) + 1), 0)));
+      return `.sess-input[data-q="${q.id}"]`;
+    });
+  }
+
+  // Thêm nhiệm vụ và buổi học từ danh sách dán vào
+  function addOutline(c, text) {
+    const items = Core.parseOutline(text), now = Date.now();
+    let order = questsOf(c).reduce((m, x) => Math.max(m, (x.order || 0) + 1), 0);
+    for (const it of items) {
+      const q = { id: uid(), courseId: c.id, title: it.title, evidence: "", order: order++, createdAt: now, updatedAt: now };
+      S.quests.push(q);
+      it.sessions.forEach((w, i) => S.sessions.push(newSession(q, w === it.title ? "" : w, i)));
+    }
+    return items;
+  }
+  const OUTLINE_HINT = "Ngữ pháp cơ bản&#10;- Thì hiện tại đơn&#10;- Thì quá khứ đơn&#10;Luyện nghe&#10;- Nghe podcast 20 phút&#10;Thi thử";
+  const outlineHelp = `<small class="muted">Mỗi dòng là một nhiệm vụ. Dòng bắt đầu bằng dấu "-" (hoặc thụt lề) là một buổi học của nhiệm vụ phía trên. Nhiệm vụ không có buổi nào thì được 1 buổi.</small>`;
+  function courseModal(c) {
+    const isNew = !c;
+    c = c || { id: uid(), title: "", desc: "", priority: 2, paused: false, order: S.courses.length, createdAt: Date.now() };
+    openModal(`<h2>${isNew ? "Môn học mới" : "Sửa môn học"}</h2><form class="stack" id="cf">
+      <div class="field"><label>Tên môn</label><input class="input" name="title" value="${esc(c.title)}" required placeholder="VD: Tiếng Anh giao tiếp"/></div>
+      <div class="field"><label>Mô tả</label><textarea class="input" name="desc" placeholder="Mục tiêu, tài liệu…">${esc(c.desc)}</textarea></div>
+      <div class="row" style="align-items:flex-end"><div class="field" style="flex:1"><label>Ưu tiên</label><select class="input" name="priority">${[1, 2, 3].map(p => `<option value="${p}" ${(c.priority || 2) === p ? "selected" : ""}>${PRIO[p]}${p === 1 ? " (học trước)" : ""}</option>`).join("")}</select></div>
+        <label class="chk" style="padding-bottom:12px"><input type="checkbox" name="paused" ${c.paused ? "checked" : ""}/> Tạm dừng môn này</label></div>
+      ${isNew ? `<div class="field"><label>Nhiệm vụ và buổi học (có thể bỏ trống)</label><textarea class="input" name="outline" rows="7" placeholder="${OUTLINE_HINT}"></textarea>${outlineHelp}</div>` : ""}
+      <div class="foot"><button type="button" class="btn" id="cc">Huỷ</button><button class="btn primary">${isNew ? "Tạo môn" : "Lưu"}</button></div></form>`, m => {
+      $("#cc", m).onclick = closeModal;
+      $("#cf", m).addEventListener("submit", e => {
+        e.preventDefault(); const f = new FormData(e.target);
+        Object.assign(c, { title: f.get("title").trim(), desc: f.get("desc").trim(), priority: Number(f.get("priority")) || 2, paused: !!f.get("paused") }); Core.touch(c);
+        if (isNew) { S.courses.push(c); addOutline(c, f.get("outline")); UI.studyOpen[c.id] = true; }
+        save(); closeModal(); render();
+      });
+    });
+  }
+  function outlineModal(c) {
+    openModal(`<h2>Dán danh sách · ${esc(c.title)}</h2><form class="stack" id="of">
+      <div class="field"><label>Nhiệm vụ và buổi học</label><textarea class="input" name="outline" rows="10" required placeholder="${OUTLINE_HINT}"></textarea>${outlineHelp}</div>
+      <div class="muted" id="ofPrev"></div>
+      <div class="foot"><button type="button" class="btn" id="oc">Huỷ</button><button class="btn primary">Thêm vào môn</button></div></form>`, m => {
+      $("#oc", m).onclick = closeModal;
+      const ta = $("textarea", m), prev = $("#ofPrev", m);
+      ta.addEventListener("input", () => { const it = Core.parseOutline(ta.value); prev.textContent = it.length ? `Sẽ thêm ${it.length} nhiệm vụ, ${it.reduce((a, q) => a + q.sessions.length, 0)} buổi học.` : ""; });
+      $("#of", m).addEventListener("submit", e => {
+        e.preventDefault(); const it = addOutline(c, ta.value); Core.touch(c); UI.studyOpen[c.id] = true;
+        save(); closeModal(); render(); toast("Đã thêm vào " + c.title, `${it.length} nhiệm vụ`);
+      });
+    });
+  }
+  function questModal(q) {
+    openModal(`<h2>Sửa nhiệm vụ</h2><form class="stack" id="qf">
+      <div class="field"><label>Nhiệm vụ</label><input class="input" name="title" value="${esc(q.title)}" required/></div>
+      <div class="field"><label>Bằng chứng hoàn thành</label><textarea class="input" name="evidence" placeholder="Link bài làm, chứng chỉ, ghi chú kết quả…">${esc(q.evidence || "")}</textarea></div>
+      <div class="foot"><button type="button" class="btn" id="qc">Huỷ</button><button class="btn primary">Lưu</button></div></form>`, m => {
+      $("#qc", m).onclick = closeModal;
+      $("#qf", m).addEventListener("submit", e => {
+        e.preventDefault(); const f = new FormData(e.target);
+        Object.assign(q, { title: f.get("title").trim(), evidence: f.get("evidence").trim() }); Core.touch(q);
+        save(); closeModal(); render();
+      });
+    });
+  }
+  function sessionModal(s) {
+    const q = questOf(s.questId) || {}, c = courseOf(s.courseId) || {};
+    openModal(`<h2>Buổi học</h2><div class="muted" style="margin:-10px 0 14px">${esc(c.title || "")} · ${esc(q.title || "")}</div><form class="stack" id="sf">
+      <div class="field"><label>Làm gì trong buổi này</label><input class="input" name="what" value="${esc(s.what || "")}" placeholder="${esc(q.title || "VD: Làm bài tập chương 2")}"/></div>
+      <div class="row"><div class="field" style="flex:1"><label>Ngày học (bỏ trống để tự xếp)</label><input class="input" type="date" name="pin" value="${s.pin || ""}"/></div>
+        <div class="field" style="width:130px"><label>Giờ</label><input class="input" type="time" name="pinTime" value="${s.pinTime || ""}"/></div></div>
+      <div class="muted">${s.done ? "Đã xong" : s.date ? "Đang xếp: " + esc(sessWhen(s)) : "Chưa có ngày"}</div>
+      <label class="chk"><input type="checkbox" name="hold" ${s.hold ? "checked" : ""}/> Chưa xếp lịch (để dành, không tự xếp)</label>
+      <div class="foot"><button type="button" class="btn danger left-btns" id="sd">Xoá buổi</button><button type="button" class="btn" id="sc">Huỷ</button><button class="btn primary">Lưu</button></div></form>`, m => {
+      $("#sc", m).onclick = closeModal;
+      $("#sd", m).onclick = () => { closeModal(); delSession(s); };
+      $("#sf", m).addEventListener("submit", e => {
+        e.preventDefault(); const f = new FormData(e.target);
+        s.what = f.get("what").trim(); s.hold = !!f.get("hold");
+        s.pin = s.hold ? null : (f.get("pin") || null); s.pinTime = s.pin ? (f.get("pinTime") || "") : "";
+        Core.touch(s); save(); closeModal(); render();
+      });
+    });
+  }
+  function studyCfgModal() {
+    const cfg = studyCfg();
+    openModal(`<h2>Lịch học</h2><form class="stack" id="lf">
+      <div class="field"><label>Ngày học trong tuần</label><div class="row wd-pick">${WEEK_ORDER.map(d => `<label class="chk"><input type="checkbox" name="d${d}" ${cfg.days.includes(d) ? "checked" : ""}/> ${WD_SHORT[(d + 6) % 7]}</label>`).join("")}</div></div>
+      <div class="row">
+        <div class="field" style="flex:1"><label>Số buổi mỗi ngày</label><input class="input" type="number" name="perDay" min="1" max="6" value="${cfg.perDay}"/></div>
+        <div class="field" style="flex:1"><label>Bắt đầu lúc</label><input class="input" type="time" name="time" value="${cfg.time}" required/></div>
+        <div class="field" style="flex:1"><label>Mỗi buổi (phút)</label><input class="input" type="number" name="minutes" min="10" max="240" step="5" value="${cfg.minutes}"/></div></div>
+      <div class="field"><label>Số môn học xen kẽ cùng lúc</label><input class="input" type="number" name="maxActive" min="1" max="5" value="${cfg.maxActive}"/>
+        <small class="muted">Môn ưu tiên cao được học trước. Học xong một môn thì môn đang chờ tiếp theo vào thay.</small></div>
+      <label class="chk"><input type="checkbox" name="toPlan" ${cfg.toPlan ? "checked" : ""}/> Đưa buổi học ${STUDY_WINDOW} ngày tới sang Kế hoạch (và Google Calendar nếu đang bật đẩy lên)</label>
+      <div class="foot"><button type="button" class="btn" id="lc">Huỷ</button><button class="btn primary">Lưu</button></div></form>`, m => {
+      $("#lc", m).onclick = closeModal;
+      $("#lf", m).addEventListener("submit", e => {
+        e.preventDefault(); const f = new FormData(e.target);
+        const num = (k, lo, hi, def) => Math.max(lo, Math.min(hi, Math.round(Number(f.get(k)) || def)));
+        S.settings.study = { days: WEEK_ORDER.filter(d => f.get("d" + d)), perDay: num("perDay", 1, 6, 1), time: f.get("time") || "20:00",
+          minutes: num("minutes", 10, 240, 50), maxActive: num("maxActive", 1, 5, 2), toPlan: !!f.get("toPlan") };
+        save(); closeModal(); render();
+      });
+    });
+  }
+  function toggleSession(s) {
+    const td = today();
+    s.done = !s.done; s.doneAt = s.done ? Date.now() : null;
+    if (s.done) { s.hold = false; if (!s.date || s.date > td) s.date = td; }
+    else s.pin = null;
+    Core.touch(s); save(); render();
+    if (s.done && studyState[s.courseId] === "done") toast("Học xong môn 🎉", (courseOf(s.courseId) || {}).title);
+  }
+  // Xoá một buổi / nhiệm vụ / môn kèm các mục con và việc liên kết; hoàn tác thì đưa về đủ
+  function removeStudy(kind, item, title, children) {
+    let undo = [];
+    removeWithUndo(kind, item, title, item.title || sessWhat(item), {
+      onRemove: () => {
+        const ss = kind === "sessions" ? [item] : children.filter(([k]) => k === "sessions").map(([, x]) => x);
+        ss.forEach(unlinkSession);
+        undo = children.map(([k, x]) => [k, Core.removeItem(S, k, x.id)]);
+      },
+      onRestore: () => { undo.reverse().forEach(([k, r]) => r && Core.restoreItem(S, k, r.item, r.index)); },
+    });
+  }
+  const delSession = s => removeStudy("sessions", s, "Đã xoá buổi học", []);
+  function goalToCourse(g) {
+    const now = Date.now(), made = [];
+    const c = { id: uid(), title: g.title, desc: [g.desc, g.deadline ? "Hạn chót: " + vnDate(g.deadline) : ""].filter(Boolean).join("\n"), priority: 2, paused: false, order: S.courses.length, createdAt: now, updatedAt: now };
+    removeWithUndo("goals", g, "Đã chuyển thành môn học", g.title, {
+      onRemove: () => {
+        S.courses.push(c);
+        g.steps.forEach((st, i) => {
+          const q = { id: uid(), courseId: c.id, title: st.text, evidence: "", order: i, createdAt: now, updatedAt: now }, s = newSession(q, "", 0);
+          if (st.done) { s.done = true; s.doneAt = now; }
+          S.quests.push(q); S.sessions.push(s); made.push(q, s);
+        });
+        UI.studyTab = "courses"; UI.studyOpen[c.id] = true;
+      },
+      onRestore: () => {
+        made.filter(x => x.questId).forEach(unlinkSession);
+        S.courses = S.courses.filter(x => x !== c); S.quests = S.quests.filter(x => !made.includes(x)); S.sessions = S.sessions.filter(x => !made.includes(x));
+        UI.studyTab = "goals";
+      },
+    });
   }
   function goalModal(g) {
     const isNew = !g; g = g || { id: uid(), title: "", desc: "", deadline: "", steps: [], createdAt: Date.now() };
@@ -868,7 +1197,25 @@
     });
   }
   const step = el => { const g = S.goals.find(x => x.id === el.dataset.g); return [g, g.steps.find(s => s.id === el.dataset.s)]; };
+  const byId = (list, el) => list.find(x => x.id === el.dataset.id);
   Object.assign(actions, {
+    studyTab: el => { UI.studyTab = el.dataset.v; render(); },
+    studyCfg: () => studyCfgModal(),
+    newCourse: () => courseModal(null),
+    editCourse: el => courseModal(byId(S.courses, el)),
+    courseOutline: el => outlineModal(byId(S.courses, el)),
+    courseOpen: el => { UI.studyOpen[el.dataset.id] = !UI.studyOpen[el.dataset.id]; render(); },
+    openCourse: el => { UI.studyTab = "courses"; UI.studyOpen[el.dataset.id] = true; render(); const n = $("#course-" + el.dataset.id); n && n.scrollIntoView({ block: "nearest" }); },
+    pauseCourse: el => { const c = byId(S.courses, el); c.paused = !c.paused; Core.touch(c); save(); render(); toast(c.paused ? "Đã tạm dừng môn" : "Học tiếp môn", c.title); },
+    delCourse: el => { const c = byId(S.courses, el); removeStudy("courses", c, "Đã xoá môn học", [...S.sessions.filter(s => s.courseId === c.id).map(s => ["sessions", s]), ...S.quests.filter(q => q.courseId === c.id).map(q => ["quests", q])]); },
+    questEdit: el => questModal(byId(S.quests, el)),
+    questDel: el => { const q = byId(S.quests, el); removeStudy("quests", q, "Đã xoá nhiệm vụ", S.sessions.filter(s => s.questId === q.id).map(s => ["sessions", s])); },
+    sessDone: el => toggleSession(byId(S.sessions, el)),
+    sessEdit: el => sessionModal(byId(S.sessions, el)),
+    sessDel: el => delSession(byId(S.sessions, el)),
+    sessUnhold: el => { const s = byId(S.sessions, el); s.hold = false; s.pin = null; Core.touch(s); save(); render(); },
+    sessStart: el => { const s = byId(S.sessions, el), t = s.taskId && findTask(s.taskId); Focus.taskId = t ? t.id : "s:" + s.id; goTo("focus"); },
+    goalToCourse: el => goalToCourse(byId(S.goals, el)),
     newGoal: () => goalModal(null),
     editGoal: el => goalModal(S.goals.find(x => x.id === el.dataset.id)),
     delGoal: el => { const g = S.goals.find(x => x.id === el.dataset.id); removeWithUndo("goals", g, "Đã xoá mục tiêu", g && g.title); },
@@ -880,6 +1227,12 @@
   // ---------- TẬP TRUNG (Pomodoro) ----------
   const Focus = { mode: "work", len: { work: 25, break: 5, long: 15 }, every: 4, cycle: 0, endAt: null, remain: 25 * 60, running: false, taskId: null, tick: null };
   const fTaskLabel = t => `${t.time ? t.time + " · " : ""}${t.title}`;
+  // Việc đang tập trung: một việc trong Kế hoạch, hoặc một buổi học chưa có việc liên kết ("s:<id>")
+  function focusItem(id) {
+    if (!id) return null;
+    if (id.startsWith("s:")) { const s = sessionOf(id.slice(2)); return s ? { id, title: sessTitle(s), time: s.time || "", done: !!s.done, repeat: "none", session: s } : null; }
+    return findTask(id);
+  }
   function focusFmt(s) { s = Math.max(0, Math.round(s)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; }
   function renderFocus() {
     const total = Focus.len[Focus.mode] * 60;
@@ -890,7 +1243,7 @@
     const mins = todays.reduce((a, s) => a + s.minutes, 0);
     const open = S.tasks.filter(t => (t.date === td || (t.date && occursOn(t, td))) && !isDone(t, td))
       .sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : (a.time || "99") > (b.time || "99") ? 1 : (b.star - a.star));
-    const cur = Focus.taskId && findTask(Focus.taskId);
+    const cur = focusItem(Focus.taskId);
     const curMins = cur ? S.focus.sessions.filter(s => s.taskId === cur.id).reduce((a, s) => a + s.minutes, 0) : 0;
     main.classList.add(Focus.mode === "work" ? "fm-work" : "fm-break");
     main.innerHTML = `
@@ -916,7 +1269,7 @@
             <div class="txt"><div><b id="fTime">${focusFmt(remain)}</b><small>${Focus.mode === "work" ? "Thời gian tập trung" : Focus.mode === "long" ? "Nghỉ dài, thư giãn hẳn" : "Nghỉ ngơi một chút"}</small>
               <div class="cycle" title="Phiên trong chu kỳ, đủ ${Focus.every} phiên thì nghỉ dài">${[...Array(Focus.every)].map((_, i) => `<i class="${i < Focus.cycle ? "on" : ""}"></i>`).join("")}</div></div></div></div>
           <select class="input" id="fTask" style="max-width:380px"><option value="">— Chọn việc đang làm (không bắt buộc) —</option>
-            ${open.concat(S.tasks.filter(t => t.id === Focus.taskId && !open.includes(t))).map(t => `<option value="${t.id}" ${t.id === Focus.taskId ? "selected" : ""}>${esc(fTaskLabel(t))}</option>`).join("")}</select>
+            ${open.concat(cur && !open.includes(cur) ? [cur] : []).map(t => `<option value="${t.id}" ${t.id === Focus.taskId ? "selected" : ""}>${esc(fTaskLabel(t))}</option>`).join("")}</select>
           <div class="row">
             <button class="btn primary" data-act="fToggle" style="padding:12px 34px;font-size:16px">${Focus.running ? "Tạm dừng" : "Bắt đầu"}</button>
             <button class="btn" data-act="fReset">Đặt lại</button>
@@ -927,7 +1280,7 @@
           <div class="panel stat"><div class="muted">Hôm nay đã tập trung</div><div class="big">${mins} phút</div><div class="muted">${todays.length} phiên</div></div>
           <div class="panel stat"><div class="muted">7 ngày qua</div><div class="big">${[...Array(7)].reduce((a, _, i) => a + S.focus.sessions.filter(s => s.date === addDays(td, -i)).reduce((x, s) => x + s.minutes, 0), 0)} phút</div></div>
           <div class="panel stat scroll" style="flex:1"><b>Phiên hôm nay</b>
-            ${todays.slice().reverse().map(s => `<div class="meta" style="padding:8px 0;border-bottom:1px solid var(--line)">${s.minutes} phút · ${s.time}${s.taskId && findTask(s.taskId) ? " · " + esc(findTask(s.taskId).title) : ""}</div>`).join("") || `<div class="muted" style="padding-top:8px">Chưa có phiên nào.</div>`}
+            ${todays.slice().reverse().map(s => `<div class="meta" style="padding:8px 0;border-bottom:1px solid var(--line)">${s.minutes} phút · ${s.time}${focusItem(s.taskId) ? " · " + esc(focusItem(s.taskId).title) : ""}</div>`).join("") || `<div class="muted" style="padding-top:8px">Chưa có phiên nào.</div>`}
           </div>
         </div>
       </div>`;
@@ -966,7 +1319,7 @@
       else { Focus.endAt = Date.now() + Focus.remain * 1000; Focus.running = true; Focus.tick = setInterval(focusLoop, 500); }
       render();
     },
-    fDone: () => { const t = Focus.taskId && findTask(Focus.taskId); if (t) toggleDone(t, today()); },
+    fDone: () => { const t = focusItem(Focus.taskId); if (!t) return; if (t.session) toggleSession(t.session); else toggleDone(t, today()); },
     fClear: () => { Focus.taskId = null; render(); },
     fReset: () => { Focus.running = false; clearInterval(Focus.tick); Focus.remain = Focus.len[Focus.mode] * 60; document.title = "Wind Planner"; render(); },
   });
@@ -1726,7 +2079,8 @@
       }
       // 4) Việc đã bị xoá trên Google -> xoá trong Wind
       const goneOnGoogle = S.tasks.filter(t => t.gEventId && !t.gDirty && fullyFetched.has(t.gEmail) && !seen.has(t.id) && t.date && t.date >= from && t.date <= to);
-      goneOnGoogle.forEach(t => Core.removeItem(S, "tasks", t.id));
+      goneOnGoogle.forEach(t => Core.removeItem(S, "tasks", t.id)); // việc của buổi học: buổi học về "chưa xếp lịch" (reconcileStudy khi lưu)
+      const goneStudy = goneOnGoogle.filter(t => t.sessionId).length;
       removed = goneOnGoogle.length;
       // So sánh với lần trước: chỉ khi có thay đổi mới vẽ lại và báo
       let added = 0, edited = 0;
@@ -1737,7 +2091,7 @@
       save();
       if (changed) {
         const parts = [added && `${added} sự kiện mới`, edited && `${edited} sự kiện đã sửa`, gone && `${gone} sự kiện đã xoá`,
-          updated && `${updated} việc cập nhật từ Google`, removed && `${removed} việc đã xoá trên Google`].filter(Boolean);
+          updated && `${updated} việc cập nhật từ Google`, removed && `${removed} việc đã xoá trên Google${goneStudy ? ` (${goneStudy} buổi học về "chưa xếp lịch")` : ""}`].filter(Boolean);
         toast("Google Calendar có thay đổi", parts.join(" · "));
       } else if (manual) toast("Đã đồng bộ Google Calendar", "Không có thay đổi mới");
     } catch (e) {
@@ -2163,7 +2517,7 @@
     // Mỗi phút vẽ lại Kế hoạch để việc vừa quá giờ chuyển sang nền đỏ nhạt
     const mn = new Date().getMinutes();
     if (mn !== lastMin) { lastMin = mn; if (UI.view === "plan" && today() === lastDay && !$("#modalRoot").children.length && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) render(); }
-    if (today() !== lastDay) { lastDay = today(); if (!$("#modalRoot").children.length && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); }
+    if (today() !== lastDay) { lastDay = today(); save(); if (!$("#modalRoot").children.length && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); }
   }, 10000);
 
   (async () => {
@@ -2171,6 +2525,7 @@
     await loadAppInfo();
     normalize();
     Core.pruneRemoved(S);
+    reconcileStudy();
     restoreUIState();
     const cleaned = cleanSamples();
     if (cleaned) setTimeout(() => toast("Đã dọn việc mẫu", `${cleaned} việc mẫu đã được xoá (cả bản trên Google Calendar)`), 800);

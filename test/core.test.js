@@ -51,7 +51,7 @@ test("migrate 1 → mới nhất: giữ nguyên số mục, thêm trường mớ
   // tách cài đặt máy
   assert.deepEqual(data.settings, { theme: "dark", notify: true, samplesCleaned: true });
   assert.deepEqual(data.device, { sound: "custom", volume: 0.5, autostartInit: true });
-  assert.deepEqual(data.removed, { tasks: [], notes: [], habits: [], goals: [], money: [], moneyCats: [] });
+  assert.deepEqual(data.removed, { tasks: [], notes: [], habits: [], goals: [], money: [], moneyCats: [], courses: [], quests: [], sessions: [] });
 });
 
 test("migrate: chạy lại trên dữ liệu đã mới thì không đổi gì", () => {
@@ -306,4 +306,95 @@ test("màu nền: mọi màu (kể cả màu tự chọn rất đậm/nhạt) v�
 
 test("hexToHsl / hslToHex đi hai chiều", () => {
   for (const hex of ["#c8a27a", "#4f86b5", "#000000", "#ffffff", "#808080", "#ff0000"]) assert.equal(C.hslToHex(...C.hexToHsl(hex)), hex);
+});
+
+// ---------- Học tập ----------
+// 2026-12-14 là Thứ Hai
+const mkCourse = (id, priority, n, extra = {}) => ({
+  course: { id, title: id, priority, createdAt: 0, ...extra },
+  quests: [{ id: id + "-q", courseId: id, order: 0 }],
+  sessions: [...Array(n)].map((_, i) => ({ id: `${id}${i + 1}`, courseId: id, questId: id + "-q", order: i })),
+});
+const study = (parts, opts = {}) => C.scheduleStudy({
+  courses: parts.map(p => p.course), quests: parts.flatMap(p => p.quests), sessions: parts.flatMap(p => p.sessions),
+  study: { days: [1, 3, 5], perDay: 1, time: "20:00", minutes: 50, ...opts }, today: "2026-12-14",
+});
+
+test("scheduleStudy: xếp vào các thứ đã chọn, 2 môn xen kẽ, ưu tiên cao trước, môn thứ 3 chờ", () => {
+  const A = mkCourse("A", 1, 3), B = mkCourse("B", 2, 2), Cc = mkCourse("C", 3, 2);
+  const r = study([Cc, B, A]);
+  assert.deepEqual(r.state, { A: "active", B: "active", C: "waiting" });
+  // T2 14, T4 16, T6 18, T2 21, T4 23 ...
+  assert.deepEqual([r.dates.A1, r.dates.B1, r.dates.A2, r.dates.B2, r.dates.A3], ["2026-12-14", "2026-12-16", "2026-12-18", "2026-12-21", "2026-12-23"]);
+  // B xong → C vào học
+  assert.deepEqual([r.dates.C1, r.dates.C2], ["2026-12-25", "2026-12-28"]);
+  assert.equal(r.times.A1, "20:00");
+});
+
+test("scheduleStudy: nhiều buổi một ngày, giờ nối tiếp nhau", () => {
+  const r = study([mkCourse("A", 1, 3)], { perDay: 2 });
+  assert.deepEqual([r.dates.A1, r.dates.A2, r.dates.A3], ["2026-12-14", "2026-12-14", "2026-12-16"]);
+  assert.deepEqual([r.times.A1, r.times.A2], ["20:00", "21:00"]);
+});
+
+test("scheduleStudy: buổi lỡ được xếp lại từ hôm nay, kéo các buổi sau theo", () => {
+  const A = mkCourse("A", 1, 3);
+  A.sessions[0].date = "2026-12-11"; // lỡ, chưa xong
+  const r = study([A]);
+  assert.deepEqual([r.dates.A1, r.dates.A2, r.dates.A3], ["2026-12-14", "2026-12-16", "2026-12-18"]);
+});
+
+test("scheduleStudy: buổi đã xong và buổi tự dời giữ ngày, chiếm chỗ; buổi chưa xếp lịch và môn tạm dừng không xếp", () => {
+  const A = mkCourse("A", 1, 4), B = mkCourse("B", 2, 1, { paused: true });
+  A.sessions[0].done = true; A.sessions[0].date = "2026-12-14";   // học xong hôm nay → hôm nay hết chỗ
+  A.sessions[1].pin = "2026-12-16"; A.sessions[1].pinTime = "07:00"; // tự dời
+  A.sessions[2].hold = true;                                       // bị xoá khỏi lịch
+  const r = study([A, B]);
+  assert.equal(r.dates.A1, "2026-12-14");
+  assert.equal(r.dates.A2, "2026-12-16");
+  assert.equal(r.times.A2, "07:00");
+  assert.equal(r.dates.A3, null);
+  assert.equal(r.dates.A4, "2026-12-18"); // 14 đã có buổi xong, 16 đã có buổi tự dời
+  assert.equal(r.dates.B1, null);
+  assert.equal(r.state.B, "paused");
+});
+
+test("scheduleStudy: buổi tự dời về ngày đã qua thì xếp lại như buổi thường", () => {
+  const A = mkCourse("A", 1, 1);
+  A.sessions[0].pin = "2026-12-01";
+  assert.equal(study([A]).dates.A1, "2026-12-14");
+});
+
+test("scheduleStudy: chưa chọn ngày học thì không xếp; môn rỗng và môn xong", () => {
+  const A = mkCourse("A", 1, 2), E = mkCourse("E", 1, 0), D = mkCourse("D", 1, 1);
+  D.sessions[0].done = true; D.sessions[0].date = "2026-12-01";
+  const r = study([A, E, D], { days: [] });
+  assert.deepEqual([r.dates.A1, r.dates.A2], [null, null]);
+  assert.equal(r.state.E, "empty");
+  assert.equal(r.state.D, "done");
+  assert.equal(r.dates.D1, "2026-12-01");
+});
+
+test("scheduleStudy: thứ tự buổi theo thứ tự nhiệm vụ rồi thứ tự buổi", () => {
+  const p = { course: { id: "A", priority: 1 }, quests: [{ id: "q2", courseId: "A", order: 1 }, { id: "q1", courseId: "A", order: 0 }],
+    sessions: [{ id: "x", courseId: "A", questId: "q2", order: 0 }, { id: "y", courseId: "A", questId: "q1", order: 1 }, { id: "z", courseId: "A", questId: "q1", order: 0 }] };
+  const r = study([p]);
+  assert.deepEqual(["z", "y", "x"].map(id => r.dates[id]), ["2026-12-14", "2026-12-16", "2026-12-18"]);
+});
+
+test("parseOutline: nhiệm vụ và buổi học", () => {
+  const text = "1. Prompt cơ bản\n- Đọc tài liệu\n  - Làm bài tập\n\nTool use\n   Gọi API\n* Viết agent nhỏ\nDự án RAG";
+  assert.deepEqual(C.parseOutline(text), [
+    { title: "Prompt cơ bản", sessions: ["Đọc tài liệu", "Làm bài tập"] },
+    { title: "Tool use", sessions: ["Gọi API", "Viết agent nhỏ"] },
+    { title: "Dự án RAG", sessions: ["Dự án RAG"] },
+  ]);
+  assert.deepEqual(C.parseOutline(""), []);
+  assert.deepEqual(C.parseOutline("- lẻ loi"), [{ title: "lẻ loi", sessions: ["lẻ loi"] }]);
+});
+
+test("migrate → 4: có courses, quests, sessions", () => {
+  const d = C.migrate(v1()).data;
+  assert.deepEqual([d.courses, d.quests, d.sessions], [[], [], []]);
+  for (const k of ["courses", "quests", "sessions"]) assert.deepEqual(d.removed[k], []);
 });

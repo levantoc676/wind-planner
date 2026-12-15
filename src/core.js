@@ -39,9 +39,9 @@
   }
 
   // ---------- Cấu trúc dữ liệu ----------
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   // Các danh sách có id, updatedAt và dấu đã xoá
-  const KINDS = ["tasks", "notes", "habits", "goals", "money", "moneyCats"];
+  const KINDS = ["tasks", "notes", "habits", "goals", "money", "moneyCats", "courses", "quests", "sessions"];
   // Cài đặt riêng của từng máy: không đồng bộ, không lấy từ file sao lưu
   const DEVICE_KEYS = ["sound", "soundUrl", "volume", "autostartInit"];
   // Dấu đã xoá giữ trong 180 ngày để máy khác (sau này đồng bộ) biết mục đó đã bị xoá
@@ -146,6 +146,11 @@
         if (!x.catId) x.catId = moneyCat(d, type, x.cat || FALLBACK_CAT[type], true).id;
         delete x.cat;
       }
+      d.removed = Object.assign(emptyRemoved(), d.removed || {});
+    },
+    // 3 → 4: học tập kiểu nhiệm vụ: môn (courses) → nhiệm vụ (quests) → buổi học (sessions)
+    3(d) {
+      for (const k of ["courses", "quests", "sessions"]) d[k] = Array.isArray(d[k]) ? d[k] : [];
       d.removed = Object.assign(emptyRemoved(), d.removed || {});
     },
   };
@@ -277,6 +282,88 @@
       : { "--bg": hslToHex(h, s * 0.45, 96), "--tree-far": hslToHex(h, s * 0.5, 89), "--tree-near": hslToHex(h, s * 0.5, 85), "--sun": hslToHex(h, s * 0.8, 84) };
   }
 
+  // ---------- Học tập: xếp lịch buổi học ----------
+  const STUDY_DEFAULT = { days: [1, 3, 5], perDay: 1, time: "20:00", minutes: 50, toPlan: true, maxActive: 2 };
+  const ymdOf = dt => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+  const dateOf = ds => { const [y, m, d] = ds.split("-").map(Number); return new Date(y, m - 1, d); };
+  const plusDays = (ds, n) => { const dt = dateOf(ds); dt.setDate(dt.getDate() + n); return ymdOf(dt); };
+  const hmAdd = (hm, min) => { const [h, m] = hm.split(":").map(Number); const v = Math.min(h * 60 + m + min, 23 * 60 + 59); return `${pad2(Math.floor(v / 60))}:${pad2(v % 60)}`; };
+
+  /** Thứ tự buổi học trong một môn: theo thứ tự nhiệm vụ, rồi thứ tự buổi */
+  function courseSessions(course, quests, sessions) {
+    const qOrder = new Map(quests.filter(q => q.courseId === course.id).map(q => [q.id, q.order || 0]));
+    return sessions.filter(s => s.courseId === course.id)
+      .sort((a, b) => (qOrder.get(a.questId) ?? -1) - (qOrder.get(b.questId) ?? -1) || (a.order || 0) - (b.order || 0));
+  }
+
+  /** Xếp ngày cho các buổi chưa xong, bắt đầu từ `today`.
+   *  - Chỉ xếp vào các thứ trong study.days (0 = Chủ nhật … 6 = Thứ bảy), mỗi ngày tối đa study.perDay buổi
+   *  - Môn ưu tiên cao (priority nhỏ) trước; tối đa study.maxActive môn học xen kẽ, môn xong thì môn chờ tiếp theo vào
+   *  - Buổi đã xong và buổi tự dời tay (pin, từ hôm nay trở đi) giữ ngày và chiếm chỗ; buổi "hold" (chưa xếp lịch) và môn tạm dừng không xếp
+   *  - Buổi lỡ (ngày đã qua, chưa xong) được xếp lại từ hôm nay, kéo các buổi sau lùi theo
+   *  Trả về { dates: {id: ngày|null}, times: {id: "HH:MM"}, state: {courseId: "active"|"waiting"|"paused"|"done"|"empty"} } */
+  function scheduleStudy({ courses = [], quests = [], sessions = [], study = {}, today, horizon = 366 }) {
+    const st = Object.assign({}, STUDY_DEFAULT, study);
+    const days = new Set((st.days || []).map(Number));
+    const perDay = Math.max(0, Math.min(6, Number(st.perDay) || 0));
+    const dates = {}, times = {}, state = {}, used = {};
+    const slotTime = i => hmAdd(st.time || "20:00", i * ((Number(st.minutes) || 50) + 10));
+    const take = d => { used[d] = (used[d] || 0) + 1; return used[d] - 1; };
+    // Buổi đã xong / tự dời: giữ ngày, chiếm chỗ trong ngày đó
+    for (const s of sessions) {
+      if (s.done) { dates[s.id] = s.date || null; if (s.date && s.date >= today) take(s.date); }
+      else if (s.pin && s.pin >= today && !s.hold) { dates[s.id] = s.pin; const i = take(s.pin); times[s.id] = s.pinTime || slotTime(i); }
+    }
+    const order = courses.slice().sort((a, b) => (a.priority || 2) - (b.priority || 2) || (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+    const queues = [];
+    for (const c of order) {
+      const list = courseSessions(c, quests, sessions);
+      const queue = list.filter(s => !s.done && !s.hold && !(s.pin && s.pin >= today));
+      list.filter(s => !s.done && !(s.id in dates)).forEach(s => { dates[s.id] = null; });
+      if (!list.length) state[c.id] = "empty";
+      else if (list.every(s => s.done)) state[c.id] = "done";
+      else if (c.paused) state[c.id] = "paused";
+      else if (!queue.length) state[c.id] = "active"; // còn buổi nhưng đã được tự dời hoặc chưa xếp lịch
+      else { state[c.id] = "waiting"; queues.push({ c, queue }); }
+    }
+    if (!days.size || !perDay) return { dates, times, state };
+    const maxActive = Math.max(1, Number(st.maxActive) || 2);
+    const active = queues.splice(0, maxActive);
+    active.forEach(a => { state[a.c.id] = "active"; });
+    let rot = 0;
+    for (let i = 0, d = today; i < horizon && active.length; i++, d = plusDays(d, 1)) {
+      if (!days.has(dateOf(d).getDay())) continue;
+      while ((used[d] || 0) < perDay && active.length) {
+        const k = rot % active.length, a = active[k];
+        const s = a.queue.shift();
+        dates[s.id] = d; times[s.id] = slotTime(take(d));
+        rot++;
+        if (!a.queue.length) {
+          active.splice(k, 1); rot = active.length ? k % active.length : 0;
+          const next = queues.shift();
+          if (next) active.push(next); // trạng thái vẫn là "waiting": hôm nay môn này chưa học
+        }
+      }
+    }
+    return { dates, times, state };
+  }
+
+  /** Dán danh sách để tạo nhanh. Dòng thường = nhiệm vụ; dòng bắt đầu bằng "-", "*", "+" hoặc thụt lề = buổi học của nhiệm vụ phía trên.
+   *  Bỏ số thứ tự đầu dòng ("1.", "2)"). Nhiệm vụ không có buổi nào thì được 1 buổi cùng tên. */
+  function parseOutline(text) {
+    const quests = [];
+    for (const raw of String(text || "").split(/\r?\n/)) {
+      if (!raw.trim()) continue;
+      const isSub = /^\s+/.test(raw) || /^\s*[-*+•]\s+/.test(raw);
+      const title = raw.trim().replace(/^[-*+•]\s+/, "").replace(/^\d+[.)]\s+/, "").trim();
+      if (!title) continue;
+      if (isSub && quests.length) quests[quests.length - 1].sessions.push(title);
+      else quests.push({ title, sessions: [] });
+    }
+    quests.forEach(q => { if (!q.sessions.length) q.sessions.push(q.title); });
+    return quests;
+  }
+
   // ---------- CSV thu chi ----------
   const CSV_HEADER = ["Ngày", "Loại", "Số tiền", "Nhóm", "Ghi chú"];
   const pad2 = n => String(n).padStart(2, "0");
@@ -401,7 +488,7 @@
   }
   const MONEY_CSV_SAMPLE = [CSV_HEADER, ["15/12/2026", "Chi", "45000", "Ăn uống", "Phở sáng"], ["15/12/2026", "Thu", "15.000.000", "Lương", "Lương tháng 12"]];
 
-  return { BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+  return { STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
     toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
     parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });

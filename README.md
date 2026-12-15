@@ -9,7 +9,7 @@ Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tậ
 | **Kế hoạch** | Dòng thời gian theo ngày + lịch tháng; kho công việc (việc chưa có ngày); nhắc nhở: Quá hạn / Hôm nay / Quan trọng / Sắp tới; việc lặp hằng ngày/tuần/tháng; dời sang mai, bỏ qua một lần |
 | **Ghi chú** | Ghi chú có tìm kiếm, ghim, tạo việc từ ghi chú; ô "Ghi nhanh" ở sidebar (Ctrl+Enter) |
 | **Thói quen** | Tick theo tuần, chuỗi ngày 🔥, tỉ lệ 30 ngày |
-| **Học tập & mục tiêu** | Mục tiêu có hạn chót, các bước, thanh tiến độ; đẩy một bước vào kế hoạch hôm nay |
+| **Học tập** | Môn học → nhiệm vụ → buổi học. Chọn ngày học trong tuần, Wind tự xếp buổi (môn ưu tiên cao trước, tối đa 2 môn xen kẽ, lỡ buổi thì dời). Buổi học 14 ngày tới hiện trong Kế hoạch và Google Calendar; tick hay dời ở đâu cũng cập nhật. Dán danh sách để tạo nhanh. Mục tiêu kiểu cũ vẫn dùng được và chuyển thành môn học bằng một nút |
 | **Tập trung** | Pomodoro 25/5, gắn với một việc, thống kê phút tập trung |
 | **Chi tiêu** | Thu/chi theo tháng, nhập nhanh kiểu `45k`, `2tr`; chi theo nhóm |
 | **Tài khoản** | Kết nối một hoặc nhiều tài khoản Google, chọn lịch hiển thị, đồng bộ hai chiều với Google Calendar |

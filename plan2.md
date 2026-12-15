@@ -12,8 +12,8 @@
 |---|---|---|---|---|
 | 1 ✅ | chưa phát hành | **A. Nền dữ liệu**: sửa lỗi, thêm `updatedAt`, `deletedAt`, `schemaVersion`, test | M | không |
 | 2 | **1.0.0 → 1.0.1** | **B. Trang Cài đặt** và **C. Phát hành, tự cập nhật** | L | A |
-| 3 | **1.1.0** | **D. Sổ thu chi** và **E. Màu nền** | M | A, B |
-| 4 | **1.2.0** | **F. Học tập**: dữ liệu, xếp lịch, màn Hôm nay | L | A |
+| 3 ✅ | **1.1.0** | **D. Sổ thu chi** và **E. Màu nền** | M | A, B |
+| 4 🟡 | **1.2.0** | **F. Học tập**: dữ liệu, xếp lịch, màn Hôm nay | L | A |
 | 5 | **1.3.0** | **G. Đồng bộ qua Google Drive** (chỉ dữ liệu) | L | A, C; nên sau F |
 | 6 | **1.4.0** | **H. AI** tạo task, rồi AI chia nhỏ môn học | L | B, C; phần môn học cần F |
 | 7 | **1.5.0** | **I. Phần đẹp thêm**: bản đồ học tập, ảnh nền, avatar | M | E, F |
@@ -152,13 +152,13 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 
 ### F. Học tập kiểu nhiệm vụ (1.2.0)
 
-- ⬜ **F1** (M) Dữ liệu `courses` → `quests` → `sessions`, có trong sao lưu *(cũ: Học tập bước 1)*
-- ⬜ **F2** (M) Thêm, sửa, xoá môn, nhiệm vụ (kèm evidence), buổi học (kèm "làm gì")
-- ⬜ **F3** (S) Dán cả danh sách để tạo nhanh; nút "Chuyển thành môn học" cho mục tiêu cũ
-- ⬜ **F4** (M) Tự xếp buổi vào ngày đã chọn, môn ưu tiên cao trước; tối đa 2 môn đang học; lỡ buổi thì dời các buổi sau. Viết thành hàm riêng có test *(bước 2)*
-- ⬜ **F5** (M) **Màn Hôm nay**: buổi cần học, nút Bắt đầu (Pomodoro), nút Xong
-- ⬜ **F6** (L) Đưa buổi học 14 ngày tới sang Kế hoạch và Google Calendar; tick ở đâu cũng cập nhật hai bên
-- ⬜ **F7** (M) Xoá sự kiện trên Google thì buổi học về "chưa xếp lịch". Phải sửa bước xoá việc trong hàm `syncGoogle`
+- ✅ **F1** (M) Dữ liệu `courses` → `quests` → `sessions`, có trong sao lưu *(cũ: Học tập bước 1)* *(schemaVersion 4, cài đặt lịch học ở `settings.study`)*
+- ✅ **F2** (M) Thêm, sửa, xoá môn, nhiệm vụ (kèm evidence), buổi học (kèm "làm gì")
+- ✅ **F3** (S) Dán cả danh sách để tạo nhanh; nút "Chuyển thành môn học" cho mục tiêu cũ
+- ✅ **F4** (M) Tự xếp buổi vào ngày đã chọn, môn ưu tiên cao trước; tối đa 2 môn đang học; lỡ buổi thì dời các buổi sau. Viết thành hàm riêng có test *(bước 2)* *(`Core.scheduleStudy`; số môn xen kẽ chỉnh được trong Lịch học)*
+- ✅ **F5** (M) **Màn Hôm nay**: buổi cần học, nút Bắt đầu (Pomodoro), nút Xong
+- 🟡 **F6** (L) Đưa buổi học 14 ngày tới sang Kế hoạch và Google Calendar; tick ở đâu cũng cập nhật hai bên *(đã thử giữa Học tập và Kế hoạch: tick, dời ngày thì buổi được ghim, xoá việc thì về "chưa xếp lịch". Còn thử với tài khoản Google thật)*
+- 🟡 **F7** (M) Xoá sự kiện trên Google thì buổi học về "chưa xếp lịch". Phải sửa bước xoá việc trong hàm `syncGoogle` *(xong phần code, còn thử với tài khoản Google thật)*
 
 > Làm F1 → F5 trước rồi dùng thử vài ngày. F6 và F7 là phần khó nhất, làm sau vẫn học được.
 
