@@ -136,13 +136,13 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 
 ### D. Sổ thu chi (1.1.0)
 
-- ⬜ **D1** (M) Bấm vào một khoản để sửa; tách nhóm Thu và nhóm Chi *(cũ: Thu chi 7.1)*
-- ⬜ **D2** (M) Thêm, đổi tên, xoá nhóm; xoá nhóm không làm mất khoản đã ghi
-- ⬜ **D3** (S) Danh sách gom theo ngày có tổng; tìm theo ghi chú, lọc theo loại và nhóm
-- ⬜ **D4** (S) Xuất CSV tháng đang xem hoặc toàn bộ: UTF-8 có BOM, xử lý đúng dấu phẩy, ngoặc kép, xuống dòng; nút tải file mẫu *(7.2)*
-- ⬜ **D5** (M) Nhập CSV: tự nhận `,` hoặc `;`, đọc ngày `15/12/2026` và `2026-12-15`, số `45.000` và `45000` *(7.3)*
-- ⬜ **D6** (M) Xem trước: dòng hợp lệ, dòng lỗi kèm lý do, dòng nghi trùng (mặc định bỏ qua, tick lại được); chỉ thêm, không ghi đè; hoàn tác cả lần nhập
-- ⬜ **D7** Kiểm tra: xuất rồi nhập vào sổ trống khớp số khoản và tổng tiền; mở bằng Excel đúng dấu; chạy trên app và web *(7.4)*
+- ✅ **D1** (M) Bấm vào một khoản để sửa; tách nhóm Thu và nhóm Chi *(cũ: Thu chi 7.1)*
+- ✅ **D2** (M) Thêm, đổi tên, xoá nhóm; xoá nhóm không làm mất khoản đã ghi
+- ✅ **D3** (S) Danh sách gom theo ngày có tổng; tìm theo ghi chú, lọc theo loại và nhóm
+- ✅ **D4** (S) Xuất CSV tháng đang xem hoặc toàn bộ: UTF-8 có BOM, xử lý đúng dấu phẩy, ngoặc kép, xuống dòng; nút tải file mẫu *(7.2)*
+- ✅ **D5** (M) Nhập CSV: tự nhận `,` hoặc `;`, đọc ngày `15/12/2026` và `2026-12-15`, số `45.000` và `45000` *(7.3)*
+- ✅ **D6** (M) Xem trước: dòng hợp lệ, dòng lỗi kèm lý do, dòng nghi trùng (mặc định bỏ qua, tick lại được); chỉ thêm, không ghi đè; hoàn tác cả lần nhập
+- 🟡 **D7** Kiểm tra: xuất rồi nhập vào sổ trống khớp số khoản và tổng tiền; mở bằng Excel đúng dấu; chạy trên app và web *(7.4)* — xuất rồi nhập khớp số khoản và tổng tiền (có test); đã chạy thử bản web. **Chưa thử**: mở bằng Excel, tải file trong bản .exe
 
 ### E. Màu nền (1.1.0)
 

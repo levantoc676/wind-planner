@@ -93,6 +93,7 @@
     S.removed ||= {}; Core.KINDS.forEach(k => { S.removed[k] ||= []; });
     S.google ||= {};
     Object.assign(S.google, { clientId: "", clientSecret: "", accounts: [], deleted: [], push: true, pushAccount: "", lastSync: null, ...S.google });
+    S.moneyCats ||= [];
     S.gEvents ||= []; S.gPostponed ||= {};
   }
   function loadLocal() {
@@ -581,7 +582,9 @@
   });
 
   // ---------- Modal ----------
+  let afterClose = null; // chạy một lần khi hộp thoại đang mở được đóng (Esc, bấm ra ngoài, nút Đóng)
   function openModal(html, onMount) {
+    afterClose = null;
     const root = $("#modalRoot");
     root.innerHTML = `<div class="overlay"><div class="modal" role="dialog">${html}</div></div>`;
     const ov = root.firstElementChild;
@@ -589,7 +592,10 @@
     onMount && onMount(ov.firstElementChild);
     const first = ov.querySelector("input,textarea"); first && first.focus();
   }
-  const closeModal = () => { $("#modalRoot").innerHTML = ""; };
+  const closeModal = () => {
+    $("#modalRoot").innerHTML = "";
+    if (afterClose) { const f = afterClose; afterClose = null; f(); }
+  };
   // Khung hộp sự kiện kiểu Google Calendar: tiêu đề lớn, các dòng có biểu tượng, nút X ở góc
   const evRow = (icon, inner, cls = "") => `<div class="ev-row ${cls}"><span class="ev-ic">${icon}</span><div class="ev-c">${inner}</div></div>`;
   function evShell({ id, title, readOnly, canDelete, headExtra = "", rows, footLeft = "", saveLabel = "Lưu" }) {
@@ -957,19 +963,41 @@
     fReset: () => { Focus.running = false; clearInterval(Focus.tick); Focus.remain = Focus.len[Focus.mode] * 60; document.title = "Wind Planner"; render(); },
   });
 
-  // ---------- CHI TIÊU ----------
-  const MCATS = ["Ăn uống", "Đi lại", "Nhà ở & hoá đơn", "Mua sắm", "Học tập", "Giải trí", "Sức khoẻ", "Gia đình", "Lương", "Thu nhập khác", "Khác"];
+  // ---------- CHI TIÊU (sổ thu chi) ----------
+  const TYPES = { out: "Chi", in: "Thu" };
+  Object.assign(UI, { moneyQ: "", moneyType: "all", moneyCat: "", moneyBreak: "out", lastImport: null });
+  const catsOf = type => S.moneyCats.filter(c => c.type === type).sort((a, b) => Core.isFallbackCat(a) - Core.isFallbackCat(b) || a.name.localeCompare(b.name, "vi"));
+  const catName = id => (S.moneyCats.find(c => c.id === id) || {}).name || "Khác";
+  const catOptions = (type, sel) => catsOf(type).map(c => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  const plainMoney = n => new Intl.NumberFormat("vi-VN").format(Math.round(n));
+  // Tải một file văn bản về máy (bản web và bản .exe)
+  function downloadText(name, text, mime) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
   function renderMoney() {
     const mo = UI.moneyMonth;
-    const list = S.money.filter(x => x.date.startsWith(mo)).sort((a, b) => b.date.localeCompare(a.date));
-    const inc = list.filter(x => x.type === "in").reduce((a, x) => a + x.amount, 0);
-    const out = list.filter(x => x.type === "out").reduce((a, x) => a + x.amount, 0);
-    const byCat = {}; list.filter(x => x.type === "out").forEach(x => byCat[x.cat] = (byCat[x.cat] || 0) + x.amount);
+    const month = S.money.filter(x => x.date.startsWith(mo));
+    const inc = month.filter(x => x.type === "in").reduce((a, x) => a + x.amount, 0);
+    const out = month.filter(x => x.type === "out").reduce((a, x) => a + x.amount, 0);
+    // Lọc danh sách: loại, nhóm, tìm theo ghi chú
+    const q = UI.moneyQ.trim().toLowerCase();
+    if (UI.moneyCat && !S.moneyCats.some(c => c.id === UI.moneyCat && (UI.moneyType === "all" || c.type === UI.moneyType))) UI.moneyCat = "";
+    const list = month.filter(x => (UI.moneyType === "all" || x.type === UI.moneyType) && (!UI.moneyCat || x.catId === UI.moneyCat)
+      && (!q || (x.note || "").toLowerCase().includes(q) || catName(x.catId).toLowerCase().includes(q)))
+      .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+    const days = [];
+    list.forEach(x => { const last = days[days.length - 1]; if (last && last.ds === x.date) last.items.push(x); else days.push({ ds: x.date, items: [x] }); });
+    // Phân tích theo nhóm (Chi hoặc Thu)
+    const bt = UI.moneyBreak, btTotal = bt === "in" ? inc : out;
+    const byCat = {}; month.filter(x => x.type === bt).forEach(x => byCat[x.catId] = (byCat[x.catId] || 0) + x.amount);
     const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
     const [y, m] = mo.split("-").map(Number);
+    const filterCats = UI.moneyType === "all" ? ["out", "in"].flatMap(t => catsOf(t).map(c => [c, `${TYPES[t]} · ${c.name}`])) : catsOf(UI.moneyType).map(c => [c, c.name]);
     main.innerHTML = `
       <div class="page-head"><h1>Chi tiêu</h1><div class="sub">Tháng ${m}/${y}</div><div class="spacer"></div>
-        <button class="icon-btn" data-act="mMonth" data-v="-1">‹</button><input class="input" type="month" id="mMonth" value="${mo}" style="width:auto"/><button class="icon-btn" data-act="mMonth" data-v="1">›</button></div>
+        <button class="btn" data-act="mCats">Nhóm</button><button class="btn" data-act="mCsv">Nhập / xuất CSV</button>
+        <div class="mnav"><button class="icon-btn" data-act="mMonth" data-v="-1" title="Tháng trước">‹</button><input class="input" type="month" id="mMonth" value="${mo}" style="width:auto"/><button class="icon-btn" data-act="mMonth" data-v="1" title="Tháng sau">›</button></div></div>
       <div class="money">
         <div style="display:flex;flex-direction:column;min-height:0">
           <div class="kpis">
@@ -977,41 +1005,209 @@
             <div class="panel kpi"><small>Chi</small><div class="v" style="color:var(--warn)">${money(out)}</div></div>
             <div class="panel kpi"><small>Còn lại</small><div class="v">${money(inc - out)}</div></div>
           </div>
-          <div class="panel scroll" style="flex:1">
-            ${list.map(x => `<div class="tx"><div style="flex:1"><b>${esc(x.note || x.cat)}</b><div class="meta">${esc(x.cat)} · ${vnDate(x.date)}</div></div>
-              <div class="amt ${x.type}">${x.type === "in" ? "+" : "−"}${money(x.amount)}</div>
-              <button class="icon-btn del" data-act="delTx" data-id="${x.id}" title="Xoá">${I.trash}</button></div>`).join("") || `<div class="empty">Chưa có giao dịch trong tháng này.</div>`}
+          <div class="tx-filter">
+            <input class="input" id="mQ" placeholder="Tìm theo ghi chú hoặc nhóm…" value="${esc(UI.moneyQ)}"/>
+            <div class="seg">${[["all", "Tất cả"], ["out", "Chi"], ["in", "Thu"]].map(([k, v]) => `<button class="${UI.moneyType === k ? "on" : ""}" data-act="mType" data-v="${k}">${v}</button>`).join("")}</div>
+            <select class="input" id="mCatF"><option value="">Mọi nhóm</option>${filterCats.map(([c, label]) => `<option value="${c.id}" ${c.id === UI.moneyCat ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
+          </div>
+          <div class="panel scroll tx-list" style="flex:1" data-keep-scroll="money">
+            ${days.map(d => {
+              const dIn = d.items.filter(x => x.type === "in").reduce((a, x) => a + x.amount, 0), dOut = d.items.filter(x => x.type === "out").reduce((a, x) => a + x.amount, 0);
+              return `<div class="tx-day"><b>${dayLabel(d.ds)}</b><span>${vnDate(d.ds)}</span><span class="spacer"></span>
+                ${dIn ? `<span class="amt amt-in">+${money(dIn)}</span>` : ""}${dOut ? `<span class="amt amt-out">−${money(dOut)}</span>` : ""}</div>
+              ${d.items.map(x => `<div class="tx" data-act="editTx" data-id="${x.id}"><div style="flex:1;min-width:0"><b>${esc(x.note || catName(x.catId))}</b><div class="meta">${TYPES[x.type]} · ${esc(catName(x.catId))}</div></div>
+                <div class="amt amt-${x.type}">${x.type === "in" ? "+" : "−"}${money(x.amount)}</div>
+                <button class="icon-btn del" data-act="delTx" data-id="${x.id}" title="Xoá">${I.trash}</button></div>`).join("")}`;
+            }).join("") || `<div class="empty">${month.length ? "Không có khoản nào khớp bộ lọc." : "Chưa có giao dịch trong tháng này."}</div>`}
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="scroll" style="display:flex;flex-direction:column;gap:14px">
           <form class="panel stat stack" id="txForm" style="display:flex;flex-direction:column;gap:10px">
             <b>Ghi khoản mới</b>
             <div class="seg" style="width:100%"><button type="button" class="on" data-type="out" style="flex:1">Chi</button><button type="button" data-type="in" style="flex:1">Thu</button></div>
             <input class="input" name="amount" autocomplete="off" placeholder="Số tiền (VD: 45000, 45k, 1tr5)" required/>
-            <select class="input" name="cat">${MCATS.map(c => `<option>${c}</option>`).join("")}</select>
+            <select class="input" name="cat">${catOptions("out")}</select>
             <input class="input" name="note" placeholder="Ghi chú (VD: phở sáng)"/>
             <input class="input" type="date" name="date" value="${today()}"/>
             <button class="btn primary">Thêm</button>
           </form>
-          <div class="panel stat"><b>Chi theo nhóm</b><div style="margin-top:12px">
-            ${cats.map(([c, v]) => `<div class="catbar"><div class="row"><span>${esc(c)}</span><b>${money(v)}</b></div><div class="bar"><i style="width:${Math.round(v / out * 100)}%;background:var(--warn)"></i></div></div>`).join("") || `<div class="muted">Chưa có khoản chi.</div>`}
+          <div class="panel stat"><div class="row" style="justify-content:space-between"><b>${bt === "in" ? "Thu" : "Chi"} theo nhóm</b>
+            <div class="seg small">${[["out", "Chi"], ["in", "Thu"]].map(([k, v]) => `<button class="${bt === k ? "on" : ""}" data-act="mBreak" data-v="${k}">${v}</button>`).join("")}</div></div>
+            <div style="margin-top:12px">
+            ${cats.map(([c, v]) => `<div class="catbar"><div class="row"><span>${esc(catName(c))}</span><b>${money(v)}</b></div><div class="bar"><i style="width:${Math.round(v / btTotal * 100)}%;background:${bt === "in" ? "var(--accent)" : "var(--warn)"}"></i></div></div>`).join("") || `<div class="muted">Chưa có khoản ${bt === "in" ? "thu" : "chi"}.</div>`}
           </div></div>
         </div>
       </div>`;
     let type = "out";
     const form = $("#txForm");
-    form.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { type = b.dataset.type; form.querySelectorAll("[data-type]").forEach(x => x.classList.toggle("on", x === b)); form.cat.value = type === "in" ? "Lương" : "Ăn uống"; });
+    form.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { type = b.dataset.type; form.querySelectorAll("[data-type]").forEach(x => x.classList.toggle("on", x === b)); form.cat.innerHTML = catOptions(type); });
     form.addEventListener("submit", e => {
       e.preventDefault();
       const amount = Core.parseMoney(form.amount.value);
       if (!amount) return toast("Số tiền không hợp lệ", form.amount.value);
-      S.money.push({ id: uid(), type, amount, cat: form.cat.value, note: form.note.value.trim(), date: form.date.value || today(), createdAt: Date.now(), updatedAt: Date.now() });
+      const now = Date.now();
+      S.money.push({ id: uid(), type, amount, catId: form.cat.value, note: form.note.value.trim(), date: form.date.value || today(), createdAt: now, updatedAt: now });
       UI.moneyMonth = (form.date.value || today()).slice(0, 7); save(); render();
+      const again = $("#txForm [name=amount]"); if (again) again.focus();
     });
     $("#mMonth").addEventListener("change", e => { if (e.target.value) { UI.moneyMonth = e.target.value; render(); } });
+    $("#mCatF").addEventListener("change", e => { UI.moneyCat = e.target.value; render(); });
+    const sq = $("#mQ");
+    sq.addEventListener("input", () => { UI.moneyQ = sq.value; const pos = sq.selectionStart; render(); const s2 = $("#mQ"); s2.focus(); s2.setSelectionRange(pos, pos); });
+  }
+
+  // Sửa một khoản
+  function txModal(x) {
+    let type = x.type;
+    openModal(`<h2>Sửa khoản ${TYPES[x.type].toLowerCase()}</h2><form class="stack" id="txEdit">
+      <div class="seg" style="width:100%"><button type="button" data-type="out" class="${type === "out" ? "on" : ""}" style="flex:1">Chi</button><button type="button" data-type="in" class="${type === "in" ? "on" : ""}" style="flex:1">Thu</button></div>
+      <div class="field"><label>Số tiền</label><input class="input" name="amount" autocomplete="off" value="${plainMoney(x.amount)}" required/></div>
+      <div class="field"><label>Nhóm</label><select class="input" name="cat">${catOptions(type, x.catId)}</select></div>
+      <div class="field"><label>Ghi chú</label><input class="input" name="note" value="${esc(x.note || "")}"/></div>
+      <div class="field"><label>Ngày</label><input class="input" type="date" name="date" value="${x.date}" required/></div>
+      <div class="foot"><button type="button" class="btn danger" id="txDel" style="margin-right:auto">Xoá</button><button type="button" class="btn" id="txCancel">Huỷ</button><button class="btn primary">Lưu</button></div></form>`, m => {
+      const f = $("#txEdit", m);
+      f.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { type = b.dataset.type; f.querySelectorAll("[data-type]").forEach(y => y.classList.toggle("on", y === b)); f.cat.innerHTML = catOptions(type, type === x.type ? x.catId : ""); });
+      $("#txCancel", m).onclick = closeModal;
+      $("#txDel", m).onclick = () => { closeModal(); removeWithUndo("money", x, "Đã xoá giao dịch", money(x.amount)); };
+      f.addEventListener("submit", e => {
+        e.preventDefault();
+        const amount = Core.parseMoney(f.amount.value);
+        if (!amount) { f.amount.setCustomValidity("Số tiền không hợp lệ"); f.amount.reportValidity(); f.amount.oninput = () => f.amount.setCustomValidity(""); return; }
+        Object.assign(x, { type, amount, catId: f.cat.value, note: f.note.value.trim(), date: f.date.value });
+        Core.touch(x); save(); closeModal(); render(); toast("Đã lưu", `${TYPES[type]} ${money(amount)}`);
+      });
+    });
+  }
+
+  // Quản lý nhóm: thêm, đổi tên, xoá (khoản của nhóm bị xoá chuyển sang nhóm dự phòng)
+  function catModal() {
+    const used = id => S.money.filter(x => x.catId === id).length;
+    const col = type => `<div class="cat-col"><h3>${type === "out" ? "Nhóm chi" : "Nhóm thu"}</h3>
+      ${catsOf(type).map(c => `<div class="cat-row"><input class="input" data-cat="${c.id}" value="${esc(c.name)}" ${Core.isFallbackCat(c) ? "disabled title='Nhóm dự phòng, không đổi tên hay xoá được'" : ""}/>
+        <small class="muted">${used(c.id) || ""}</small>
+        ${Core.isFallbackCat(c) ? `<span class="icon-btn" style="visibility:hidden"></span>` : `<button type="button" class="icon-btn del" data-catdel="${c.id}" title="Xoá nhóm">${I.trash}</button>`}</div>`).join("")}
+      <input class="input" data-catnew="${type}" placeholder="+ Thêm nhóm rồi Enter"/></div>`;
+    openModal(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Nhóm thu chi</h2><button type="button" class="icon-btn" id="catClose" title="Đóng (Esc)">${I.x}</button></div>
+      <p class="muted" style="margin:6px 0 14px;font-size:13px">Sửa tên rồi bấm Enter. Xoá nhóm thì các khoản của nhóm chuyển sang "Khác" (chi) hoặc "Thu nhập khác" (thu).</p>
+      <div class="cat-cols">${col("out")}${col("in")}</div>`, m => {
+      m.classList.add("wide");
+      afterClose = () => render(); // tên nhóm có thể đã đổi
+      $("#catClose", m).onclick = closeModal;
+      const reopen = focusSel => { catModal(); if (focusSel) { const el = $("#modalRoot " + focusSel); if (el) el.focus(); } };
+      m.querySelectorAll("[data-cat]").forEach(inp => {
+        const commit = () => {
+          const c = S.moneyCats.find(c => c.id === inp.dataset.cat);
+          if (!c || inp.value.trim() === c.name) return;
+          const err = Core.renameMoneyCat(S, c.id, inp.value);
+          if (err) { toast("Không đổi được tên", err); inp.value = c.name; return; }
+          save(); toast("Đã đổi tên nhóm", c.name);
+        };
+        inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } });
+        inp.addEventListener("blur", commit);
+      });
+      m.querySelectorAll("[data-catnew]").forEach(inp => inp.addEventListener("keydown", e => {
+        if (e.key !== "Enter" || !inp.value.trim()) return;
+        const type = inp.dataset.catnew, name = inp.value.trim();
+        if (Core.moneyCat(S, type, name, false)) return toast("Đã có nhóm này", name);
+        Core.moneyCat(S, type, name, true, Date.now()); save(); reopen(`[data-catnew="${type}"]`);
+      }));
+      m.querySelectorAll("[data-catdel]").forEach(b => b.onclick = async () => {
+        const c = S.moneyCats.find(c => c.id === b.dataset.catdel); if (!c) return;
+        const n = used(c.id);
+        if (n && !(await confirmBox(`Xoá nhóm "${c.name}"? ${n} khoản sẽ chuyển sang "${Core.FALLBACK_CAT[c.type]}".`))) return catModal();
+        const index = S.moneyCats.indexOf(c);
+        const r = Core.removeMoneyCat(S, c.id);
+        save(); catModal();
+        toast("Đã xoá nhóm", c.name, () => {
+          Core.restoreItem(S, "moneyCats", r.cat, index);
+          r.moved.forEach(id => { const x = S.money.find(y => y.id === id); if (x) { x.catId = r.cat.id; Core.touch(x); } });
+          save(); if ($("#modalRoot .cat-cols")) catModal(); else render();
+        });
+      });
+    });
+  }
+
+  // Nhập / xuất CSV
+  function csvModal() {
+    const [y, m] = UI.moneyMonth.split("-").map(Number);
+    const li = UI.lastImport && S.money.some(x => x.importId === UI.lastImport.id) ? UI.lastImport : null;
+    openModal(`<h2>Nhập / xuất CSV</h2>
+      <div class="csv-grid">
+        <button class="btn" data-csv="month">Xuất tháng ${m}/${y}</button>
+        <button class="btn" data-csv="all">Xuất toàn bộ</button>
+        <button class="btn" data-csv="sample">Tải file mẫu</button>
+        <button class="btn primary" data-csv="import">Nhập file CSV…</button>
+      </div>
+      <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" hidden/>
+      <p class="muted" style="font-size:13px;margin:14px 0 0">Cột: <b>Ngày, Loại, Số tiền, Nhóm, Ghi chú</b>. Ngày dạng 15/12/2026 hoặc 2026-12-15; số tiền 45000, 45.000 hoặc 45k; Loại là Thu hoặc Chi. Nhập chỉ thêm khoản mới, không ghi đè; được xem trước khi thêm.</p>
+      ${li ? `<div class="foot" style="justify-content:flex-start"><button class="btn danger" data-csv="undo">Hoàn tác lần nhập gần nhất (${li.n} khoản)</button></div>` : ""}
+      <div class="foot"><button class="btn" data-csv="close">Đóng</button></div>`, md => {
+      md.querySelectorAll("[data-csv]").forEach(b => b.onclick = () => {
+        const k = b.dataset.csv;
+        if (k === "close") return closeModal();
+        if (k === "import") return $("#csvFile", md).click();
+        if (k === "undo") { const n = Core.undoMoneyImport(S, li.id); UI.lastImport = null; save(); closeModal(); render(); return toast("Đã hoàn tác lần nhập", `${n} khoản đã bỏ`); }
+        if (k === "sample") return downloadText("wind-planner-thu-chi-mau.csv", Core.toCSV(Core.MONEY_CSV_SAMPLE), "text/csv;charset=utf-8");
+        const list = k === "month" ? S.money.filter(x => x.date.startsWith(UI.moneyMonth)) : S.money;
+        if (!list.length) return toast("Không có khoản nào để xuất");
+        const name = `wind-planner-thu-chi-${k === "month" ? UI.moneyMonth : "tat-ca"}.csv`;
+        downloadText(name, Core.toCSV(Core.moneyCSVRows(S, list)), "text/csv;charset=utf-8");
+        toast("Đã xuất file CSV", `${name} · ${list.length} khoản`);
+      });
+      $("#csvFile", md).addEventListener("change", async e => {
+        const file = e.target.files[0]; if (!file) return;
+        try { importPreviewModal(file.name, Core.previewMoneyCSV(S, await readText(file))); }
+        catch (err) { toast("Không đọc được file", String(err.message || err)); }
+      });
+    });
+  }
+  // Đọc file chữ: UTF-8 trước; nếu có ký tự lỗi (file lưu bằng Excel kiểu ANSI) thì đọc lại theo bảng mã Windows-1258/1252
+  async function readText(file) {
+    const buf = await file.arrayBuffer();
+    const utf8 = new TextDecoder("utf-8").decode(buf);
+    if (!utf8.includes("�")) return utf8;
+    for (const enc of ["windows-1258", "windows-1252"]) { try { return new TextDecoder(enc).decode(buf); } catch (e) { /* trình duyệt không có bảng mã này */ } }
+    return utf8;
+  }
+  function importPreviewModal(fileName, p) {
+    const ok = p.rows.filter(r => r.item && !r.dup), dup = p.rows.filter(r => r.dup), bad = p.rows.filter(r => r.error);
+    if (!p.rows.length) return toast("File không có dòng nào", fileName);
+    const rowHtml = (r, i) => r.error
+      ? `<tr class="bad"><td></td><td>${r.line}</td><td colspan="5">${esc(r.error)}</td></tr>`
+      : `<tr class="${r.dup ? "dup" : ""}"><td><input type="checkbox" data-row="${i}" ${r.dup ? "" : "checked"}/></td><td>${r.line}</td><td>${vnDate(r.item.date)}</td><td>${TYPES[r.item.type]}</td>
+          <td class="num">${plainMoney(r.item.amount)}</td><td>${esc(r.item.catName)}</td><td>${esc(r.item.note)}${r.dup ? ` <span class="badge overdue">nghi trùng</span>` : ""}</td></tr>`;
+    openModal(`<h2>Xem trước: ${esc(fileName)}</h2>
+      <div class="imp-sum"><span><b>${ok.length}</b> dòng hợp lệ</span>${dup.length ? `<span><b>${dup.length}</b> dòng nghi trùng (mặc định bỏ qua)</span>` : ""}${bad.length ? `<span class="warn"><b>${bad.length}</b> dòng lỗi</span>` : ""}</div>
+      ${p.newCats.length ? `<p class="muted" style="font-size:13px;margin:4px 0 8px">Sẽ tạo nhóm mới: ${p.newCats.map(c => `${TYPES[c.type]} · <b>${esc(c.name)}</b>`).join(", ")}</p>` : ""}
+      <div class="imp-table scroll"><table><thead><tr><th></th><th>Dòng</th><th>Ngày</th><th>Loại</th><th class="num">Số tiền</th><th>Nhóm</th><th>Ghi chú</th></tr></thead>
+        <tbody>${p.rows.map(rowHtml).join("")}</tbody></table></div>
+      <div class="foot"><button class="btn" id="impCancel">Huỷ</button><button class="btn primary" id="impGo"></button></div>`, m => {
+      m.classList.add("wide");
+      const picked = () => [...m.querySelectorAll("[data-row]")].filter(c => c.checked).map(c => p.rows[+c.dataset.row].item);
+      const btn = $("#impGo", m);
+      const sync = () => { const n = picked().length; btn.textContent = n ? `Thêm ${n} khoản` : "Chưa chọn dòng nào"; btn.disabled = !n; };
+      m.querySelectorAll("[data-row]").forEach(c => c.addEventListener("change", sync)); sync();
+      $("#impCancel", m).onclick = closeModal;
+      btn.onclick = () => {
+        const items = picked(); if (!items.length) return;
+        const importId = "imp" + Date.now().toString(36);
+        Core.applyMoneyImport(S, items, importId, Date.now(), uid);
+        UI.lastImport = { id: importId, n: items.length };
+        const months = [...new Set(items.map(x => x.date.slice(0, 7)))].sort();
+        if (!months.includes(UI.moneyMonth)) UI.moneyMonth = months[months.length - 1];
+        save(); closeModal(); render();
+        toast(`Đã thêm ${items.length} khoản`, fileName, () => { Core.undoMoneyImport(S, importId); UI.lastImport = null; save(); render(); });
+      };
+    });
   }
   Object.assign(actions, {
     mMonth: el => { const [y, m] = UI.moneyMonth.split("-").map(Number); const d = new Date(y, m - 1 + Number(el.dataset.v), 1); UI.moneyMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); },
+    mType: el => { UI.moneyType = el.dataset.v; render(); },
+    mBreak: el => { UI.moneyBreak = el.dataset.v; render(); },
+    mCats: () => catModal(),
+    mCsv: () => csvModal(),
+    editTx: el => { const x = S.money.find(t => t.id === el.dataset.id); if (x) txModal(x); },
     delTx: el => { const x = S.money.find(t => t.id === el.dataset.id); removeWithUndo("money", x, "Đã xoá giao dịch", x && money(x.amount)); },
   });
 

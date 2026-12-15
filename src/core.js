@@ -39,9 +39,9 @@
   }
 
   // ---------- Cấu trúc dữ liệu ----------
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;
   // Các danh sách có id, updatedAt và dấu đã xoá
-  const KINDS = ["tasks", "notes", "habits", "goals", "money"];
+  const KINDS = ["tasks", "notes", "habits", "goals", "money", "moneyCats"];
   // Cài đặt riêng của từng máy: không đồng bộ, không lấy từ file sao lưu
   const DEVICE_KEYS = ["sound", "soundUrl", "volume", "autostartInit"];
   // Dấu đã xoá giữ trong 180 ngày để máy khác (sau này đồng bộ) biết mục đó đã bị xoá
@@ -54,6 +54,57 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(36);
   }
+  // ---------- Nhóm thu chi ----------
+  const DEFAULT_MONEY_CATS = {
+    out: ["Ăn uống", "Đi lại", "Nhà ở & hoá đơn", "Mua sắm", "Học tập", "Giải trí", "Sức khoẻ", "Gia đình", "Khác"],
+    in: ["Lương", "Thu nhập khác"],
+  };
+  // Nhóm dự phòng của mỗi loại: không xoá được, nhận các khoản của nhóm bị xoá
+  const FALLBACK_CAT = { out: "Khác", in: "Thu nhập khác" };
+  const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  // id cố định theo loại + tên gốc: hai máy chuyển đổi cùng dữ liệu ra cùng id
+  const moneyCatId = (type, name) => "c" + hash(type + "|" + String(name).trim().toLowerCase());
+
+  /** Tìm nhóm theo loại và tên (không phân biệt hoa thường). create: chưa có thì tạo */
+  function moneyCat(S, type, name, create, now = 0) {
+    S.moneyCats = S.moneyCats || [];
+    let c = S.moneyCats.find(c => c.type === type && sameName(c.name, name));
+    if (!c && create) {
+      let id = moneyCatId(type, name);
+      // Không dùng lại id đang có hoặc id đã bị xoá (nhóm đổi tên rồi tạo lại tên cũ, hoặc xoá rồi tạo lại)
+      const taken = new Set([...S.moneyCats.map(x => x.id), ...((S.removed && S.removed.moneyCats) || []).map(t => t.id)]);
+      while (taken.has(id)) id += "x";
+      c = { id, type, name: String(name).trim(), updatedAt: now };
+      S.moneyCats.push(c);
+    }
+    return c || null;
+  }
+  const isFallbackCat = c => !!c && sameName(c.name, FALLBACK_CAT[c.type]);
+  const fallbackCat = (S, type, now) => moneyCat(S, type, FALLBACK_CAT[type], true, now);
+
+  /** Đổi tên nhóm. Trả về lỗi (chuỗi) hoặc "" */
+  function renameMoneyCat(S, id, name, now = Date.now()) {
+    const c = (S.moneyCats || []).find(c => c.id === id);
+    name = String(name || "").trim();
+    if (!c) return "Không tìm thấy nhóm";
+    if (!name) return "Tên nhóm không được trống";
+    if (isFallbackCat(c) && !sameName(c.name, name)) return `Không đổi tên được nhóm "${c.name}"`;
+    if (S.moneyCats.some(x => x !== c && x.type === c.type && sameName(x.name, name))) return `Đã có nhóm "${name}"`;
+    c.name = name; c.updatedAt = now;
+    return "";
+  }
+
+  /** Xoá nhóm: các khoản của nhóm chuyển sang nhóm dự phòng ("Khác" / "Thu nhập khác"). Trả về { moved, fallback } hoặc null */
+  function removeMoneyCat(S, id, now = Date.now()) {
+    const c = (S.moneyCats || []).find(c => c.id === id);
+    if (!c || isFallbackCat(c)) return null;
+    const fb = fallbackCat(S, c.type, now);
+    const moved = [];
+    for (const x of S.money || []) if (x.catId === id) { x.catId = fb.id; x.updatedAt = now; moved.push(x.id); }
+    removeItem(S, "moneyCats", id, now);
+    return { cat: c, moved, fallback: fb };
+  }
+
   const emptyRemoved = () => Object.fromEntries(KINDS.map(k => [k, []]));
 
   /** Chuyển cài đặt riêng của máy từ `settings` sang `device`. Chạy nhiều lần vẫn ra cùng kết quả */
@@ -83,6 +134,18 @@
         if (!s.id) s.id = "f" + hash([i, s.date, s.time, s.minutes, s.taskId || ""].join("|"));
       });
       splitDevice(d);
+      d.removed = Object.assign(emptyRemoved(), d.removed || {});
+    },
+    // 2 → 3: nhóm thu chi có id, tách nhóm Thu và nhóm Chi; khoản thu chi trỏ tới nhóm bằng catId
+    2(d) {
+      d.money = Array.isArray(d.money) ? d.money : [];
+      d.moneyCats = Array.isArray(d.moneyCats) ? d.moneyCats : [];
+      for (const type of ["out", "in"]) DEFAULT_MONEY_CATS[type].forEach(name => moneyCat(d, type, name, true));
+      for (const x of d.money) {
+        const type = x.type === "in" ? "in" : "out";
+        if (!x.catId) x.catId = moneyCat(d, type, x.cat || FALLBACK_CAT[type], true).id;
+        delete x.cat;
+      }
       d.removed = Object.assign(emptyRemoved(), d.removed || {});
     },
   };
@@ -171,5 +234,131 @@
     return d;
   }
 
-  return { parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
+  // ---------- CSV thu chi ----------
+  const CSV_HEADER = ["Ngày", "Loại", "Số tiền", "Nhóm", "Ghi chú"];
+  const pad2 = n => String(n).padStart(2, "0");
+  const vnDate = ymd => { const [y, m, d] = ymd.split("-"); return `${d}/${m}/${y}`; };
+
+  function csvCell(v) {
+    const s = String(v == null ? "" : v);
+    return /[",;\t\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  /** Bảng → chữ CSV: UTF-8 có BOM (Excel đọc đúng dấu tiếng Việt), xuống dòng CRLF */
+  function toCSV(rows, sep = ",") {
+    return "\uFEFF" + rows.map(r => r.map(csvCell).join(sep)).join("\r\n") + "\r\n";
+  }
+  /** Chữ CSV → bảng. Tự nhận dấu phân cách , ; hoặc tab; hiểu ngoặc kép, "" và xuống dòng trong ô */
+  function parseCSV(text) {
+    text = String(text || "").replace(/^\uFEFF/, "");
+    const firstLine = text.split(/\r?\n/).find(l => l.trim()) || "";
+    const count = ch => { let n = 0, q = false; for (const c of firstLine) { if (c === '"') q = !q; else if (c === ch && !q) n++; } return n; };
+    const sep = [",", ";", "\t"].map(ch => [ch, count(ch)]).sort((a, b) => b[1] - a[1])[0][0];
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"' && cell === "") q = true;
+      else if (c === sep) { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += c;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return { sep, rows: rows.filter(r => r.some(c => c.trim() !== "")) };
+  }
+
+  /** 15/12/2026 · 15-12-2026 · 15.12.2026 · 2026-12-15 (có thể kèm giờ phía sau) → "2026-12-15" hoặc null */
+  function parseDate(s) {
+    s = String(s || "").trim().split(/\s+/)[0];
+    let y, m, d, r;
+    if ((r = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) [, y, m, d] = r;
+    else if ((r = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s))) [, d, m, y] = r;
+    else return null;
+    const dt = new Date(+y, +m - 1, +d);
+    if (dt.getFullYear() !== +y || dt.getMonth() !== +m - 1 || dt.getDate() !== +d) return null;
+    return `${y}-${pad2(m)}-${pad2(d)}`;
+  }
+
+  const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const COLS = {
+    date: ["ngay", "date", "ngaythang", "thoigian"],
+    type: ["loai", "type", "thuchi", "kieu"],
+    amount: ["sotien", "tien", "amount", "sotienvnd", "sotiend", "giatri"],
+    cat: ["nhom", "danhmuc", "category", "hangmuc"],
+    note: ["ghichu", "note", "mota", "description", "noidung"],
+  };
+  function parseType(s) {
+    const f = fold(s);
+    if (["thu", "in", "income", "thunhap"].includes(f)) return "in";
+    if (["chi", "out", "expense", "chitieu"].includes(f)) return "out";
+    return null;
+  }
+  const noteKey = s => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const dupKey = x => [x.date, x.type, x.amount, noteKey(x.note)].join("|");
+
+  /** Xem trước khi nhập CSV. Trả về { rows: [{ line, item?, error?, dup }], newCats, header } — không sửa S */
+  function previewMoneyCSV(S, text) {
+    const { rows } = parseCSV(text);
+    if (!rows.length) return { rows: [], newCats: [], header: false };
+    // Có dòng tiêu đề thì tìm cột theo tên; không có thì dùng thứ tự Ngày, Loại, Số tiền, Nhóm, Ghi chú
+    const head = rows[0].map(fold);
+    const idx = {};
+    for (const [k, names] of Object.entries(COLS)) idx[k] = head.findIndex(h => names.includes(h));
+    const header = idx.date >= 0 || idx.amount >= 0;
+    if (!header) Object.assign(idx, { date: 0, type: 1, amount: 2, cat: 3, note: 4 });
+    const existing = new Set((S.money || []).map(dupKey));
+    const newCats = new Map();
+    const out = [];
+    rows.slice(header ? 1 : 0).forEach((r, i) => {
+      const line = i + (header ? 2 : 1);
+      const get = k => idx[k] >= 0 ? String(r[idx[k]] == null ? "" : r[idx[k]]).trim() : "";
+      if (header && (idx.date < 0 || idx.amount < 0)) return out.push({ line, error: "File thiếu cột Ngày hoặc Số tiền" });
+      const date = parseDate(get("date"));
+      if (!date) return out.push({ line, error: `Ngày không hợp lệ: "${get("date")}"` });
+      let raw = get("amount"), sign = "";
+      if (/^[-+−]/.test(raw)) { sign = raw[0] === "+" ? "+" : "-"; raw = raw.slice(1); }
+      const amount = parseMoney(raw);
+      if (!amount) return out.push({ line, error: `Số tiền không hợp lệ: "${get("amount")}"` });
+      let type = get("type") ? parseType(get("type")) : sign === "+" ? "in" : "out";
+      if (!type) return out.push({ line, error: `Loại phải là Thu hoặc Chi: "${get("type")}"` });
+      const catName = get("cat") || FALLBACK_CAT[type];
+      if (!moneyCat(S, type, catName, false)) newCats.set(type + "|" + catName.toLowerCase(), { type, name: catName });
+      const item = { date, type, amount, catName, note: get("note") };
+      out.push({ line, item, dup: existing.has(dupKey(item)) });
+    });
+    return { rows: out, newCats: [...newCats.values()], header };
+  }
+
+  /** Thêm các dòng đã chọn (chỉ thêm, không ghi đè). Mọi khoản mang importId để hoàn tác cả lần nhập */
+  function applyMoneyImport(S, items, importId, now = Date.now(), uid) {
+    S.money = S.money || [];
+    const made = [];
+    items.forEach((it, i) => {
+      const cat = moneyCat(S, it.type, it.catName, true, now);
+      const x = { id: uid ? uid() : `${importId}-${i}`, type: it.type, amount: it.amount, catId: cat.id, note: it.note || "", date: it.date, createdAt: now, updatedAt: now, importId };
+      S.money.push(x); made.push(x);
+    });
+    return made;
+  }
+  /** Hoàn tác cả lần nhập: xoá (ghi dấu đã xoá) mọi khoản có importId này */
+  function undoMoneyImport(S, importId, now = Date.now()) {
+    const ids = (S.money || []).filter(x => x.importId === importId).map(x => x.id);
+    ids.forEach(id => removeItem(S, "money", id, now));
+    return ids.length;
+  }
+
+  /** Các dòng để xuất CSV (kèm tiêu đề), cũ trước mới sau */
+  function moneyCSVRows(S, list) {
+    const catName = id => ((S.moneyCats || []).find(c => c.id === id) || {}).name || "";
+    return [CSV_HEADER, ...list.slice().sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0))
+      .map(x => [vnDate(x.date), x.type === "in" ? "Thu" : "Chi", Math.round(x.amount), catName(x.catId), x.note || ""])];
+  }
+  const MONEY_CSV_SAMPLE = [CSV_HEADER, ["15/12/2026", "Chi", "45000", "Ăn uống", "Phở sáng"], ["15/12/2026", "Thu", "15.000.000", "Lương", "Lương tháng 12"]];
+
+  return { DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+    toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
+    parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });

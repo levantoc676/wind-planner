@@ -32,11 +32,11 @@ const v1 = () => ({
   notified: {}, google: { accounts: [], deleted: [] }, gEvents: [],
 });
 
-test("migrate 1 → 2: giữ nguyên số mục, thêm trường mới", () => {
+test("migrate 1 → mới nhất: giữ nguyên số mục, thêm trường mới", () => {
   const { data, from, to, changed } = C.migrate(v1());
-  assert.deepEqual([from, to, changed], [1, 2, true]);
+  assert.deepEqual([from, to, changed], [1, C.SCHEMA_VERSION, true]);
   assert.equal(data.schemaVersion, C.SCHEMA_VERSION);
-  assert.deepEqual(C.KINDS.map(k => data[k].length), [2, 1, 1, 1, 1]);
+  assert.deepEqual(["tasks", "notes", "habits", "goals", "money"].map(k => data[k].length), [2, 1, 1, 1, 1]);
   assert.equal(data.tasks[0].updatedAt, 100);
   assert.equal(data.tasks[1].updatedAt, 200);
   assert.equal(data.notes[0].updatedAt, 300);
@@ -51,7 +51,7 @@ test("migrate 1 → 2: giữ nguyên số mục, thêm trường mới", () => {
   // tách cài đặt máy
   assert.deepEqual(data.settings, { theme: "dark", notify: true, samplesCleaned: true });
   assert.deepEqual(data.device, { sound: "custom", volume: 0.5, autostartInit: true });
-  assert.deepEqual(data.removed, { tasks: [], notes: [], habits: [], goals: [], money: [] });
+  assert.deepEqual(data.removed, { tasks: [], notes: [], habits: [], goals: [], money: [], moneyCats: [] });
 });
 
 test("migrate: chạy lại trên dữ liệu đã mới thì không đổi gì", () => {
@@ -63,7 +63,7 @@ test("migrate: chạy lại trên dữ liệu đã mới thì không đổi gì"
 });
 
 test("splitDevice: dọn cài đặt máy còn sót trong settings, không ghi đè giá trị đã có", () => {
-  const d = { schemaVersion: 2, settings: { theme: "dark", autostartInit: true, volume: 0.2 }, device: { volume: 0.9 } };
+  const d = { schemaVersion: C.SCHEMA_VERSION, settings: { theme: "dark", autostartInit: true, volume: 0.2 }, device: { volume: 0.9 } };
   C.splitDevice(d);
   assert.deepEqual(d.settings, { theme: "dark" });
   assert.deepEqual(d.device, { volume: 0.9, autostartInit: true });
@@ -152,4 +152,127 @@ test("forImport: file sai định dạng hoặc từ bản mới hơn thì báo 
   assert.throws(() => C.forImport({}, { foo: 1 }), /định dạng/);
   assert.throws(() => C.forImport({}, null), /định dạng/);
   assert.throws(() => C.forImport({}, { tasks: [], notes: [], schemaVersion: 99 }), /mới hơn/);
+});
+
+// ---------- Thu chi ----------
+
+test("migrate 2 → 3: nhóm thu chi có id, khoản trỏ bằng catId, tách Thu/Chi", () => {
+  const d = v1();
+  d.money.push({ id: "m2", type: "in", amount: 1e6, cat: "Khác", date: "2026-12-01" }, { id: "m3", type: "out", amount: 5, cat: "Cà phê", date: "2026-12-02" });
+  const { data } = C.migrate(d);
+  const cat = id => data.moneyCats.find(c => c.id === id);
+  assert.equal(data.money.length, 3);
+  assert.ok(data.money.every(x => x.catId && x.cat === undefined));
+  assert.deepEqual(data.money.map(x => [cat(x.catId).type, cat(x.catId).name]), [["out", "Ăn uống"], ["in", "Khác"], ["out", "Cà phê"]]);
+  for (const t of ["in", "out"]) for (const n of C.DEFAULT_MONEY_CATS[t]) assert.ok(C.moneyCat(data, t, n, false), n);
+  assert.equal(new Set(data.moneyCats.map(c => c.id)).size, data.moneyCats.length);
+  // cố định giữa hai máy
+  const again = C.migrate(Object.assign(v1(), { money: d.money.map(x => ({ ...x })) }));
+  assert.ok(again.data.money.length >= 1);
+  assert.deepEqual(C.migrate(v1()).data.moneyCats.map(c => c.id), C.migrate(v1()).data.moneyCats.map(c => c.id));
+});
+
+test("đổi tên và xoá nhóm: khoản đã ghi không mất, nhóm dự phòng không xoá được", () => {
+  const S = C.migrate(v1()).data;
+  const an = C.moneyCat(S, "out", "Ăn uống");
+  assert.equal(C.renameMoneyCat(S, an.id, "  Ăn ngoài ", 5), "");
+  assert.equal(an.name, "Ăn ngoài");
+  assert.equal(S.money[0].catId, an.id);
+  assert.match(C.renameMoneyCat(S, an.id, "đi lại"), /Đã có/);
+  assert.match(C.renameMoneyCat(S, an.id, ""), /trống/);
+  const khac = C.moneyCat(S, "out", "Khác");
+  assert.match(C.renameMoneyCat(S, khac.id, "Linh tinh"), /Không đổi tên/);
+  assert.equal(C.removeMoneyCat(S, khac.id), null);
+
+  const r = C.removeMoneyCat(S, an.id, 9);
+  assert.deepEqual(r.moved, ["m1"]);
+  assert.equal(S.money.length, 1);
+  assert.equal(S.money[0].catId, khac.id);
+  assert.equal(S.money[0].updatedAt, 9);
+  assert.ok(!S.moneyCats.some(c => c.id === an.id));
+  assert.deepEqual(S.removed.moneyCats, [{ id: an.id, deletedAt: 9 }]);
+  // tạo lại nhóm cùng tên gốc: id mới, không trùng id đã xoá trong sổ
+  const again = C.moneyCat(S, "out", "Ăn uống", true);
+  assert.ok(again && again.id && again.id !== an.id);
+});
+
+test("parseCSV: dấu phẩy, chấm phẩy, tab, ngoặc kép, xuống dòng trong ô, BOM", () => {
+  assert.deepEqual(C.parseCSV('﻿a,b\r\n"x, y","he said ""hi"""\r\n').rows, [["a", "b"], ["x, y", 'he said "hi"']]);
+  const semi = C.parseCSV('Ngày;Số tiền;Ghi chú\n15/12/2026;45,5k;"dòng 1\ndòng 2"\n\n');
+  assert.equal(semi.sep, ";");
+  assert.deepEqual(semi.rows, [["Ngày", "Số tiền", "Ghi chú"], ["15/12/2026", "45,5k", "dòng 1\ndòng 2"]]);
+  assert.equal(C.parseCSV("a\tb\n1\t2").sep, "\t");
+  assert.deepEqual(C.parseCSV("").rows, []);
+});
+
+test("toCSV: có BOM, thoát đúng dấu phẩy, ngoặc kép, xuống dòng; đọc lại ra như cũ", () => {
+  const rows = [["Ngày", "Ghi chú"], ["15/12/2026", 'phở, "bò"\nthêm trứng'], ["16/12/2026", " cách đầu"]];
+  const text = C.toCSV(rows);
+  assert.ok(text.startsWith("﻿"));
+  assert.deepEqual(C.parseCSV(text).rows, rows);
+});
+
+test("parseDate", () => {
+  assert.equal(C.parseDate("15/12/2026"), "2026-12-15");
+  assert.equal(C.parseDate("5/1/2026"), "2026-01-05");
+  assert.equal(C.parseDate("2026-12-15"), "2026-12-15");
+  assert.equal(C.parseDate("15-12-2026"), "2026-12-15");
+  assert.equal(C.parseDate("15.12.2026 08:30"), "2026-12-15");
+  for (const bad of ["31/02/2026", "2026/12/15", "12/2026", "", "abc", "32/1/2026"]) assert.equal(C.parseDate(bad), null, bad);
+});
+
+test("previewMoneyCSV: dòng hợp lệ, dòng lỗi kèm lý do, dòng nghi trùng, nhóm mới", () => {
+  const S = C.migrate(v1()).data; // có sẵn: 15/12/2026 Chi 45.000 Ăn uống, ghi chú rỗng
+  const csv = [
+    "Ghi chú;Số tiền;Ngày;Loại;Nhóm",
+    ";45.000;15/12/2026;Chi;Ăn uống",           // trùng với khoản có sẵn
+    "Lương;15000000;2026-12-01;Thu;Lương",
+    "Cà phê;45k;16/12/2026;chi;Cafe",           // nhóm mới
+    "x;abc;16/12/2026;Chi;",                     // số tiền sai
+    "y;10000;31/02/2026;Chi;",                   // ngày sai
+    "z;10000;16/12/2026;Vay;",                   // loại sai
+    "Hoàn tiền;+20000;17/12/2026;;",             // không có loại, dấu + → Thu, nhóm trống → dự phòng
+  ].join("\n");
+  const p = C.previewMoneyCSV(S, csv);
+  assert.equal(p.header, true);
+  assert.deepEqual(p.rows.map(r => r.line), [2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(p.rows.map(r => r.error ? "err" : r.dup ? "dup" : "ok"), ["dup", "ok", "ok", "err", "err", "err", "ok"]);
+  assert.match(p.rows[3].error, /Số tiền/);
+  assert.match(p.rows[4].error, /Ngày/);
+  assert.match(p.rows[5].error, /Loại/);
+  assert.deepEqual(p.rows[1].item, { date: "2026-12-01", type: "in", amount: 15e6, catName: "Lương", note: "Lương" });
+  assert.deepEqual(p.rows[6].item, { date: "2026-12-17", type: "in", amount: 20000, catName: "Thu nhập khác", note: "Hoàn tiền" });
+  assert.deepEqual(p.newCats, [{ type: "out", name: "Cafe" }]);
+  assert.equal(S.money.length, 1); // xem trước không sửa dữ liệu
+});
+
+test("previewMoneyCSV: không có dòng tiêu đề thì dùng thứ tự mặc định", () => {
+  const p = C.previewMoneyCSV({ money: [] }, "15/12/2026,Chi,45000,Ăn uống,phở");
+  assert.equal(p.header, false);
+  assert.deepEqual(p.rows[0].item, { date: "2026-12-15", type: "out", amount: 45000, catName: "Ăn uống", note: "phở" });
+});
+
+test("xuất rồi nhập vào sổ trống: khớp số khoản và tổng tiền; hoàn tác cả lần nhập", () => {
+  const S = C.migrate(v1()).data;
+  C.applyMoneyImport(S, [
+    { date: "2026-12-01", type: "in", amount: 15e6, catName: "Lương", note: "Lương, tháng 12" },
+    { date: "2026-12-02", type: "out", amount: 1500000, catName: "Nhà ở & hoá đơn", note: 'Tiền "nhà"\ntháng 12' },
+    { date: "2026-12-02", type: "out", amount: 45500, catName: "Cafe mới", note: "" },
+  ], "imp1", 100);
+  const csv = C.toCSV(C.moneyCSVRows(S, S.money));
+  const empty = C.migrate({ tasks: [], notes: [] }).data;
+  const p = C.previewMoneyCSV(empty, csv);
+  assert.ok(p.rows.every(r => r.item && !r.dup));
+  const made = C.applyMoneyImport(empty, p.rows.map(r => r.item), "imp2", 200);
+  const sum = (X, t) => X.money.filter(x => x.type === t).reduce((a, x) => a + x.amount, 0);
+  assert.equal(empty.money.length, S.money.length);
+  assert.equal(sum(empty, "in"), sum(S, "in"));
+  assert.equal(sum(empty, "out"), sum(S, "out"));
+  assert.ok(C.moneyCat(empty, "out", "Cafe mới"));
+  assert.ok(made.every(x => x.importId === "imp2"));
+  // nhập lại cùng file: tất cả là nghi trùng
+  assert.ok(C.previewMoneyCSV(empty, csv).rows.every(r => r.dup));
+  assert.equal(C.undoMoneyImport(empty, "imp2", 300), 4);
+  assert.equal(empty.money.length, 0);
+  assert.equal(empty.removed.money.length, 4);
 });
