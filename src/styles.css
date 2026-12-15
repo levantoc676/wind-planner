@@ -21,6 +21,12 @@
   --fur: #d4925c;
   --stripe: #4a3626;
   --cream: #fbf5ec;
+  /* Nút chính / tab đang chọn: cam đất nung (Thổ + Hoả) */
+  --pri: linear-gradient(135deg, #d99a6c 0%, #c07a52 55%, #a9603f 100%);
+  --pri-line: #b86f49;
+  --pri-ink: #fff;
+  --pri-glow: 0 4px 14px -4px rgba(176, 101, 62, .55);
+  --sec-line: rgba(165, 113, 79, .28);
   --shadow: 0 1px 2px rgba(60, 45, 30, .04), 0 6px 20px rgba(60, 45, 30, .05);
   --radius: 18px;
   --font: "Segoe UI Variable", "Segoe UI", "Be Vietnam Pro", system-ui, -apple-system, Roboto, sans-serif;
@@ -42,6 +48,11 @@
   --tree-far: #241d17;
   --tree-near: #2a221b;
   --sun: #3d3024;
+  --pri: linear-gradient(135deg, #e3ab80 0%, #cc8a60 55%, #b3714c 100%);
+  --pri-line: #c58258;
+  --pri-ink: #1f1813;
+  --pri-glow: 0 4px 16px -4px rgba(214, 145, 100, .45);
+  --sec-line: rgba(207, 162, 127, .25);
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 26px rgba(0,0,0,.35);
 }
 
@@ -126,15 +137,17 @@ button { cursor: pointer; }
 
 /* Buttons & inputs */
 .btn {
-  border: 1px solid var(--line); background: var(--panel-solid); padding: 9px 16px; border-radius: 999px; font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: transform .1s, background .15s; white-space: nowrap;
+  border: 1px solid var(--sec-line); background: var(--panel-solid); padding: 9px 16px; border-radius: 999px; font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: transform .1s, background .15s, border-color .15s, box-shadow .15s, filter .15s; white-space: nowrap;
 }
-.btn:hover { background: var(--accent-soft); }
+.btn:hover { background: var(--accent-soft); border-color: var(--accent); }
 .btn:active { transform: scale(.97); }
-.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.btn.primary:hover { opacity: .9; }
+.btn.primary { background: var(--pri); color: var(--pri-ink); border-color: var(--pri-line); box-shadow: var(--pri-glow); }
+.btn.primary:hover { filter: brightness(1.06); box-shadow: 0 6px 18px -4px rgba(176, 101, 62, .6); }
 .btn.danger { color: var(--warn); }
 .btn.tiny { padding: 5px 11px; font-size: 12px; }
+.btn.tiny:not(.primary):not(.danger) { background: var(--accent-soft); color: var(--accent); border-color: var(--sec-line); }
+.btn.tiny:not(.primary):not(.danger):hover { background: var(--pri); color: var(--pri-ink); border-color: var(--pri-line); }
 .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; font-size: 18px; color: var(--ink); flex: none; }
 .icon-btn:hover { background: rgba(0,0,0,.06); }
 [data-theme="dark"] .icon-btn:hover { background: rgba(255,255,255,.08); }
@@ -144,9 +157,10 @@ button { cursor: pointer; }
 .step .icon-btn svg { width: 14px; height: 14px; }
 .nav .ico svg { width: 15px; height: 15px; }
 .icon-btn.del { color: var(--warn); }
-.seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--panel-solid); border: 1px solid var(--line); gap: 2px; }
-.seg button { border: 0; background: transparent; padding: 8px 18px; border-radius: 999px; font-weight: 600; color: var(--ink-2); }
-.seg button.on { background: var(--ink); color: var(--bg); }
+.seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--sec-line); gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 8px 18px; border-radius: 999px; font-weight: 600; color: var(--ink-2); transition: background .15s, color .15s; }
+.seg button:not(.on):hover { color: var(--accent); }
+.seg button.on { background: var(--pri); color: var(--pri-ink); box-shadow: var(--pri-glow); }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .6px; }
 .input, select.input, textarea.input {
@@ -198,6 +212,8 @@ textarea.input { resize: vertical; min-height: 80px; }
 
 .day { display: grid; grid-template-columns: 170px 1fr; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .day:last-child { border-bottom: 0; }
+/* Đầu ngày dính ở trên khi cuộn qua danh sách việc của ngày đó; hết ngày thì bị đầu ngày kế tiếp đẩy lên thay chỗ */
+.day-head { position: sticky; top: 12px; align-self: start; }
 .day-head .lbl { font-weight: 700; font-size: 15px; }
 .day-head .num { font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 1; margin: 4px 0; }
 .day-head .mo { color: var(--ink-3); }
@@ -360,8 +376,9 @@ textarea.input { resize: vertical; min-height: 80px; }
 .main.fm-break { --fm: #3f9d6b; --fm-soft: rgba(63, 157, 107, .15); background: linear-gradient(180deg, rgba(63, 157, 107, .18), rgba(63, 157, 107, .05)); }
 [data-theme="dark"] .main.fm-work  { --fm: #ef6b5f; background: linear-gradient(180deg, rgba(239, 107, 95, .14), rgba(239, 107, 95, .03)); }
 [data-theme="dark"] .main.fm-break { --fm: #5fc18c; background: linear-gradient(180deg, rgba(95, 193, 140, .14), rgba(95, 193, 140, .03)); }
-.main[class*="fm-"] .timer .btn.primary { background: var(--fm); border-color: var(--fm); }
-.main[class*="fm-"] .timer .seg button.on { color: var(--fm); }
+.main[class*="fm-"] .timer .btn.primary { background: var(--fm); border-color: var(--fm); color: #fff; box-shadow: 0 4px 14px -4px var(--fm); }
+.main[class*="fm-"] .timer .seg { background: var(--fm-soft); border-color: transparent; }
+.main[class*="fm-"] .timer .seg button.on { background: var(--fm); color: #fff; box-shadow: 0 4px 14px -4px var(--fm); }
 .main[class*="fm-"] .ring .txt b { color: var(--fm); }
 .timer { justify-content: flex-start; }
 .timer-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; width: 100%; }
