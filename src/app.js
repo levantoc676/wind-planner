@@ -125,10 +125,11 @@
   }
   let saveTimer;
   function save() { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); }
+  // Trả về true nếu đã lưu xong
   async function persist() {
     const data = JSON.stringify(S);
-    try { if (isTauri()) await invoke("save_data", { data, day: today() }); else localStorage.setItem(KEY, data); }
-    catch (e) { toast("Không lưu được dữ liệu", String(e)); }
+    try { if (isTauri()) await invoke("save_data", { data, day: today() }); else localStorage.setItem(KEY, data); return true; }
+    catch (e) { toast("Không lưu được dữ liệu", String(e)); return false; }
   }
   // Xoá một mục: ghi dấu đã xoá (deletedAt), vẽ lại, hiện nút Hoàn tác
   function removeWithUndo(kind, item, title, body, { onRemove, onRestore } = {}) {
@@ -1076,7 +1077,9 @@
         !isTauri() ? "Chỉ có trong bản app .exe" : App.dev ? "Bản dev không tự mở khi bật máy. Hãy dùng bản cài .exe" : "Tự mở Wind Planner, cửa sổ mở to, khi bật máy",
         isTauri() && !App.dev ? `<button class="switch" id="asSwitch" data-act="setAutostart"></button>` : ""),
       row("Giao diện tối", "Đổi màu sáng/tối", `<button class="switch ${S.settings.theme === "dark" ? "on" : ""}" data-act="setTheme"></button>`),
-      App.version ? row("Phiên bản", `Wind Planner ${esc(App.version)}${App.dev ? " (bản dev)" : ""}`) : "",
+      App.version ? row(`Phiên bản ${esc(App.version)}${App.dev ? " (bản dev)" : ""}`,
+        App.dev ? "Bản dev không tự cập nhật" : `<span id="updStatus">${updStatusText()}</span>`,
+        canUpdate() ? `<button class="btn" id="updBtn" data-act="checkUpdate">Kiểm tra cập nhật</button>` : "") : "",
     ],
     notify: () => [
       row("Thông báo nhắc việc", "Đến giờ: thông báo Windows + phát nhạc (khi app đang mở, kể cả thu nhỏ)", `<button class="switch ${S.settings.notify ? "on" : ""}" data-act="setNotify"></button>`),
@@ -1159,6 +1162,7 @@
     on("#soundUrl", "input", e => { $("#linkHint").textContent = linkHint(e.target.value.trim()); });
     on("#soundUrl", "keydown", e => { if (e.key === "Enter") actions.saveSoundUrl(); });
     if (isTauri() && $("#dataPath")) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu mỗi ngày vào thư mục backups, giữ 7 ngày gần nhất)"; }).catch(() => {});
+    updateUpdUI();
     if ($("#asSwitch")) autostartState().then(v => { const sw = $("#asSwitch"); if (sw && v != null) sw.classList.toggle("on", !!v); });
   }
   Object.assign(actions, {
@@ -1611,6 +1615,95 @@
     gLinkOpen: (el, e) => { e.preventDefault(); if (isTauri()) invoke("open_url", { url: el.dataset.url }); else window.open(el.dataset.url, "_blank"); },
   });
 
+  // ---------- CẬP NHẬT (bản .exe) ----------
+  // Kiểm tra lúc mở app và mỗi 6 giờ. Có bản mới: hỏi, trừ khi đang Pomodoro, đang báo thức hoặc đang mở hộp thoại (hỏi lại khi rảnh).
+  const UPD_EVERY = 6 * 3600 * 1000;
+  const Upd = { update: null, checking: false, installing: false, error: null, lastCheck: 0, askAfter: 0, progress: "" };
+  const updaterApi = () => window.__TAURI__ && window.__TAURI__.updater;
+  const canUpdate = () => isTauri() && !App.dev && !!updaterApi();
+  const busyForUpdate = () => Focus.running || Alarms.size > 0 || !!$("#modalRoot").children.length;
+  async function checkUpdate(manual) {
+    if (!canUpdate()) { if (manual) toast(App.dev ? "Bản dev không tự cập nhật" : "Chỉ có trong bản app .exe"); return; }
+    if (Upd.checking || Upd.installing) return;
+    Upd.checking = true; Upd.error = null; updateUpdUI();
+    try {
+      const u = await updaterApi().check();
+      Upd.update = u || null; Upd.lastCheck = Date.now();
+      if (!u) { if (manual) toast("Bạn đang dùng bản mới nhất", "Wind Planner " + App.version); }
+      else if (manual) updateDialog(u);
+      else maybeAskUpdate();
+    } catch (e) {
+      Upd.error = String((e && e.message) || e);
+      if (manual) toast("Không kiểm tra được cập nhật", Upd.error);
+    } finally { Upd.checking = false; updateUpdUI(); }
+  }
+  // Gọi định kỳ: có bản mới và đang rảnh thì hỏi; "Để sau" thì 6 giờ sau mới hỏi lại
+  function maybeAskUpdate() {
+    if (!Upd.update || Upd.installing || Date.now() < Upd.askAfter || busyForUpdate()) return;
+    Upd.askAfter = Date.now() + UPD_EVERY;
+    updateDialog(Upd.update);
+  }
+  function updateDialog(u) {
+    const notes = String(u.body || "").trim();
+    openModal(`<h2>Có bản mới: Wind Planner ${esc(u.version)}</h2>
+      <p class="muted" style="margin:0 0 10px">Bạn đang dùng bản ${esc(App.version || u.currentVersion || "")}.${u.date ? " Phát hành " + esc(new Date(u.date).toLocaleDateString("vi-VN")) + "." : ""}</p>
+      ${notes ? `<div class="upd-notes">${esc(notes)}</div>` : ""}
+      <p class="muted" style="font-size:13px;margin:10px 0 0">App sẽ lưu dữ liệu, tạo bản sao lưu, rồi đóng lại để cài và tự mở lại. Dữ liệu và đăng nhập Google được giữ nguyên.</p>
+      <div class="upd-progress muted" id="updProgress"></div>
+      <div class="foot"><button class="btn" id="updLater">Để sau</button><button class="btn primary" id="updNow">Cập nhật ngay</button></div>`, m => {
+      $("#updLater", m).onclick = () => { Upd.askAfter = Date.now() + UPD_EVERY; closeModal(); };
+      $("#updNow", m).onclick = () => installUpdate(u, m);
+    });
+  }
+  async function installUpdate(u, m) {
+    if (Upd.installing) return;
+    Upd.installing = true;
+    const btns = m ? m.querySelectorAll("button") : [];
+    btns.forEach(b => b.disabled = true);
+    const show = t => { Upd.progress = t; const el = $("#updProgress"); if (el) el.textContent = t; updateUpdUI(); };
+    try {
+      // 1) Tải và kiểm tra chữ ký trước: lúc tải người dùng vẫn dùng app bình thường
+      let total = 0, got = 0;
+      show("Đang tải bản cập nhật…");
+      await u.download(ev => {
+        if (ev.event === "Started") total = (ev.data && ev.data.contentLength) || 0;
+        else if (ev.event === "Progress") { got += (ev.data && ev.data.chunkLength) || 0; show(total ? `Đang tải… ${Math.round(got / total * 100)}%` : `Đang tải… ${(got / 1048576).toFixed(1)} MB`); }
+        else if (ev.event === "Finished") show("Đã tải xong, đang chuẩn bị cài…");
+      });
+      // 2) Trên Windows app thoát ngay khi bắt đầu cài: phải lưu xong và sao lưu trước
+      clearTimeout(saveTimer);
+      if (!(await persist())) throw new Error("Không lưu được dữ liệu, đã dừng cập nhật");
+      await snapshot("pre-update-" + String(u.version).replace(/[^0-9a-z]+/gi, "-"), S);
+      show("Đang cài… app sẽ tự mở lại");
+      await u.install();
+    } catch (e) {
+      Upd.installing = false; show("");
+      btns.forEach(b => b.disabled = false);
+      toast("Cập nhật không thành công", String((e && e.message) || e));
+    }
+  }
+  // Chấm báo bản mới ở mục Cài đặt (thanh bên) và nhóm Chung; dòng trạng thái trong Cài đặt → Chung
+  function updateUpdUI() {
+    const has = !!Upd.update;
+    const nav = document.querySelector('.nav button[data-view="settings"]');
+    if (nav) {
+      let dot = nav.querySelector(".upd-dot");
+      if (has && !dot) { dot = document.createElement("span"); dot.className = "upd-dot"; dot.title = "Có bản mới"; nav.appendChild(dot); }
+      if (!has && dot) dot.remove();
+    }
+    main.querySelectorAll('.set-nav [data-v="general"]').forEach(b => b.classList.toggle("has-upd", has));
+    const st = $("#updStatus"); if (st) st.innerHTML = updStatusText();
+    const bt = $("#updBtn");
+    if (bt) { bt.disabled = Upd.checking || Upd.installing; bt.textContent = Upd.checking ? "Đang kiểm tra…" : has ? `Cập nhật lên ${Upd.update.version}` : "Kiểm tra cập nhật"; }
+  }
+  function updStatusText() {
+    if (Upd.installing) return esc(Upd.progress || "Đang cập nhật…");
+    if (Upd.update) return `<span class="upd-new">Có bản mới ${esc(Upd.update.version)}</span>`;
+    if (Upd.error) return `<span style="color:var(--warn)">Không kiểm tra được: ${esc(Upd.error)}</span>`;
+    return Upd.lastCheck ? `Đã là bản mới nhất · kiểm tra lúc ${stamp(Upd.lastCheck)}` : "Tự kiểm tra khi mở app và mỗi 6 giờ";
+  }
+  actions.checkUpdate = () => Upd.update ? updateDialog(Upd.update) : checkUpdate(true);
+
   // ---------- Thông báo & nhắc việc ----------
   function toast(title, body = "", undo) {
     const el = document.createElement("div"); el.className = "toast";
@@ -1867,6 +1960,11 @@
     setupAutostart();
     if (isTauri() && S.google.accounts.length) { setTimeout(() => syncGoogle(), 1500); }
     setInterval(() => syncGoogle(), 10 * 60 * 1000);
+    if (canUpdate()) {
+      setTimeout(() => checkUpdate(), 8000);
+      setInterval(() => checkUpdate(), UPD_EVERY);
+      setInterval(maybeAskUpdate, 30000);
+    }
   })();
   window.WindPlanner = { state: () => S };
 })();

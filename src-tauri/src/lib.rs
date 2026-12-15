@@ -394,6 +394,8 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])))
         // Thông báo hệ thống cho nhắc việc / Pomodoro
         .plugin(tauri_plugin_notification::init())
+        // Tự cập nhật: kiểm tra latest.json (xem plugins.updater trong tauri.conf.json), tải bộ cài đã ký và cài
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             #[cfg(all(debug_assertions, windows))]
             remove_dev_autostart(app.handle());

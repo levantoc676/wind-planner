@@ -1,0 +1,89 @@
+# Đẩy tag v* (npm run release) → test → build → ký → đăng bộ cài và latest.json lên repo wind-planner-releases.
+# Cần GitHub Secrets (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  — khoá ký Tauri (C2)
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET                         — OAuth client "Desktop app"
+#   RELEASES_TOKEN — fine-grained token, quyền Contents: Read and write trên repo wind-planner-releases
+name: Phát hành
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kiểm tra trước khi build
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then echo "::error::Tag $GITHUB_REF_NAME khác version $v trong package.json"; exit 1; fi
+          if grep -q "CHUA_CO_KHOA" src-tauri/tauri.conf.json; then echo "::error::Chưa dán public key vào plugins.updater.pubkey trong src-tauri/tauri.conf.json"; exit 1; fi
+          for s in TAURI_SIGNING_PRIVATE_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET RELEASES_TOKEN; do
+            if [ -z "${!s}" ]; then echo "::error::Thiếu secret $s"; exit 1; fi
+          done
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+
+      - name: Lấy ghi chú phát hành từ tag
+        id: notes
+        shell: bash
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          body=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")
+          [ -n "$body" ] || body="Wind Planner ${GITHUB_REF_NAME#v}"
+          { echo "body<<__NOTES__"; echo "$body"; echo "__NOTES__"; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Tạo config.js từ Secrets
+        shell: bash
+        run: |
+          node -e '
+            const c = { googleClientId: process.env.GOOGLE_CLIENT_ID, googleClientSecret: process.env.GOOGLE_CLIENT_SECRET };
+            require("fs").writeFileSync("src/config.js", "// Tạo bởi GitHub Actions\nwindow.WIND_CONFIG = " + JSON.stringify(c, null, 2) + ";\n");'
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+      - name: Build, ký và đăng bộ cài
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          owner: levantoc676
+          repo: wind-planner-releases
+          tagName: ${{ github.ref_name }}
+          releaseName: Wind Planner ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          args: --config src-tauri/tauri.release.conf.json

@@ -119,20 +119,20 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 - ⬜ **C3** GitHub Secrets: khoá ký, mật khẩu khoá, Google Client ID và secret, token đăng bộ cài
 
 **Code**
-- ⬜ **C4** (S) Build thử .exe trên máy trước. Repo chưa có bản build nào nên cần biết sớm nếu lỗi
-- ⬜ **C5** (S) Một nơi ghi version là `package.json`; `tauri.conf.json` đọc từ đó, script cập nhật `Cargo.toml` *(cũ: Cập nhật 7.4)*
-- ⬜ **C6** (M) Updater plugin: public key, quyền `updater:default`, `createUpdaterArtifacts` *(7.5)*
-- ⬜ **C7** (S) Địa chỉ kiểm tra đặt ở `wind-planner.vercel.app` rồi chuyển tiếp sang repo phát hành. Tài liệu Tauri không nói rõ về chuyển tiếp nên phải thử; nếu không chạy thì đặt thẳng `latest.json` trên Vercel *(7.6)*
-- ⬜ **C8** (M) GitHub Actions: tag `v*` → tạo `config.js` từ Secrets → chạy test → build → ký → đăng bộ cài và `latest.json` *(7.7)*
-- ⬜ **C9** (S) `npm run release`: tăng version, commit, tạo tag, push *(7.8)*
-- ⬜ **C10** (M) Hộp hỏi cập nhật: version, thay đổi, **Cập nhật ngay** / **Để sau**; kiểm tra lúc mở app và mỗi 6 giờ; không hỏi khi đang Pomodoro hoặc báo thức *(7.9, 7.10)*
-- ⬜ **C11** (S) Cài đặt → Chung: version, nút "Kiểm tra cập nhật", chấm báo có bản mới *(7.11)*
-- ⬜ **C12** (S) Trước khi cập nhật: lưu ngay và sao lưu theo version. Trên Windows app tự thoát khi bắt đầu cài, nên phải lưu xong mới gọi cài *(7.12)*
+- ✅ **C4** (S) Build thử .exe trên máy trước. Repo chưa có bản build nào nên cần biết sớm nếu lỗi
+- ✅ **C5** (S) Một nơi ghi version là `package.json`; `tauri.conf.json` đọc từ đó, script cập nhật `Cargo.toml` *(cũ: Cập nhật 7.4)*
+- ✅ **C6** (M) Updater plugin: public key, quyền `updater:default`, `createUpdaterArtifacts` *(7.5)* — **còn dán public key** vào `plugins.updater.pubkey` sau khi làm C2
+- 🟡 **C7** (S) Địa chỉ kiểm tra đặt ở `wind-planner.vercel.app` rồi chuyển tiếp sang repo phát hành. Tài liệu Tauri không nói rõ về chuyển tiếp nên phải thử; nếu không chạy thì đặt thẳng `latest.json` trên Vercel *(7.6)* — đã đặt chuyển tiếp trong `vercel.json`, kèm địa chỉ GitHub dự phòng; thử được khi đã có bản phát hành đầu tiên
+- ✅ **C8** (M) GitHub Actions: tag `v*` → tạo `config.js` từ Secrets → chạy test → build → ký → đăng bộ cài và `latest.json` *(7.7)* — chạy được khi xong C1–C3
+- ✅ **C9** (S) `npm run release`: tăng version, commit, tạo tag, push *(7.8)*
+- ✅ **C10** (M) Hộp hỏi cập nhật: version, thay đổi, **Cập nhật ngay** / **Để sau**; kiểm tra lúc mở app và mỗi 6 giờ; không hỏi khi đang Pomodoro hoặc báo thức *(7.9, 7.10)*
+- ✅ **C11** (S) Cài đặt → Chung: version, nút "Kiểm tra cập nhật", chấm báo có bản mới *(7.11)*
+- ✅ **C12** (S) Trước khi cập nhật: lưu ngay và sao lưu theo version. Trên Windows app tự thoát khi bắt đầu cài, nên phải lưu xong mới gọi cài *(7.12)*
 
 **Kiểm thử**
 - ⬜ **C13** Cài tay 1.0.0 trên máy thật, phát hành 1.0.1, cập nhật: app tự mở lại, dữ liệu và đăng nhập Google còn nguyên *(7.13, 7.14)*
 - ⬜ **C14** Mất mạng và bấm "Để sau": app vẫn chạy *(7.15)*
-- ⬜ **C15** Viết hướng dẫn cài lần đầu (SmartScreen → More info → Run anyway), rồi gửi 1–2 người dùng thử
+- 🟡 **C15** Viết hướng dẫn cài lần đầu (SmartScreen → More info → Run anyway), rồi gửi 1–2 người dùng thử — đã viết [docs/huong-dan-cai-dat.md](docs/huong-dan-cai-dat.md); gửi người dùng thử là việc của bạn
 
 ### D. Sổ thu chi (1.1.0)
 

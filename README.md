@@ -61,12 +61,37 @@ Bản dev (`npm run dev`) không tự mở khi bật máy và ẩn nút này, v�
 - Lần đầu chạy bản .exe, dữ liệu cũ trong localStorage của WebView được tự chuyển sang `data.json`.
 - Mã truy cập Google cũng nằm trong `data.json`, không gửi đi đâu ngoài Google. Đừng chia sẻ file này. File xuất ra ở **Cài đặt → Sao lưu dữ liệu** thì không chứa mã này.
 
-## Gửi app cho người khác (mỗi người đăng nhập Google của mình)
+## Phát hành và tự cập nhật
 
-1. Tạo OAuth Client loại **Desktop app** trên Google Cloud (một lần). Ở mục **Audience**, bấm **Publish app** để không phải thêm email từng người và không bị đăng xuất sau 7 ngày.
-2. Điền `googleClientId` và `googleClientSecret` vào `src/config.js`.
-3. `npm run build`, rồi gửi file `src-tauri\target\release\bundle\nsis\Wind Planner_x.y.z_x64-setup.exe`.
-4. Người nhận cài đặt. Nếu Windows báo "Windows protected your PC", bấm **More info → Run anyway**. Sau đó vào **Tài khoản → Đăng nhập bằng Google**. Khi Google báo "chưa xác minh", bấm **Nâng cao → Đi tới Wind Planner**.
+App kiểm tra bản mới khi mở và mỗi 6 giờ, hỏi trước khi cập nhật. Bản mới được build và ký trên GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)), rồi đăng lên repo public `wind-planner-releases`. Địa chỉ kiểm tra là `https://wind-planner.vercel.app/latest.json` (Vercel chuyển tiếp sang bản mới nhất trên GitHub); nếu chuyển tiếp không chạy, app thử thẳng địa chỉ GitHub.
+
+### Làm một lần
+
+1. Tạo repo **public** `wind-planner-releases` trên GitHub, có sẵn một file README (repo trống thì không tạo release được).
+2. Tạo khoá ký Tauri: `npx tauri signer generate -w %USERPROFILE%\.tauri\wind-planner.key`. Đặt mật khẩu. **Cất file khoá và mật khẩu ở ít nhất 2 nơi khác nhau** (ví dụ USB và trình quản lý mật khẩu). Mất khoá là các máy đã cài không nhận được bản cập nhật nào nữa.
+3. Mở `src-tauri/tauri.conf.json`, thay chuỗi `CHUA_CO_KHOA__...` ở `plugins.updater.pubkey` bằng nội dung file `wind-planner.key.pub`, rồi commit.
+4. Trong repo chính, vào **Settings → Secrets and variables → Actions**, thêm:
+   - `TAURI_SIGNING_PRIVATE_KEY`: nội dung file `wind-planner.key`
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: mật khẩu khoá
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: OAuth client loại **Desktop app**
+   - `RELEASES_TOKEN`: fine-grained token chỉ cho repo `wind-planner-releases`, quyền **Contents: Read and write**
+
+### Mỗi lần phát hành
+
+```powershell
+git switch main
+npm run release -- patch --notes "Sửa lỗi A\nThêm tính năng B"   # hoặc minor, major, 1.2.3
+```
+
+Script chạy test, tăng version (chỉ ghi ở `package.json`; `tauri.conf.json` đọc từ đó, script chép sang `Cargo.toml`), commit, tạo tag `v…` rồi push. GitHub Actions build, ký và đăng bộ cài kèm `latest.json`. Ghi chú `--notes` hiện trong hộp hỏi cập nhật. Thêm `--dry-run` để xem trước mà không ghi gì.
+
+Trước khi cài, app tải xong bản mới, lưu dữ liệu, tạo bản sao lưu `backups\snap-…-pre-update-<version>.json`, rồi mới đóng lại để cài và tự mở lại.
+
+`npm run build` trên máy vẫn build được bộ cài để thử, không cần khoá ký (file ở `src-tauri\target\release\bundle\nsis\`).
+
+### Gửi cho người dùng thử
+
+Gửi link trang release mới nhất kèm [docs/huong-dan-cai-dat.md](docs/huong-dan-cai-dat.md). Windows vẫn cảnh báo khi cài vì file .exe chưa ký số; khoá ký của Tauri không thay được chứng chỉ ký số.
 
 App chưa xác minh với Google sẽ bị giới hạn **100 người dùng** trong suốt vòng đời project. Gửi cho bạn bè và người quen thì đủ dùng.
 
@@ -92,11 +117,16 @@ wind-planner/
 ├─ src/                 # Giao diện web (HTML/CSS/JS thuần, không cần build)
 │  ├─ index.html
 │  ├─ styles.css
+│  ├─ core.js          # dữ liệu: đọc tiền, chuyển đổi, xoá/hoàn tác, sao lưu (có test)
 │  └─ app.js
 ├─ src-tauri/           # Vỏ app desktop (Rust + Tauri v2)
-│  ├─ tauri.conf.json
+│  ├─ tauri.conf.json  # version đọc từ package.json; cấu hình updater
+│  ├─ tauri.dev.conf.json, tauri.release.conf.json
 │  ├─ capabilities/default.json
-│  ├─ src/lib.rs        # plugin: autostart, notification, single-instance
+│  ├─ src/lib.rs        # dữ liệu, sao lưu, Google OAuth; plugin: autostart, notification, single-instance, updater
 │  └─ icons/
+├─ test/                # npm test
+├─ scripts/release.js   # npm run release
+├─ .github/workflows/   # build và phát hành
 └─ package.json
 ```
