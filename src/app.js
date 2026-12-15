@@ -96,6 +96,9 @@
     S.moneyCats ||= []; S.courses ||= []; S.quests ||= []; S.sessions ||= [];
     S.settings.study = { ...Core.STUDY_DEFAULT, ...(S.settings.study || {}) };
     S.gEvents ||= []; S.gPostponed ||= {};
+    // Sửa tại chỗ (không tạo object mới): syncDrive đang giữ tham chiếu tới S.google.drive
+    S.google.drive ||= {};
+    for (const [k, v] of Object.entries({ on: false, email: "", folderId: "", fileId: "", seen: {}, lastSync: 0, lastHash: "", since: 0 })) if (!(k in S.google.drive)) S.google.drive[k] = v;
   }
   function loadLocal() {
     try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) { /* bỏ qua */ }
@@ -103,7 +106,7 @@
   }
   // Chụp một bản sao lưu có tên: bản .exe ghi vào thư mục backups, bản web giữ một bản trong localStorage
   async function snapshot(name, data) {
-    const json = typeof data === "string" ? data : JSON.stringify(data);
+    const json = typeof data === "string" ? data : JSON.stringify(data, NO_TOKEN);
     if (isTauri()) return invoke("backup_data", { name, data: json });
     localStorage.setItem(KEY + "." + name, json);
   }
@@ -126,10 +129,15 @@
     return r.data;
   }
   let saveTimer;
-  function save() { reconcileStudy(); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); }
+  function save() { reconcileStudy(); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); driveSoon(); }
   // Trả về true nếu đã lưu xong
+  let settingsJSON = null;
   async function persist() {
-    const data = JSON.stringify(S);
+    // Cài đặt chung vừa đổi: ghi giờ đổi để đồng bộ giữa các máy lấy bản đổi sau
+    const sj = JSON.stringify(S.settings);
+    if (settingsJSON !== null && sj !== settingsJSON) S.settingsAt = Date.now();
+    settingsJSON = sj;
+    const data = isTauri() && await storeSecrets() ? JSON.stringify(S, NO_TOKEN) : JSON.stringify(S);
     try { if (isTauri()) await invoke("save_data", { data, day: today() }); else localStorage.setItem(KEY, data); return true; }
     catch (e) { toast("Không lưu được dữ liệu", String(e)); return false; }
   }
@@ -861,7 +869,12 @@
       if (!t.sessionId) continue;
       const s = sessionOf(t.sessionId);
       if (!s) { if (t.done) delete t.sessionId; else { queueGoogleDelete(t); Core.removeItem(S, "tasks", t.id); } continue; }
-      if (s.taskId !== t.id) { s.taskId = t.id; s.link = null; } // vừa hoàn tác xoá việc
+      if (s.taskId !== t.id) { // hoàn tác xoá việc, hoặc việc vừa đến từ máy khác: nối lại, không coi là dời tay
+        s.taskId = t.id;
+        if (t.done && !s.done) { s.done = true; s.doneAt = t.doneAt || Date.now(); s.date = t.date || s.date; }
+        if (s.hold && t.date && !t.done) { s.hold = false; s.pin = null; }
+        s.link = linkKey(t); continue;
+      }
       if (s.link === linkKey(t)) continue;
       const [d0, t0, done0] = (s.link || "||false").split("|");
       if (!!t.done !== (done0 === "true")) { s.done = !!t.done; s.doneAt = t.done ? (t.doneAt || Date.now()) : null; }
@@ -889,7 +902,13 @@
       const want = cfg.toPlan && !s.done && !s.hold && s.date && s.date >= td && s.date <= end;
       if (!want && !t) continue;
       if (!want && !s.done) { if (!s.hold) unlinkSession(s); continue; }
-      if (!t) { t = newTask({ cat: "study", sessionId: s.id }); S.tasks.push(t); s.taskId = t.id; }
+      if (!t) {
+        const id = "st-" + s.id;
+        t = findTask(id);
+        if (t) t.sessionId = s.id;
+        else { t = newTask({ id, cat: "study", sessionId: s.id }); S.tasks.push(t); S.removed.tasks = (S.removed.tasks || []).filter(x => x.id !== id); }
+        s.taskId = t.id;
+      }
       const v = { title: sessTitle(s), date: s.date || t.date, time: s.time || "", endTime: s.time ? addMin(s.time, Number(cfg.minutes) || 50) : "", done: !!s.done };
       if (Object.keys(v).some(k => (t[k] || "") !== (v[k] || ""))) {
         Object.assign(t, v); t.doneAt = v.done ? (t.doneAt || s.doneAt || Date.now()) : null; dirty(t);
@@ -1656,6 +1675,7 @@
         `<input type="range" id="setVol" min="0" max="100" step="5" value="${Math.round(Sound.vol() * 100)}" style="width:180px"/>`),
     ],
     data: () => [
+      drivePanel(),
       row("Nơi lưu dữ liệu", `<span id="dataPath">${isTauri() ? "Đang lấy đường dẫn…" : "Bản web: lưu trong trình duyệt này (localStorage). Bản .exe lưu ra file data.json."}</span>`,
         isTauri() ? `<button class="btn" data-act="openDataDir">Mở thư mục</button>` : ""),
       row("Sao lưu dữ liệu", "Tải toàn bộ dữ liệu ra file JSON. File không chứa mã đăng nhập Google.", `<button class="btn" data-act="exportData">Xuất file</button>`),
@@ -1736,6 +1756,10 @@
     on("#soundUrl", "keydown", e => { if (e.key === "Enter") actions.saveSoundUrl(); });
     if (isTauri() && $("#dataPath")) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu mỗi ngày vào thư mục backups, giữ 7 ngày gần nhất)"; }).catch(() => {});
     updateUpdUI();
+    on("#driveAcc", "change", e => {
+      Object.assign(S.google.drive, { email: e.target.value, folderId: "", fileId: "", seen: {}, lastSync: 0, lastHash: "", since: 0 });
+      save(); render(); if (driveAcc()) syncDrive(true);
+    });
     if ($("#asSwitch")) autostartState().then(v => { const sw = $("#asSwitch"); if (sw && v != null) sw.classList.toggle("on", !!v); });
   }
   Object.assign(actions, {
@@ -2004,7 +2028,11 @@
       } catch (e) { if (![404, 410].includes(e.status)) throw e; }
     }
     const acc = pushAcc(); if (!acc) return;
-    const ev = await gApi(acc, "POST", `/calendars/primary/events`, eventBody(t));
+    // ID sự kiện sinh từ ID việc: hai máy cùng đẩy một việc không tạo hai sự kiện
+    const evId = Core.gEventIdFor(t.id);
+    let ev;
+    try { ev = await gApi(acc, "POST", `/calendars/primary/events`, { ...eventBody(t), id: evId }); }
+    catch (e) { if (e.status !== 409) throw e; ev = await gApi(acc, "PATCH", `/calendars/primary/events/${enc(evId)}`, { ...eventBody(t), status: "confirmed" }); }
     Object.assign(t, { gEventId: ev.id, gEmail: acc.email, gCalId: "primary", gUpdated: ev.updated, gDirty: false });
   }
   function applyEventToTask(ev, t) {
@@ -2103,25 +2131,189 @@
       if (changed && !$("#modalRoot").children.length) render(); else updateSyncUI();
     }
   }
-  async function connectGoogle() {
+  async function connectGoogle({ drive = false } = {}) {
     if (!gCid() || !gSec()) return toast("Chưa có Google Client ID", "Nhập ở mục Cài đặt nâng cao bên dưới");
     G.connecting = true; render();
     toast("Đang mở trình duyệt…", "Đăng nhập Google và cho phép Wind Planner truy cập lịch");
     try {
-      const r = await invoke("google_auth", { clientId: gCid(), clientSecret: gSec() });
+      const r = await invoke("google_auth", { clientId: gCid(), clientSecret: gSec(), drive });
       if (!r.refresh_token) throw new Error("Google không trả refresh token. Hãy gỡ quyền cũ của app ở myaccount.google.com/permissions rồi thử lại.");
       let acc = accByEmail(r.email);
       if (!acc) { acc = { email: r.email, calendars: [] }; S.google.accounts.push(acc); }
-      Object.assign(acc, { name: r.name || "", picture: r.picture || "", accessToken: r.access_token, refreshToken: r.refresh_token, expiresAt: Date.now() + (r.expires_in || 3600) * 1000, needsLogin: false });
+      Object.assign(acc, { name: r.name || "", picture: r.picture || "", accessToken: r.access_token, refreshToken: r.refresh_token, expiresAt: Date.now() + (r.expires_in || 3600) * 1000, needsLogin: false, scope: r.scope || acc.scope || "" });
+      if (drive) {
+        if (hasDrive(acc)) Object.assign(S.google.drive, { on: true, email: acc.email, seen: {}, lastHash: "" });
+        else setTimeout(() => toast("Chưa có quyền Google Drive", "Bạn đã bỏ tick quyền Drive: dữ liệu vẫn chỉ lưu trên máy này"), 600);
+      }
       if (!S.google.pushAccount) S.google.pushAccount = acc.email;
       await loadCalendars(acc);
       // Lần đầu: đẩy các việc từ hôm nay trở đi lên Google
       if (acc.email === S.google.pushAccount) S.tasks.forEach(t => { if (t.date && t.date >= today() && !t.gEventId) t.gDirty = true; });
       save(); toast("Đã kết nối", acc.email);
       G.connecting = false; await syncGoogle(true);
+      if (drive && driveAcc()) syncDrive(true);
     } catch (e) { toast("Kết nối thất bại", String(e.message || e)); }
     finally { G.connecting = false; render(); }
   }
+
+  // ---------- Token Google trong Windows Credential Manager (G2) ----------
+  // data.json và các bản sao lưu không chứa token. Không mở được kho khoá thì giữ token trong file như cũ.
+  const Secrets = { ok: false, saved: {} };
+  const secretKey = email => "google:" + email;
+  async function loadSecrets() {
+    if (!isTauri() || !App.keyring) return;
+    Secrets.ok = true;
+    for (const a of S.google.accounts) {
+      if (a.refreshToken) continue; // dữ liệu cũ còn token trong file: lần lưu tới sẽ chuyển vào kho khoá
+      try { const v = await invoke("secret_get", { key: secretKey(a.email) }); if (v) { a.refreshToken = v; Secrets.saved[a.email] = v; } else a.needsLogin = true; }
+      catch (e) { console.error(e); Secrets.ok = false; }
+    }
+  }
+  // Trả về true nếu mọi token đã nằm trong kho khoá
+  async function storeSecrets() {
+    if (!Secrets.ok) return false;
+    try {
+      for (const a of S.google.accounts) if (a.refreshToken && Secrets.saved[a.email] !== a.refreshToken) {
+        await invoke("secret_set", { key: secretKey(a.email), value: a.refreshToken }); Secrets.saved[a.email] = a.refreshToken;
+      }
+      return true;
+    } catch (e) { console.error(e); return false; }
+  }
+  function dropSecret(email) { delete Secrets.saved[email]; if (Secrets.ok) invoke("secret_delete", { key: secretKey(email) }).catch(console.error); }
+  const NO_TOKEN = (k, v) => k === "refreshToken" || k === "accessToken" ? undefined : v;
+
+  // ---------- Đồng bộ qua Google Drive (nhóm G, chỉ bản .exe) ----------
+  // Thư mục "Wind Planner" trong Drive; mỗi máy ghi một file wind-<máy>.json; máy nào cũng đọc file của máy khác rồi gộp (Core.mergeData).
+  const DRIVE = "https://www.googleapis.com/drive/v3", DRIVE_UP = "https://www.googleapis.com/upload/drive/v3";
+  const FOLDER_MIME = "application/vnd.google-apps.folder";
+  const Drive = { busy: false, state: "", error: "", timer: null, others: [] };
+  const DEVICE_ID = (() => {
+    let id = localStorage.getItem("wind-device-id");
+    if (!id) { id = uid(); localStorage.setItem("wind-device-id", id); }
+    return id;
+  })();
+  const driveCfg = () => S.google.drive;
+  const hasDrive = acc => !!acc && /\/auth\/drive\.file\b/.test(acc.scope || "");
+  const driveAcc = () => { const d = driveCfg(); const a = d && d.on && accByEmail(d.email); return hasDrive(a) ? a : null; };
+  function driveSoon(ms = 5000) { if (!isTauri() || !driveAcc()) return; clearTimeout(Drive.timer); Drive.timer = setTimeout(() => syncDrive(), ms); }
+  const driveQ = s => enc(s); // giá trị trong câu truy vấn (tên thư mục, id) không có dấu nháy
+  async function driveFolder(acc) {
+    const d = driveCfg();
+    // Nhiều thư mục cùng tên (hai máy tạo cùng lúc): mọi máy dùng thư mục tạo sớm nhất
+    const r = await gApi(acc, "GET", `${DRIVE}/files?q=${driveQ(`mimeType='${FOLDER_MIME}' and name='Wind Planner' and trashed=false`)}&orderBy=createdTime&fields=files(id)&spaces=drive`);
+    let id = r.files && r.files[0] && r.files[0].id;
+    if (!id) id = (await gApi(acc, "POST", `${DRIVE}/files?fields=id`, { name: "Wind Planner", mimeType: FOLDER_MIME })).id;
+    if (d.folderId !== id) { d.folderId = id; d.fileId = ""; d.lastHash = ""; }
+    return id;
+  }
+  function driveError(e) {
+    const m = String((e && e.message) || e);
+    if (e && e.status === 403 && /quota|storage/i.test(m)) return "Google Drive đã đầy. Hãy dọn bớt dung lượng rồi đồng bộ lại.";
+    if (e && e.status === 403) return "Wind Planner chưa có quyền Google Drive. Bấm “Cấp quyền Drive”.";
+    if (/cần đăng nhập lại/.test(m)) return m;
+    if (e && e.status) return m;
+    return null; // lỗi mạng
+  }
+  // Ghép dữ liệu đã gộp vào S (chỉ phần dùng chung giữa các máy)
+  function applyMerged(data) {
+    for (const k of Core.KINDS) S[k] = data[k];
+    S.removed = data.removed; S.focus = data.focus; S.settings = data.settings; S.settingsAt = data.settingsAt;
+    normalize();
+    // Việc từ máy khác chưa có trên Google: đẩy lên (ID sự kiện cố định nên không trùng)
+    if (S.google.push) { S.tasks.forEach(t => { if (t.date && t.date >= today() && !t.gEventId) t.gDirty = true; }); syncSoon(); }
+  }
+  async function syncDrive(manual) {
+    const acc = driveAcc();
+    if (!acc || Drive.busy) return;
+    if (!navigator.onLine) { Drive.state = "offline"; updateDriveUI(); return; }
+    const d = driveCfg(), started = Date.now();
+    Drive.busy = true; Drive.state = "syncing"; Drive.error = ""; updateDriveUI();
+    let merged = 0, conflicts = 0;
+    try {
+      const folder = await driveFolder(acc);
+      const r = await gApi(acc, "GET", `${DRIVE}/files?q=${driveQ(`'${folder}' in parents and trashed=false`)}&fields=files(id,name,modifiedTime,appProperties)&spaces=drive&pageSize=100`);
+      const files = (r.files || []).filter(f => f.appProperties && f.appProperties.wind === "1");
+      const mine = files.find(f => f.appProperties.device === DEVICE_ID);
+      if (mine) d.fileId = mine.id; else if (d.fileId) { d.fileId = ""; d.lastHash = ""; } // file của máy này bị xoá: tạo lại
+      // Lần đầu: chụp một bản sao trước khi gộp
+      if (!d.lastSync) await snapshot("pre-drive-sync", JSON.stringify(S, NO_TOKEN));
+      const lost = [];
+      Drive.others = [];
+      for (const f of files) {
+        if (f === mine) continue;
+        Drive.others.push({ host: f.appProperties.host || "Máy khác", at: Date.parse(f.modifiedTime) });
+        if (d.seen[f.id] === f.modifiedTime) continue;
+        const remote = await gApi(acc, "GET", `${DRIVE}/files/${enc(f.id)}?alt=media`);
+        if (!remote || typeof remote !== "object" || !Array.isArray(remote.tasks)) { d.seen[f.id] = f.modifiedTime; continue; }
+        const m = Core.mergeData(S, remote, { since: d.since || 0 });
+        if (m.newer) { Drive.error = `${f.appProperties.host || "Máy khác"} dùng bản Wind Planner mới hơn. Hãy cập nhật app trên máy này.`; continue; }
+        if (m.changed) { applyMerged(m.data); merged++; }
+        lost.push(...m.lost); conflicts += m.conflicts;
+        d.seen[f.id] = f.modifiedTime;
+      }
+      if (lost.length) await snapshot("merge-lost", JSON.stringify({ at: Date.now(), items: lost }));
+      reconcileStudy();
+      // Đưa bản của máy này lên (chỉ khi có thay đổi)
+      const up = Core.forDrive(S), h = Core.hash(JSON.stringify(Object.assign({}, up, { savedAt: 0 })));
+      if (h !== d.lastHash) {
+        if (!d.fileId) d.fileId = (await gApi(acc, "POST", `${DRIVE}/files?fields=id`, { name: `wind-${DEVICE_ID}.json`, parents: [folder], mimeType: "application/json",
+          appProperties: { wind: "1", device: DEVICE_ID, host: App.host || "" } })).id;
+        await gApi(acc, "PATCH", `${DRIVE_UP}/files/${enc(d.fileId)}?uploadType=media`, up);
+        d.lastHash = h;
+      }
+      Object.assign(d, { lastSync: Date.now(), since: started });
+      Drive.state = Drive.error ? "error" : "ok";
+      await persist();
+      if (merged && !$("#modalRoot").children.length && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render();
+      if (merged || manual) toast(merged ? "Đã gộp dữ liệu từ máy khác" : "Đã đồng bộ Google Drive", conflicts ? `${conflicts} ghi chú bị sửa ở cả hai máy: đã giữ cả hai bản` : merged ? "" : "Không có thay đổi mới");
+    } catch (e) {
+      console.error(e);
+      const msg = driveError(e);
+      if (e && e.status === 404) { d.fileId = ""; d.lastHash = ""; } // file hoặc thư mục vừa bị xoá: lần sau tạo lại
+      Drive.state = msg ? "error" : "offline"; Drive.error = msg || "";
+      if (manual) toast(msg ? "Đồng bộ Drive thất bại" : "Không có mạng", msg || "Sẽ tự đồng bộ khi có mạng lại");
+    } finally { Drive.busy = false; updateDriveUI(); }
+  }
+  function driveStatusText() {
+    const d = driveCfg();
+    if (!d.on) return "Đang tắt: dữ liệu chỉ lưu trên máy này";
+    if (!driveAcc()) return "Cần cấp quyền Google Drive cho " + esc(d.email);
+    if (Drive.state === "syncing") return "Đang đồng bộ…";
+    if (Drive.state === "offline") return "Không có mạng: sẽ tự đồng bộ khi có mạng lại";
+    if (Drive.state === "error") return `<span style="color:var(--warn)">${esc(Drive.error)}</span>`;
+    const at = d.lastSync ? `Lần cuối ${hm(new Date(d.lastSync))}${new Date(d.lastSync).toDateString() !== new Date().toDateString() ? " " + vnDate(ymd(new Date(d.lastSync))) : ""}` : "Chưa đồng bộ lần nào";
+    const others = Drive.others.length ? ` · ${Drive.others.length} máy khác (${Drive.others.map(o => esc(o.host)).join(", ")})` : "";
+    return at + others;
+  }
+  function updateDriveUI() {
+    const el = $("#driveStatus"); if (el) el.innerHTML = driveStatusText();
+    const b = $("#driveNow"); if (b) { b.disabled = Drive.busy; b.textContent = Drive.busy ? "Đang đồng bộ…" : "Đồng bộ ngay"; }
+  }
+  function drivePanel() {
+    if (!isTauri()) return row("Đồng bộ qua Google Drive", "Chỉ có trong bản app .exe");
+    const d = driveCfg(), accs = S.google.accounts;
+    if (!accs.length) return row("Đồng bộ qua Google Drive", "Dùng chung dữ liệu giữa các máy. Hãy kết nối Google ở trang Tài khoản trước.", `<button class="btn" data-act="goAccounts">Mở Tài khoản</button>`);
+    const acc = accByEmail(d.email) || accs[0];
+    return `<div class="panel setting"><div class="t"><b>Đồng bộ qua Google Drive</b>
+        <small>Dữ liệu (không có token, key AI) được lưu vào thư mục “Wind Planner” trong Drive của tài khoản chính; máy nào cũng gộp theo từng mục, bản sửa sau thắng. Mất mạng vẫn dùng bình thường.</small>
+        <small id="driveStatus" style="display:block;margin-top:6px">${driveStatusText()}</small></div>
+      ${accs.length > 1 ? `<select class="in" id="driveAcc" title="Tài khoản chính lưu dữ liệu">${accs.map(a => `<option value="${esc(a.email)}" ${a === acc ? "selected" : ""}>${esc(a.email)}</option>`).join("")}</select>` : ""}
+      ${!hasDrive(acc) ? `<button class="btn primary" data-act="driveGrant">Cấp quyền Drive</button>`
+        : `${d.on ? `<button class="btn" id="driveNow" data-act="driveNow">Đồng bộ ngay</button>` : ""}<button class="switch ${d.on ? "on" : ""}" data-act="driveToggle" title="Bật/tắt đồng bộ"></button>`}
+    </div>`;
+  }
+  Object.assign(actions, {
+    goAccounts: () => switchView("accounts"),
+    driveGrant: () => connectGoogle({ drive: true }),
+    driveNow: () => syncDrive(true),
+    driveToggle: () => {
+      const d = driveCfg(), acc = accByEmail(d.email) || S.google.accounts[0];
+      d.on = !d.on; if (d.on) { d.email = acc.email; d.seen = {}; d.lastHash = ""; }
+      save(); render();
+      if (d.on) syncDrive(true); else toast("Đã tắt đồng bộ Drive", "Dữ liệu trên Drive vẫn giữ nguyên");
+    },
+  });
+  window.addEventListener("online", () => driveSoon(1000));
 
   // ---------- TÀI KHOẢN ----------
   function renderAccounts() {
@@ -2181,6 +2373,8 @@
       if (!(await confirmBox(`Ngắt kết nối ${a.email}? Sự kiện đã tạo trên Google vẫn giữ nguyên.`))) return;
       try { await invoke("google_api", { method: "POST", url: "https://oauth2.googleapis.com/revoke?token=" + enc(a.refreshToken), token: "", body: null }); } catch (e) { /* bỏ qua */ }
       S.google.accounts = S.google.accounts.filter(x => x !== a);
+      dropSecret(a.email);
+      if (S.google.drive.email === a.email) S.google.drive.on = false;
       S.gEvents = S.gEvents.filter(e => e.email !== a.email);
       S.tasks.forEach(t => { if (t.gEmail === a.email) { t.gEventId = null; t.gEmail = null; } });
       if (S.google.pushAccount === a.email) S.google.pushAccount = (S.google.accounts[0] || {}).email || "";
@@ -2524,6 +2718,7 @@
     S = await load();
     await loadAppInfo();
     normalize();
+    await loadSecrets();
     Core.pruneRemoved(S);
     reconcileStudy();
     restoreUIState();
@@ -2536,6 +2731,7 @@
     setupAutostart();
     if (isTauri() && S.google.accounts.length) { setTimeout(() => syncGoogle(), 1500); }
     setInterval(() => syncGoogle(), 10 * 60 * 1000);
+    if (isTauri()) { setTimeout(() => syncDrive(), 3000); setInterval(() => syncDrive(), 5 * 60 * 1000); }
     if (canUpdate()) {
       setTimeout(() => checkUpdate(), 8000);
       setInterval(() => checkUpdate(), UPD_EVERY);

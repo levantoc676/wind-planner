@@ -151,6 +151,8 @@ fn app_info(app: AppHandle) -> Value {
         "version": app.package_info().version.to_string(),
         "dev": cfg!(debug_assertions),
         "autostart": started_by_autostart(),
+        "host": std::env::var("COMPUTERNAME").unwrap_or_default(),
+        "keyring": true,
     })
 }
 
@@ -234,6 +236,8 @@ fn open_data_dir(app: AppHandle) -> Result<(), String> {
 
 // Quyền tối thiểu: quản lý sự kiện + xem danh sách lịch (không xoá/chia sẻ được cả cuốn lịch)
 const SCOPES: &str = "openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+/// Quyền Drive chỉ cho các file do app tạo (đồng bộ dữ liệu giữa các máy)
+const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
 
 fn rand_str(n: usize) -> String {
     rand::thread_rng().sample_iter(&Alphanumeric).take(n).map(char::from).collect()
@@ -261,7 +265,7 @@ async fn token_request(form: &[(&str, &str)]) -> Result<Value, String> {
 const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Wind Planner</title><body style=\"font-family:Segoe UI,sans-serif;background:#f7f0e6;color:#2a1d12;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><div style=\"font-size:56px\">🐯</div><h2>Đã kết nối Google với Wind Planner</h2><p>Bạn có thể đóng tab này và quay lại app.</p></div>";
 
 #[tauri::command]
-async fn google_auth(client_id: String, client_secret: String) -> Result<Value, String> {
+async fn google_auth(client_id: String, client_secret: String, drive: Option<bool>) -> Result<Value, String> {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.map_err(err)?;
     let port = listener.local_addr().map_err(err)?.port();
     let redirect = format!("http://127.0.0.1:{port}");
@@ -274,7 +278,8 @@ async fn google_auth(client_id: String, client_secret: String) -> Result<Value, 
         .append_pair("client_id", &client_id)
         .append_pair("redirect_uri", &redirect)
         .append_pair("response_type", "code")
-        .append_pair("scope", SCOPES)
+        .append_pair("scope", &if drive.unwrap_or(false) { format!("{SCOPES} {DRIVE_SCOPE}") } else { SCOPES.to_string() })
+        .append_pair("include_granted_scopes", "true")
         .append_pair("code_challenge", &challenge)
         .append_pair("code_challenge_method", "S256")
         .append_pair("state", &state)
@@ -378,6 +383,35 @@ async fn google_api(method: String, url: String, token: String, body: Option<Val
     Ok(json!({ "status": status, "body": body }))
 }
 
+// ---------------- Khoá bí mật: Windows Credential Manager ----------------
+// Token Google (refresh token) không nằm trong data.json; mỗi bản (cài / dev) có kho riêng theo identifier.
+
+fn secret_entry(app: &AppHandle, key: &str) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(&app.config().identifier, key).map_err(err)
+}
+
+#[tauri::command]
+fn secret_get(app: AppHandle, key: String) -> Result<Option<String>, String> {
+    match secret_entry(&app, &key)?.get_password() {
+        Ok(v) => Ok(Some(v)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(err(e)),
+    }
+}
+
+#[tauri::command]
+fn secret_set(app: AppHandle, key: String, value: String) -> Result<(), String> {
+    secret_entry(&app, &key)?.set_password(&value).map_err(err)
+}
+
+#[tauri::command]
+fn secret_delete(app: AppHandle, key: String) -> Result<(), String> {
+    match secret_entry(&app, &key)?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(err(e)),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -422,7 +456,10 @@ pub fn run() {
             load_sound,
             google_auth,
             google_refresh,
-            google_api
+            google_api,
+            secret_get,
+            secret_set,
+            secret_delete
         ])
         .run(tauri::generate_context!())
         .expect("không khởi động được Wind Planner");

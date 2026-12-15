@@ -59,7 +59,7 @@ Bản dev (`npm run dev`) không tự mở khi bật máy và ẩn nút này, v�
 - **Bản dev** (`npm run dev`): thư mục riêng `%APPDATA%\vn.wind.planner.dev`, để thử nghiệm không làm hỏng dữ liệu thật. Lần đầu chạy, app đọc một bản sao từ thư mục của bản cài; sau đó hai bên tách hẳn.
 - **Bản web** (mở `src/index.html`): localStorage của trình duyệt.
 - Lần đầu chạy bản .exe, dữ liệu cũ trong localStorage của WebView được tự chuyển sang `data.json`.
-- Mã truy cập Google cũng nằm trong `data.json`, không gửi đi đâu ngoài Google. Đừng chia sẻ file này. File xuất ra ở **Cài đặt → Sao lưu dữ liệu** thì không chứa mã này.
+- Mã truy cập Google (refresh token) nằm trong **Windows Credential Manager**, không nằm trong `data.json`, các bản sao lưu hay Google Drive. Dữ liệu của bản cũ có token trong file: lần lưu đầu tiên sẽ chuyển token sang Credential Manager. Bản dev có kho riêng, nên phải đăng nhập Google lại một lần.
 
 ## Phát hành và tự cập nhật
 
@@ -105,6 +105,18 @@ App chưa xác minh với Google sẽ bị giới hạn **100 người dùng** t
    - Xoá ở bên nào thì bên kia cũng bị xoá.
    - Sự kiện Google khác hiện trong Wind ở chế độ chỉ xem (60 ngày trước → 180 ngày tới).
    - App tự đồng bộ khi mở, mỗi 10 phút, và vài giây sau mỗi lần bạn sửa việc.
+   - ID sự kiện sinh từ ID việc, nên hai máy cùng đẩy một việc thì không tạo hai sự kiện.
+
+## Đồng bộ dữ liệu giữa các máy (Google Drive)
+
+Chỉ có trong bản .exe, tuỳ chọn. Bật ở **Cài đặt → Dữ liệu → Đồng bộ qua Google Drive** (bấm **Cấp quyền Drive** rồi tick quyền Drive trên trang Google).
+
+- Chuẩn bị trên Google Cloud: bật **Google Drive API** và thêm quyền `.../auth/drive.file` vào màn hình xin quyền (OAuth consent screen).
+- Thư mục `Wind Planner` trong Drive của tài khoản chính; mỗi máy ghi một file `wind-<máy>.json`. App chỉ thấy file do chính nó tạo.
+- Máy nào cũng đọc file của máy khác rồi gộp theo từng mục: bản sửa sau thắng; thói quen gộp theo từng ngày; mục đã xoá không sống lại. Ghi chú bị sửa ở cả hai máy thì giữ cả hai bản. Bản bị ghi đè được lưu vào `backups/snap-…-merge-lost.json`.
+- File trên Drive không có token Google, key AI, cài đặt riêng của máy (nhạc báo thức…) và lịch Google đã tải.
+- Đồng bộ khi mở app, vài giây sau khi sửa, khi có mạng lại và mỗi 5 phút. Lần đầu chụp một bản sao (`pre-drive-sync`) rồi mới gộp. Mất mạng vẫn dùng bình thường.
+- Code gộp nằm trong `Core.mergeData` (`src/core.js`), có test.
 
 ## Đổi icon
 

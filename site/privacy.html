@@ -37,7 +37,7 @@ footer{text-align:center;color:var(--ink3);padding:30px;font-size:14px}footer a{
 <nav><a href="/app/">Dùng bản web</a><a href="/privacy">Quyền riêng tư</a><a href="/terms">Điều khoản</a></nav></header>
 <main><article class="doc">
 <h1>Chính sách quyền riêng tư</h1>
-<p class="muted">Cập nhật: 14/12/2026 · Áp dụng cho ứng dụng Wind Planner (bản Windows và bản web tại wind-planner.vercel.app)</p>
+<p class="muted">Cập nhật: 15/12/2026 · Áp dụng cho ứng dụng Wind Planner (bản Windows và bản web tại wind-planner.vercel.app)</p>
 <h2>1. Tóm tắt</h2>
 <p>Wind Planner là ứng dụng quản lý công việc cá nhân. <b>Mọi dữ liệu của bạn được lưu trên chính thiết bị của bạn.</b> Wind Planner không có máy chủ riêng, không thu thập, không bán và không chia sẻ dữ liệu của bạn với bất kỳ bên thứ ba nào.</p>
 <h2>2. Dữ liệu được lưu ở đâu</h2>
@@ -52,11 +52,13 @@ footer{text-align:center;color:var(--ink3);padding:30px;font-size:14px}footer a{
 <li><b>Địa chỉ email, tên và ảnh đại diện</b> (openid, email, profile): để hiển thị tài khoản nào đang được kết nối.</li>
 <li><b>Xem danh sách lịch</b> (calendar.calendarlist.readonly): để bạn chọn lịch nào hiển thị trong Wind Planner.</li>
 <li><b>Xem và sửa sự kiện</b> (calendar.events): để hiển thị sự kiện Google trong Wind Planner, và để tạo, cập nhật hoặc xoá sự kiện tương ứng với các việc bạn tạo trong Wind Planner.</li>
+<li><b>File do Wind Planner tạo trong Google Drive</b> (drive.file, chỉ khi bạn bật "Đồng bộ qua Google Drive" và tick quyền này): để lưu và đọc một bản dữ liệu của bạn trong thư mục "Wind Planner" của Drive, dùng chung dữ liệu giữa các máy của bạn. Wind Planner chỉ thấy các file do chính nó tạo, không thấy các file khác trong Drive. Bỏ tick quyền này thì app vẫn chạy và chỉ lưu dữ liệu trên máy.</li>
 </ul>
 <p>Cách dữ liệu Google được sử dụng:</p>
 <ul>
 <li>Sự kiện được tải trực tiếp từ máy Google về máy bạn. Chúng chỉ được lưu trên máy bạn để hiển thị và đồng bộ.</li>
-<li>Mã truy cập (access token, refresh token) được lưu trên máy bạn và chỉ được gửi tới máy chủ của Google.</li>
+<li>Mã truy cập (access token, refresh token) được lưu trên máy bạn, trong Windows Credential Manager (không nằm trong file dữ liệu, file sao lưu hay Google Drive), và chỉ được gửi tới máy chủ của Google.</li>
+<li>Bản dữ liệu đưa lên Google Drive nằm trong Drive của chính bạn. Bản này không chứa mã truy cập Google hay key AI.</li>
 <li>Wind Planner <b>không</b> gửi dữ liệu Google của bạn tới bất kỳ máy chủ nào khác. Dữ liệu này không được dùng cho quảng cáo, không bị bán, không dùng để huấn luyện mô hình AI và không được con người đọc.</li>
 <li>Wind Planner không tạo, xoá hay chia sẻ cả cuốn lịch. Ứng dụng chỉ thao tác với sự kiện.</li>
 </ul>

@@ -168,19 +168,19 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 - ⬜ **G0** Bật Drive API, thêm quyền `drive.file` trong Google Cloud; cập nhật trang `/privacy` *(cũ: 8.1, 8.2)*
 
 **Code**
-- ⬜ **G1** (M) Thêm quyền vào đăng nhập; người dùng cũ cấp thêm quyền một lần; từ chối hoặc bỏ tick thì app vẫn chạy và chỉ lưu trên máy *(8.6)*
-- ⬜ **G2** (M) Chuyển token Google từ `data.json` sang Windows Credential Manager
-- ⬜ **G3** (S) Chọn một tài khoản chính để lưu dữ liệu *(8.7)*
-- ⬜ **G4** (M) Tìm hoặc tạo thư mục `Wind Planner`, không tạo trùng; mỗi máy ghi một file JSON riêng *(8.8)*
-- ⬜ **G5** (L) Gộp theo từng mục, bản sửa sau thắng; thói quen gộp theo từng ngày; giữ lại bản bị ghi đè. Viết thành hàm riêng, test kỹ *(8.8–8.10)*
-- ⬜ **G6** (S) Không đưa lên Drive: token, key Gemini, `device`, `notified`, `gEvents`, `gDirty` *(8.11)*
-- ⬜ **G7** (M) ID sự kiện Google sinh từ ID việc để hai máy không tạo trùng. Google chỉ nhận ký tự `a-v` và `0-9`, dài từ 5, mà ID của app có cả `w-z` nên phải mã hoá (ví dụ hex). Gặp lỗi trùng ID thì chuyển sang sửa sự kiện *(8.12)*
-- ⬜ **G8** (M) Đồng bộ khi mở app, vài giây sau khi sửa, khi có mạng lại và định kỳ; lần đầu sao lưu rồi mới gộp *(8.13)*
-- ⬜ **G9** (S) Cài đặt → Dữ liệu: trạng thái (đang đồng bộ, lúc nào, offline, lỗi) và nút "Đồng bộ ngay"
-- ⬜ **G10** (S) Xử lý mất mạng, hết phiên, Drive đầy, file bị người dùng xoá
+- 🟡 **G1** (M) Thêm quyền vào đăng nhập; người dùng cũ cấp thêm quyền một lần; từ chối hoặc bỏ tick thì app vẫn chạy và chỉ lưu trên máy *(8.6)* *(xong code: nút "Cấp quyền Drive" xin thêm `drive.file` với `include_granted_scopes`; còn thử với Google thật sau G0)*
+- ✅ **G2** (M) Chuyển token Google từ `data.json` sang Windows Credential Manager *(crate keyring; tự chuyển khi lưu lần đầu; không mở được kho khoá thì giữ trong file như cũ)*
+- ✅ **G3** (S) Chọn một tài khoản chính để lưu dữ liệu *(8.7)*
+- 🟡 **G4** (M) Tìm hoặc tạo thư mục `Wind Planner`, không tạo trùng; mỗi máy ghi một file JSON riêng *(8.8)* *(xong code, đã thử với Drive giả lập)*
+- ✅ **G5** (L) Gộp theo từng mục, bản sửa sau thắng; thói quen gộp theo từng ngày; giữ lại bản bị ghi đè. Viết thành hàm riêng, test kỹ *(8.8–8.10)* *(`Core.mergeData`, 8 test; bản thua lưu vào `snap-…-merge-lost.json`, ghi chú sửa ở cả hai máy thì giữ hai bản)*
+- ✅ **G6** (S) Không đưa lên Drive: token, key Gemini, `device`, `notified`, `gEvents`, `gDirty` *(8.11)*
+- ✅ **G7** (M) ID sự kiện Google sinh từ ID việc để hai máy không tạo trùng. Google chỉ nhận ký tự `a-v` và `0-9`, dài từ 5, mà ID của app có cả `w-z` nên phải mã hoá (ví dụ hex). Gặp lỗi trùng ID thì chuyển sang sửa sự kiện *(8.12)*
+- 🟡 **G8** (M) Đồng bộ khi mở app, vài giây sau khi sửa, khi có mạng lại và định kỳ; lần đầu sao lưu rồi mới gộp *(8.13)* *(xong code, đã thử với Drive giả lập)*
+- ✅ **G9** (S) Cài đặt → Dữ liệu: trạng thái (đang đồng bộ, lúc nào, offline, lỗi) và nút "Đồng bộ ngay"
+- 🟡 **G10** (S) Xử lý mất mạng, hết phiên, Drive đầy, file bị người dùng xoá *(xong code; file của máy bị xoá thì tạo lại đã thử với Drive giả lập; các lỗi còn lại cần Drive thật)*
 
 **Kiểm thử trên 2 máy**
-- ⬜ **G11** Thêm, sửa, xoá ở máy A → máy B khớp; không có sự kiện trùng; mục đã xoá không sống lại
+- 🟡 **G11** Thêm, sửa, xoá ở máy A → máy B khớp; không có sự kiện trùng; mục đã xoá không sống lại *(đã chạy với Drive và Calendar giả lập: hai máy khớp, không trùng sự kiện. Còn thử trên 2 máy thật)*
 - ⬜ **G12** Hai máy cùng offline: sửa 2 mục khác nhau thì giữ cả hai; sửa cùng một ghi chú thì không mất bản nào
 - ⬜ **G13** Cập nhật từ bản cũ, dữ liệu còn đủ
 

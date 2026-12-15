@@ -25,6 +25,7 @@ url = "2"
 sha2 = "0.10"
 base64 = "0.22"
 rand = "0.8"
+keyring = { version = "3", features = ["windows-native"] }
 
 [profile.release]
 codegen-units = 1

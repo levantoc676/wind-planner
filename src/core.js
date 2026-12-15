@@ -364,6 +364,132 @@
     return quests;
   }
 
+  // ---------- Đồng bộ qua Google Drive: gộp dữ liệu nhiều máy ----------
+  // Chỉ ở máy này: tài khoản và token Google, cài đặt riêng của máy, lịch Google đã tải, việc đã nhắc
+  const LOCAL_ONLY = ["google", "device", "notified", "gEvents", "gPostponed"];
+  const TASK_LOCAL = ["gDirty"];
+  // Liên kết với sự kiện Google: giữ lại kể cả khi bản kia thắng nhưng chưa có liên kết
+  const TASK_GOOGLE = ["gEventId", "gEmail", "gCalId", "gUpdated"];
+  const MERGE_LISTS = KINDS;
+
+  /** Bản đưa lên Drive: bỏ mọi thứ chỉ thuộc về máy này (G6) */
+  function forDrive(S, now = Date.now()) {
+    const d = clone(S);
+    for (const k of LOCAL_ONLY) delete d[k];
+    for (const t of d.tasks || []) for (const k of TASK_LOCAL) delete t[k];
+    for (const x of d.sessions || []) { delete x.taskId; delete x.link; } // mỗi máy tự nối buổi học với việc
+    if (d.settings) delete d.settings.aiKey;
+    d.savedAt = now;
+    return d;
+  }
+
+  const contentKey = (kind, x) => {
+    const c = Object.assign({}, x);
+    delete c.updatedAt;
+    if (kind === "tasks") for (const k of TASK_GOOGLE.concat(TASK_LOCAL)) delete c[k];
+    if (kind === "sessions") { delete c.date; delete c.time; delete c.taskId; delete c.link; } // tự tính lại ở mỗi máy
+    return JSON.stringify(c, Object.keys(c).sort());
+  };
+  // Hai bản cùng giờ sửa: chọn theo nội dung để hai máy chọn giống nhau
+  const pickRemote = (l, r) => (r.updatedAt || 0) !== (l.updatedAt || 0) ? (r.updatedAt || 0) > (l.updatedAt || 0) : hash(JSON.stringify(r)) > hash(JSON.stringify(l));
+
+  /** Thói quen: tên và biểu tượng theo bản sửa sau; từng ngày đã tick theo giờ tick (logAt) muộn hơn */
+  function mergeHabit(l, r) {
+    const base = clone(pickRemote(l, r) ? r : l);
+    const log = {}, logAt = {};
+    const days = new Set([...Object.keys(l.log || {}), ...Object.keys(l.logAt || {}), ...Object.keys(r.log || {}), ...Object.keys(r.logAt || {})]);
+    for (const d of days) {
+      const la = (l.logAt || {})[d] || 0, ra = (r.logAt || {})[d] || 0;
+      const src = ra > la ? r : ra < la ? l : ((r.log || {})[d] ? r : l); // cùng giờ: giữ bản đã tick
+      const at = Math.max(la, ra);
+      if (at) logAt[d] = at;
+      if ((src.log || {})[d]) log[d] = src.log[d];
+    }
+    base.log = log; base.logAt = logAt;
+    return base;
+  }
+
+  /** Gộp dữ liệu từ máy khác (`remote`, đã qua forDrive) vào dữ liệu máy này (`local`). Không sửa hai tham số.
+   *  - Mỗi mục so theo id: bản có updatedAt muộn hơn thắng; thói quen gộp theo từng ngày
+   *  - Dấu đã xoá gộp lại; mục bị xoá sau lần sửa cuối thì bỏ, mục được sửa sau khi xoá thì giữ
+   *  - Bản thua có nội dung khác được trả về trong `lost` để app giữ lại (sao lưu); ghi chú bị sửa ở cả hai máy
+   *    sau lần đồng bộ trước (`since`) thì thêm một bản sao "(bản bị ghi đè)"
+   *  Trả về { data, changed, lost, conflicts, newer } */
+  function mergeData(local, remote, { since = 0 } = {}) {
+    const rv = Number(remote && remote.schemaVersion) || 1;
+    if (rv > SCHEMA_VERSION) return { data: local, changed: false, lost: [], conflicts: 0, newer: true };
+    const R = migrate(clone(remote)).data;
+    const out = clone(local);
+    const lost = [];
+    let changed = false, conflicts = 0;
+
+    // Dấu đã xoá: hợp lại, lấy giờ xoá muộn nhất
+    out.removed = out.removed || {};
+    for (const k of MERGE_LISTS) {
+      const m = new Map((out.removed[k] || []).map(t => [t.id, t.deletedAt]));
+      for (const t of (R.removed || {})[k] || []) {
+        if (!m.has(t.id) || t.deletedAt > m.get(t.id)) m.set(t.id, t.deletedAt);
+      }
+      out.removed[k] = [...m].map(([id, deletedAt]) => ({ id, deletedAt }));
+    }
+
+    for (const k of MERGE_LISTS) {
+      const list = (out[k] = Array.isArray(out[k]) ? out[k] : []);
+      const at = new Map(list.map((x, i) => [x.id, i]));
+      for (const r of R[k] || []) {
+        if (!at.has(r.id)) { at.set(r.id, list.length); list.push(clone(r)); changed = true; continue; }
+        const i = at.get(r.id), l = list[i];
+        let win;
+        if (k === "habits") win = mergeHabit(l, r);
+        else {
+          if (contentKey(k, l) === contentKey(k, r)) {
+            // Cùng nội dung: chỉ nhận liên kết Google còn thiếu
+            if (k === "tasks") for (const f of TASK_GOOGLE) if (!l[f] && r[f]) { l[f] = r[f]; changed = true; }
+            continue;
+          }
+          const useR = pickRemote(l, r), w = useR ? r : l, lose = useR ? l : r;
+          win = clone(w);
+          if (k === "tasks") { for (const f of TASK_GOOGLE) if (!win[f] && lose[f]) win[f] = lose[f]; if (!useR) TASK_LOCAL.forEach(f => { if (l[f] != null) win[f] = l[f]; }); }
+          if (k === "sessions") for (const f of ["date", "time", "taskId", "link"]) if (l[f] !== undefined) win[f] = l[f];
+          lost.push({ kind: k, item: clone(lose) });
+          if (k === "notes" && (l.updatedAt || 0) > since && (r.updatedAt || 0) > since) {
+            const copy = Object.assign(clone(lose), { id: lose.id + "-c" + hash(JSON.stringify(lose)), title: (lose.title || "Ghi chú") + " (bản bị ghi đè)", pinned: false });
+            if (!at.has(copy.id)) { at.set(copy.id, list.length); list.push(copy); conflicts++; }
+          }
+        }
+        if (JSON.stringify(win) !== JSON.stringify(l)) { list[i] = win; changed = true; }
+      }
+      // Bỏ mục đã bị xoá sau lần sửa cuối; bỏ dấu xoá của mục được sửa sau khi xoá
+      const tomb = new Map(out.removed[k].map(t => [t.id, t.deletedAt]));
+      const keep = list.filter(x => !(tomb.has(x.id) && tomb.get(x.id) >= (x.updatedAt || 0)));
+      if (keep.length !== list.length) changed = true;
+      out[k] = keep;
+      const alive = new Set(keep.map(x => x.id));
+      out.removed[k] = out.removed[k].filter(t => !alive.has(t.id));
+      const tk = l => JSON.stringify((l || []).map(t => t.id + ":" + t.deletedAt).sort());
+      if (tk(out.removed[k]) !== tk((local.removed || {})[k])) changed = true;
+    }
+
+    // Phiên Pomodoro: chỉ thêm, không sửa
+    out.focus = out.focus || { sessions: [] };
+    const fs = new Set(out.focus.sessions.map(s => s.id));
+    for (const s of ((R.focus || {}).sessions || [])) if (!fs.has(s.id)) { out.focus.sessions.push(clone(s)); fs.add(s.id); changed = true; }
+
+    // Cài đặt chung: lấy bản đổi sau
+    if ((R.settingsAt || 0) > (out.settingsAt || 0) && R.settings) {
+      if (JSON.stringify(R.settings) !== JSON.stringify(out.settings)) changed = true;
+      out.settings = clone(R.settings); out.settingsAt = R.settingsAt;
+    }
+    return { data: out, changed, lost, conflicts, newer: false };
+  }
+
+  /** ID sự kiện Google sinh từ ID việc (G7): Google chỉ nhận a-v và 0-9, dài 5–1024 → mã hoá hex */
+  function gEventIdFor(taskId) {
+    let hex = "";
+    for (const b of new TextEncoder().encode("wind" + taskId)) hex += b.toString(16).padStart(2, "0");
+    return hex.slice(0, 1024);
+  }
+
   // ---------- CSV thu chi ----------
   const CSV_HEADER = ["Ngày", "Loại", "Số tiền", "Nhóm", "Ghi chú"];
   const pad2 = n => String(n).padStart(2, "0");
@@ -488,7 +614,7 @@
   }
   const MONEY_CSV_SAMPLE = [CSV_HEADER, ["15/12/2026", "Chi", "45000", "Ăn uống", "Phở sáng"], ["15/12/2026", "Thu", "15.000.000", "Lương", "Lương tháng 12"]];
 
-  return { STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+  return { forDrive, mergeData, gEventIdFor, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
     toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
     parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });

@@ -398,3 +398,91 @@ test("migrate → 4: có courses, quests, sessions", () => {
   assert.deepEqual([d.courses, d.quests, d.sessions], [[], [], []]);
   for (const k of ["courses", "quests", "sessions"]) assert.deepEqual(d.removed[k], []);
 });
+
+// ---------- Đồng bộ Drive: gộp dữ liệu ----------
+const base = () => C.migrate({ tasks: [], notes: [], habits: [], goals: [], money: [], settings: { theme: "light" } }).data;
+test("forDrive bỏ token, cài đặt máy, lịch Google đã tải và gDirty", () => {
+  const S = base();
+  Object.assign(S, { google: { accounts: [{ email: "a@x", refreshToken: "r" }] }, device: { sound: "x" }, notified: { a: 1 }, gEvents: [{ id: 1 }], gPostponed: {} });
+  S.tasks.push({ id: "t1", title: "A", gDirty: true, gEventId: "e1", updatedAt: 1 });
+  const d = C.forDrive(S, 99);
+  for (const k of C.LOCAL_ONLY) assert.equal(d[k], undefined);
+  assert.equal(d.tasks[0].gDirty, undefined);
+  assert.equal(d.tasks[0].gEventId, "e1");
+  assert.equal(d.savedAt, 99);
+  assert.ok(!JSON.stringify(d).includes("refreshToken"));
+});
+test("mergeData: bản sửa sau thắng, mục mới hai bên đều giữ, bản thua nằm trong lost", () => {
+  const A = base(), B = base();
+  A.tasks.push({ id: "t1", title: "Cũ", updatedAt: 10 }, { id: "a", title: "Chỉ A", updatedAt: 5 });
+  B.tasks.push({ id: "t1", title: "Mới", updatedAt: 20 }, { id: "b", title: "Chỉ B", updatedAt: 5 });
+  const r = C.mergeData(A, C.forDrive(B));
+  assert.deepEqual(r.data.tasks.map(t => t.id + ":" + t.title), ["t1:Mới", "a:Chỉ A", "b:Chỉ B"]);
+  assert.equal(r.changed, true);
+  assert.equal(r.lost.length, 1); assert.equal(r.lost[0].item.title, "Cũ");
+  // gộp theo chiều ngược lại ra cùng kết quả
+  const r2 = C.mergeData(B, C.forDrive(A));
+  assert.deepEqual(r2.data.tasks.map(t => t.title).sort(), ["Chỉ A", "Chỉ B", "Mới"]);
+  assert.equal(A.tasks[0].title, "Cũ", "không sửa tham số");
+});
+test("mergeData: mục đã xoá không sống lại; sửa sau khi xoá thì giữ", () => {
+  const A = base(), B = base();
+  A.notes.push({ id: "n1", title: "x", updatedAt: 10 }, { id: "n2", title: "y", updatedAt: 10 });
+  B.notes.push({ id: "n2", title: "y sửa", updatedAt: 30 });
+  B.removed.notes.push({ id: "n1", deletedAt: 20 }, { id: "n2", deletedAt: 25 });
+  const r = C.mergeData(A, C.forDrive(B), { since: 15 });
+  assert.deepEqual(r.data.notes.map(n => n.id), ["n2"]);
+  assert.equal(r.data.notes[0].title, "y sửa");
+  assert.deepEqual(r.data.removed.notes.map(t => t.id), ["n1"]);
+  // máy A gộp lần nữa: không đổi gì
+  assert.equal(C.mergeData(r.data, C.forDrive(B), { since: 15 }).changed, false);
+});
+test("mergeData: thói quen gộp theo từng ngày", () => {
+  const A = base(), B = base();
+  A.habits.push({ id: "h", name: "Nước", updatedAt: 1, log: { "2026-12-01": true, "2026-12-02": true }, logAt: { "2026-12-01": 5, "2026-12-02": 5 } });
+  B.habits.push({ id: "h", name: "Uống nước", updatedAt: 2, log: { "2026-12-03": true }, logAt: { "2026-12-02": 9, "2026-12-03": 9 } }); // B bỏ tick ngày 2 sau
+  const h = C.mergeData(A, C.forDrive(B)).data.habits[0];
+  assert.equal(h.name, "Uống nước");
+  assert.deepEqual(Object.keys(h.log).sort(), ["2026-12-01", "2026-12-03"]);
+});
+test("mergeData: ghi chú sửa ở cả hai máy thì giữ bản bị ghi đè", () => {
+  const A = base(), B = base();
+  A.notes.push({ id: "n", title: "Kế hoạch", body: "bản A", updatedAt: 110 });
+  B.notes.push({ id: "n", title: "Kế hoạch", body: "bản B", updatedAt: 120 });
+  const r = C.mergeData(A, C.forDrive(B), { since: 100 });
+  assert.equal(r.conflicts, 1);
+  assert.equal(r.data.notes.find(n => n.id === "n").body, "bản B");
+  const copy = r.data.notes.find(n => n.id !== "n");
+  assert.equal(copy.body, "bản A"); assert.match(copy.title, /bản bị ghi đè/);
+  // máy B gộp bản của A: tạo cùng một bản sao (cùng id), không nhân đôi
+  const r2 = C.mergeData(B, C.forDrive(A), { since: 100 });
+  assert.equal(r2.data.notes.find(n => n.id !== "n").id, copy.id);
+  // sửa trước lần đồng bộ trước: chỉ bản sau thắng, không tạo bản sao
+  assert.equal(C.mergeData(A, C.forDrive(B), { since: 115 }).conflicts, 0);
+});
+test("mergeData: giữ liên kết Google và trạng thái chờ đẩy của máy này", () => {
+  const A = base(), B = base();
+  A.tasks.push({ id: "t", title: "Họp", updatedAt: 10, gEventId: "e1", gEmail: "a@x", gDirty: true });
+  B.tasks.push({ id: "t", title: "Họp nhóm", updatedAt: 20 });
+  const t = C.mergeData(A, C.forDrive(B)).data.tasks[0];
+  assert.equal(t.title, "Họp nhóm"); assert.equal(t.gEventId, "e1");
+  const A2 = base(); A2.tasks.push({ id: "t", title: "Họp", updatedAt: 10 });
+  const B2 = base(); B2.tasks.push({ id: "t", title: "Họp", updatedAt: 10, gEventId: "e9" });
+  const r = C.mergeData(A2, C.forDrive(B2));
+  assert.equal(r.data.tasks[0].gEventId, "e9"); assert.equal(r.lost.length, 0);
+});
+test("mergeData: phiên Pomodoro hợp lại, cài đặt theo bản đổi sau, dữ liệu bản mới hơn thì không gộp", () => {
+  const A = base(), B = base();
+  A.focus.sessions.push({ id: "f1", minutes: 25 }); B.focus.sessions.push({ id: "f1", minutes: 25 }, { id: "f2", minutes: 25 });
+  A.settingsAt = 5; B.settingsAt = 9; B.settings = { theme: "dark" };
+  const r = C.mergeData(A, C.forDrive(B));
+  assert.equal(r.data.focus.sessions.length, 2);
+  assert.equal(r.data.settings.theme, "dark");
+  assert.equal(C.mergeData(A, Object.assign(C.forDrive(B), { schemaVersion: C.SCHEMA_VERSION + 1 })).newer, true);
+});
+test("gEventIdFor: chỉ dùng ký tự Google nhận, cố định theo id việc", () => {
+  const id = C.gEventIdFor("ab-xyz_9");
+  assert.match(id, /^[a-v0-9]{5,1024}$/);
+  assert.equal(id, C.gEventIdFor("ab-xyz_9"));
+  assert.notEqual(id, C.gEventIdFor("ab-xyz_8"));
+});
