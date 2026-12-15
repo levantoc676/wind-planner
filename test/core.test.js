@@ -276,3 +276,34 @@ test("xuất rồi nhập vào sổ trống: khớp số khoản và tổng ti�
   assert.equal(empty.money.length, 0);
   assert.equal(empty.removed.money.length, 4);
 });
+
+// ---------- Màu nền ----------
+const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+test("màu nền: 12 màu, mặc định Thổ dùng màu gốc trong CSS", () => {
+  assert.equal(C.BG_PRESETS.length, 12);
+  assert.equal(new Set(C.BG_PRESETS.map(p => p[0])).size, 12);
+  assert.equal(C.bgVars(undefined, false), null);
+  assert.equal(C.bgVars("tho", true), null);
+  assert.equal(C.bgVars("khong-co", false), null);
+  assert.equal(C.bgVars("#12345", false), null);
+  assert.equal(C.bgBase("bien"), "#4f86b5");
+  assert.equal(C.bgBase("#ABCDEF"), "#abcdef");
+});
+
+test("màu nền: mọi màu (kể cả màu tự chọn rất đậm/nhạt) vẫn đủ tương phản với chữ", () => {
+  const INK_LIGHT = "#3a2f26", INK3_LIGHT = "#a09284", INK_DARK = "#ece3d8";
+  const all = [...C.BG_PRESETS.map(p => p[0]).filter(k => k !== "tho"), "#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00"];
+  for (const bg of all) {
+    const L = C.bgVars(bg, false), D = C.bgVars(bg, true);
+    for (const v of [...Object.values(L), ...Object.values(D)]) assert.match(v, /^#[0-9a-f]{6}$/, bg);
+    assert.ok(contrast(L["--bg"], INK_LIGHT) >= 7, `${bg} sáng: ${contrast(L["--bg"], INK_LIGHT)}`);
+    assert.ok(contrast(L["--bg"], INK3_LIGHT) >= 2.5, `${bg} sáng, chữ phụ`);
+    assert.ok(contrast(D["--bg"], INK_DARK) >= 7, `${bg} tối: ${contrast(D["--bg"], INK_DARK)}`);
+  }
+});
+
+test("hexToHsl / hslToHex đi hai chiều", () => {
+  for (const hex of ["#c8a27a", "#4f86b5", "#000000", "#ffffff", "#808080", "#ff0000"]) assert.equal(C.hslToHex(...C.hexToHsl(hex)), hex);
+});

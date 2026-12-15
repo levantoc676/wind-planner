@@ -277,8 +277,16 @@
 
   // ---------- Render chung ----------
   const main = $("#main");
+  // Màu nền (Cài đặt → Chung → Nền): ghi đè biến CSS --bg và màu rừng cây; nền Thổ dùng màu gốc trong styles.css
+  const BG_KEYS = ["--bg", "--tree-far", "--tree-near", "--sun"];
+  function applyBg(bg = S.settings.bg) {
+    const vars = Core.bgVars(bg, S.settings.theme === "dark");
+    const st = document.documentElement.style;
+    BG_KEYS.forEach(k => vars ? st.setProperty(k, vars[k]) : st.removeProperty(k));
+  }
   function render() {
     document.documentElement.dataset.theme = S.settings.theme;
+    applyBg();
     $("#themeToggle").textContent = S.settings.theme === "dark" ? "☀" : "☾";
     document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === UI.view));
     let keep = {};
@@ -1273,6 +1281,7 @@
         !isTauri() ? "Chỉ có trong bản app .exe" : App.dev ? "Bản dev không tự mở khi bật máy. Hãy dùng bản cài .exe" : "Tự mở Wind Planner, cửa sổ mở to, khi bật máy",
         isTauri() && !App.dev ? `<button class="switch" id="asSwitch" data-act="setAutostart"></button>` : ""),
       row("Giao diện tối", "Đổi màu sáng/tối", `<button class="switch ${S.settings.theme === "dark" ? "on" : ""}" data-act="setTheme"></button>`),
+      bgPanel(),
       App.version ? row(`Phiên bản ${esc(App.version)}${App.dev ? " (bản dev)" : ""}`,
         App.dev ? "Bản dev không tự cập nhật" : `<span id="updStatus">${updStatusText()}</span>`,
         canUpdate() ? `<button class="btn" id="updBtn" data-act="checkUpdate">Kiểm tra cập nhật</button>` : "") : "",
@@ -1306,6 +1315,19 @@
       `<div class="muted" style="padding:0 4px;font-size:13px">Phím tắt một chữ (N, 1…6) không chạy khi đang gõ trong ô nhập hoặc đang mở hộp thoại.</div>`,
     ],
   };
+  // Thẻ Nền: 12 màu có sẵn + ô tự chọn màu. Mỗi ô hiện đúng màu nền sẽ dùng ở giao diện đang bật.
+  function bgPanel() {
+    const cur = S.settings.bg || Core.BG_DEFAULT, dark = S.settings.theme === "dark";
+    const custom = /^#/.test(cur) ? cur : "";
+    const sw = (key, label, base) => {
+      const v = Core.bgVars(key, dark), fill = v ? v["--bg"] : "var(--bg-default)";
+      return `<button class="bg-sw ${cur === key ? "on" : ""}" data-act="setBg" data-v="${key}" title="${esc(label)}" style="--sw:${fill};--dot:${base}"><i></i><span>${esc(label.replace(" (mặc định)", ""))}</span></button>`;
+    };
+    return `<div class="panel setting bg-set"><div class="t"><b>Nền</b><small>Một màu nền chung cho mọi trang. Độ sáng tự chỉnh theo giao diện sáng/tối để chữ luôn dễ đọc.</small></div>
+      <div class="bg-grid">${Core.BG_PRESETS.map(([k, label, base]) => sw(k, label, base)).join("")}
+        <label class="bg-sw custom ${custom ? "on" : ""}" title="Tự chọn màu" style="--sw:${custom ? Core.bgVars(custom, dark)["--bg"] : "transparent"};--dot:${custom || "conic-gradient(#e5484d, #f5a524, #46a758, #3e63dd, #8e4ec6, #e5484d)"}">
+          <i></i><span>Tự chọn</span><input type="color" id="bgPick" value="${custom || Core.bgBase(cur) || "#c8a27a"}"/></label></div></div>`;
+  }
   function renderSettings() {
     const tab = setTab();
     main.innerHTML = `
@@ -1333,6 +1355,8 @@
       } catch (err) { toast("Không nhập được", String(err.message || err)); }
       e.target.value = ""; // chọn lại cùng file vẫn chạy
     });
+    on("#bgPick", "input", e => applyBg(e.target.value)); // xem trước khi đang kéo
+    on("#bgPick", "change", e => { S.settings.bg = e.target.value.toLowerCase(); save(); render(); });
     on("#setAlert", "change", e => { S.settings.alertDefault = e.target.value; save(); });
     on("#setEvery", "change", e => { S.settings.repeatEvery = +e.target.value; save(); });
     on("#setSound", "change", async e => {
@@ -1376,6 +1400,7 @@
       setTimeout(() => { if (el.isConnected) el.textContent = "Nghe thử"; }, 8000);
     },
     setNotify: () => { S.settings.notify = !S.settings.notify; save(); render(); if (S.settings.notify) askNotifyPermission(); },
+    setBg: el => { S.settings.bg = el.dataset.v; save(); render(); },
     setTab: el => { localStorage.setItem(SET_TAB_KEY, el.dataset.v); render(); },
     setAutostart: async el => {
       if (!isTauri() || App.dev) return;

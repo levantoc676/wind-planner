@@ -593,3 +593,15 @@ select.in { cursor: pointer; }
   .kpis { gap: 10px; }
   .kpi { padding: 14px; }
 }
+
+/* Màu nền (Cài đặt → Chung → Nền) */
+:root { --bg-default: #f8f6f2; }
+[data-theme="dark"] { --bg-default: #1a1613; }
+.bg-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.bg-sw { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--sw); color: var(--ink-2); font: 600 12px var(--font); cursor: pointer; }
+.bg-sw i { width: 22px; height: 22px; border-radius: 50%; background: var(--dot); box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.bg-sw span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bg-sw:hover { border-color: var(--accent); }
+.bg-sw.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); color: var(--ink); }
+.bg-sw.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }

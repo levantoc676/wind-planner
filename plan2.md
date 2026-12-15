@@ -146,9 +146,9 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 
 ### E. Màu nền (1.1.0)
 
-- ⬜ **E1** (M) Thẻ "Nền" trong Cài đặt → Chung: 12 màu có bản sáng và tối, mặc định màu mệnh Thổ; một nền chung cho mọi trang
-- ⬜ **E2** (S) Ô tự chọn màu, tự chỉnh độ sáng theo giao diện; lưu vào `settings.bg`
-- ⬜ **E3** Kiểm tra chữ dễ đọc ở mọi trang, sáng và tối; sao lưu rồi khôi phục giữ đúng màu
+- ✅ **E1** (M) Thẻ "Nền" trong Cài đặt → Chung: 12 màu có bản sáng và tối, mặc định màu mệnh Thổ; một nền chung cho mọi trang
+- ✅ **E2** (S) Ô tự chọn màu, tự chỉnh độ sáng theo giao diện; lưu vào `settings.bg`
+- ✅ **E3** Kiểm tra chữ dễ đọc ở mọi trang, sáng và tối; sao lưu rồi khôi phục giữ đúng màu *(test tương phản ≥ 7:1 cho mọi màu, kể cả màu tự chọn)*
 
 ### F. Học tập kiểu nhiệm vụ (1.2.0)
 

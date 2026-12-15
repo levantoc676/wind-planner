@@ -234,6 +234,49 @@
     return d;
   }
 
+  // ---------- Màu nền ----------
+  // 12 màu có sẵn. Chỉ lấy sắc độ của màu gốc; độ sáng do app đặt theo giao diện sáng/tối nên chữ luôn dễ đọc.
+  const BG_PRESETS = [
+    ["tho", "Thổ (mặc định)", "#c8a27a"], ["cat", "Cát vàng", "#d6b45a"], ["datnung", "Đất nung", "#c46d4e"], ["dao", "Hồng đào", "#e39a7c"],
+    ["anhdao", "Anh đào", "#e08aa3"], ["oaihuong", "Oải hương", "#9b8ac9"], ["bien", "Xanh biển", "#4f86b5"], ["troi", "Xanh trời", "#79b4d8"],
+    ["bacha", "Bạc hà", "#6fbfa6"], ["reu", "Rêu", "#8a9a5b"], ["tro", "Xám tro", "#9a958f"], ["than", "Than chì", "#5d6670"],
+  ];
+  const BG_DEFAULT = "tho";
+  const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+  function hexToHsl(hex) {
+    const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (!d) return [0, 0, l * 100];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [(h * 60 + 360) % 360, s * 100, l * 100];
+  }
+  function hslToHex(h, s, l) {
+    s /= 100; l /= 100;
+    const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+    const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+    return "#" + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, "0")).join("");
+  }
+  /** settings.bg ("tho", khoá màu có sẵn, hoặc "#rrggbb") → màu gốc hex, hoặc null nếu không hợp lệ */
+  function bgBase(bg) {
+    if (bg == null || bg === "") bg = BG_DEFAULT;
+    const p = BG_PRESETS.find(x => x[0] === bg);
+    if (p) return p[2];
+    return HEX_RE.test(bg) ? bg.toLowerCase() : null;
+  }
+  /** Biến CSS cho nền: --bg và màu rừng cây. null = dùng màu mặc định trong styles.css (nền Thổ) */
+  function bgVars(bg, dark) {
+    if (bg == null || bg === "" || bg === BG_DEFAULT) return null;
+    const base = bgBase(bg);
+    if (!base) return null;
+    const [h, s0] = hexToHsl(base);
+    const s = Math.min(s0, 60);
+    return dark
+      ? { "--bg": hslToHex(h, Math.min(s, 22), 9), "--tree-far": hslToHex(h, Math.min(s, 24), 13), "--tree-near": hslToHex(h, Math.min(s, 24), 15), "--sun": hslToHex(h, Math.min(s, 30), 22) }
+      : { "--bg": hslToHex(h, s * 0.45, 96), "--tree-far": hslToHex(h, s * 0.5, 89), "--tree-near": hslToHex(h, s * 0.5, 85), "--sun": hslToHex(h, s * 0.8, 84) };
+  }
+
   // ---------- CSV thu chi ----------
   const CSV_HEADER = ["Ngày", "Loại", "Số tiền", "Nhóm", "Ghi chú"];
   const pad2 = n => String(n).padStart(2, "0");
@@ -358,7 +401,7 @@
   }
   const MONEY_CSV_SAMPLE = [CSV_HEADER, ["15/12/2026", "Chi", "45000", "Ăn uống", "Phở sáng"], ["15/12/2026", "Thu", "15.000.000", "Lương", "Lương tháng 12"]];
 
-  return { DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+  return { BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
     toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
     parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });
