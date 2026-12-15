@@ -38,6 +38,7 @@ Mở PowerShell **mới** và kiểm tra: `rustc -V`, `node -v`.
 cd đường\dẫn\tới\wind-planner
 npm install          # cài Tauri CLI
 npm run dev          # mở app ở chế độ phát triển (lần đầu biên dịch Rust ~3–8 phút)
+npm test             # chạy test phần dữ liệu (node --test, không cần cài thêm)
 npm run build        # build bản cài đặt
 ```
 
@@ -52,10 +53,11 @@ Lần đầu mở bản .exe, app tự bật **mở cùng Windows**. Muốn tắ
 
 ## Dữ liệu được lưu ở đâu?
 
-- **Bản .exe**: file `%APPDATA%\vn.wind.planner\data.json` (thường là `C:\Users\<tên>\AppData\Roaming\vn.wind.planner\data.json`). Mỗi lần lưu, bản trước được giữ lại ở `data.json.bak`. Mở nhanh: **Cài đặt → Nơi lưu dữ liệu → Mở thư mục**.
+- **Bản .exe**: file `%APPDATA%\vn.wind.planner\data.json` (thường là `C:\Users\<tên>\AppData\Roaming\vn.wind.planner\data.json`). Mỗi lần lưu, bản trước được giữ lại ở `data.json.bak`; thư mục `backups` giữ một bản mỗi ngày (7 ngày gần nhất) và một bản trước mỗi lần nâng cấp dữ liệu, khôi phục hoặc đặt lại. Mở nhanh: **Cài đặt → Nơi lưu dữ liệu → Mở thư mục**.
+- **Bản dev** (`npm run dev`): thư mục riêng `%APPDATA%\vn.wind.planner.dev`, để thử nghiệm không làm hỏng dữ liệu thật. Lần đầu chạy, app đọc một bản sao từ thư mục của bản cài; sau đó hai bên tách hẳn.
 - **Bản web** (mở `src/index.html`): localStorage của trình duyệt.
 - Lần đầu chạy bản .exe, dữ liệu cũ trong localStorage của WebView được tự chuyển sang `data.json`.
-- Mã truy cập Google cũng nằm trong `data.json`, không gửi đi đâu ngoài Google. Đừng chia sẻ file này.
+- Mã truy cập Google cũng nằm trong `data.json`, không gửi đi đâu ngoài Google. Đừng chia sẻ file này. File xuất ra ở **Cài đặt → Sao lưu dữ liệu** thì không chứa mã này.
 
 ## Gửi app cho người khác (mỗi người đăng nhập Google của mình)
 

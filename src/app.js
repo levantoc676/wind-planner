@@ -50,32 +50,30 @@
   };
 
   // ---------- Lưu trữ ----------
+  const Core = window.WindCore; // core.js: đọc tiền, chuyển đổi dữ liệu, xoá/hoàn tác, sao lưu
   const KEY = "wind-planner-v1";
-  let S = { settings: { theme: "light", notify: true }, tasks: [], notes: [], habits: [], goals: [], money: [], focus: { sessions: [] }, notified: {}, google: { accounts: [], deleted: [] }, gEvents: [] };
+  let S = { schemaVersion: Core.SCHEMA_VERSION, settings: { theme: "light", notify: true }, device: {}, tasks: [], notes: [], habits: [], goals: [], money: [], focus: { sessions: [] }, notified: {}, google: { accounts: [], deleted: [] }, gEvents: [], removed: {} };
   function sample() {
-    const t = today();
-    const mk = (title, note, date, time = "", extra = {}) => ({
-      id: uid(), title, note, date, time, repeat: "none", star: false, done: false, doneDates: [], skipDates: [], cat: "work", createdAt: Date.now(), ...extra
-    });
-    return {
+    const t = today(), now = Date.now();
+    return Core.migrate({
       tasks: [],
       notes: [
-        { id: uid(), title: "Chào mừng đến Wind 🌿", body: "Mọi thứ ở một nơi: kế hoạch, ghi chú, thói quen, học tập, tập trung và chi tiêu.\n\n• Ctrl+K hoặc N: thêm việc nhanh\n• Ô 'Ghi nhanh' ở góc trái: Ctrl+Enter để lưu thành ghi chú\n• Cài đặt → Sao lưu dữ liệu ra file JSON", pinned: true, updatedAt: Date.now() },
+        { id: uid(), title: "Chào mừng đến Wind 🌿", body: "Mọi thứ ở một nơi: kế hoạch, ghi chú, thói quen, học tập, tập trung và chi tiêu.\n\n• Ctrl+K hoặc N: thêm việc nhanh\n• Ô 'Ghi nhanh' ở góc trái: Ctrl+Enter để lưu thành ghi chú\n• Cài đặt → Sao lưu dữ liệu ra file JSON", pinned: true, updatedAt: now },
       ],
       habits: [
-        { id: uid(), name: "Uống đủ nước", icon: "💧", log: {}, createdAt: Date.now() },
-        { id: uid(), name: "Đánh cầu lông / vận động", icon: "🏸", log: {}, createdAt: Date.now() },
-        { id: uid(), name: "Đọc sách 20 phút", icon: "📖", log: {}, createdAt: Date.now() },
+        { id: uid(), name: "Uống đủ nước", icon: "💧", log: {}, createdAt: now },
+        { id: uid(), name: "Đánh cầu lông / vận động", icon: "🏸", log: {}, createdAt: now },
+        { id: uid(), name: "Đọc sách 20 phút", icon: "📖", log: {}, createdAt: now },
       ],
       goals: [
-        { id: uid(), title: "Lộ trình AI Engineer", desc: "Tự học theo module, mỗi tuần một buổi thực hành.", deadline: addDays(t, 60),
+        { id: uid(), title: "Lộ trình AI Engineer", desc: "Tự học theo module, mỗi tuần một buổi thực hành.", deadline: addDays(t, 60), createdAt: now,
           steps: [{ id: uid(), text: "Prompt engineering cơ bản", done: true }, { id: uid(), text: "Gọi API + tool use", done: false }, { id: uid(), text: "Dự án RAG nhỏ", done: false }] },
       ],
       money: [],
       focus: { sessions: [] },
       settings: { theme: "light", notify: true },
       notified: {},
-    };
+    }).data;
   }
   // Tiêu đề các việc mẫu của bản đầu tiên — dọn một lần (kể cả bản đã đẩy lên Google)
   const OLD_SAMPLES = ["Dành 10 phút lên kế hoạch hôm nay", "Gửi báo cáo tuần trước giờ họp", "Đi bộ một vòng, để đầu óc nghỉ ngơi",
@@ -85,13 +83,14 @@
     if (S.settings.samplesCleaned) return 0;
     S.settings.samplesCleaned = true;
     const old = S.tasks.filter(t => OLD_SAMPLES.includes(t.title));
-    old.forEach(t => { if (t.gEventId) S.google.deleted.push({ email: t.gEmail, calId: t.gCalId || "primary", eventId: t.gEventId, taskId: t.id }); });
-    S.tasks = S.tasks.filter(t => !old.includes(t));
+    old.forEach(t => { queueGoogleDelete(t); Core.removeItem(S, "tasks", t.id); });
     return old.length;
   }
   function normalize() {
     S.notified ||= {}; S.focus ||= { sessions: [] }; S.money ||= []; S.goals ||= []; S.habits ||= []; S.notes ||= [];
     S.settings ||= { theme: "light", notify: true };
+    Core.splitDevice(S);
+    S.removed ||= {}; Core.KINDS.forEach(k => { S.removed[k] ||= []; });
     S.google ||= {};
     Object.assign(S.google, { clientId: "", clientSecret: "", accounts: [], deleted: [], push: true, pushAccount: "", lastSync: null, ...S.google });
     S.gEvents ||= []; S.gPostponed ||= {};
@@ -100,20 +99,48 @@
     try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) { /* bỏ qua */ }
     return null;
   }
+  // Chụp một bản sao lưu có tên: bản .exe ghi vào thư mục backups, bản web giữ một bản trong localStorage
+  async function snapshot(name, data) {
+    const json = typeof data === "string" ? data : JSON.stringify(data);
+    if (isTauri()) return invoke("backup_data", { name, data: json });
+    localStorage.setItem(KEY + "." + name, json);
+  }
   // Bản .exe: dữ liệu nằm trong file data.json (thư mục dữ liệu của app). Bản web: localStorage.
   async function load() {
+    let data = null;
     if (isTauri()) {
-      try { const raw = await invoke("load_data"); if (raw) return JSON.parse(raw); } catch (e) { console.error(e); }
-      return loadLocal() || sample(); // lần đầu: chuyển dữ liệu cũ từ localStorage sang file
+      try { const raw = await invoke("load_data"); if (raw) data = JSON.parse(raw); } catch (e) { console.error(e); }
     }
-    return loadLocal() || sample();
+    data ||= loadLocal(); // bản .exe lần đầu: chuyển dữ liệu cũ từ localStorage sang file
+    if (!data) return sample();
+    // Dữ liệu từ bản cũ: chụp một bản trước khi chuyển đổi
+    const from = Number(data.schemaVersion) || 1;
+    if (from < Core.SCHEMA_VERSION) {
+      try { await snapshot(`pre-v${Core.SCHEMA_VERSION}`, data); }
+      catch (e) { console.error(e); setTimeout(() => toast("Không tạo được bản sao trước khi nâng cấp dữ liệu", String(e)), 800); }
+    }
+    const r = Core.migrate(data);
+    if (r.newer) setTimeout(() => toast("Dữ liệu được tạo bởi bản Wind Planner mới hơn", "Hãy cập nhật app để dùng đầy đủ"), 800);
+    return r.data;
   }
   let saveTimer;
   function save() { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); }
   async function persist() {
     const data = JSON.stringify(S);
-    try { if (isTauri()) await invoke("save_data", { data }); else localStorage.setItem(KEY, data); }
+    try { if (isTauri()) await invoke("save_data", { data, day: today() }); else localStorage.setItem(KEY, data); }
     catch (e) { toast("Không lưu được dữ liệu", String(e)); }
+  }
+  // Xoá một mục: ghi dấu đã xoá (deletedAt), vẽ lại, hiện nút Hoàn tác
+  function removeWithUndo(kind, item, title, body, { onRemove, onRestore } = {}) {
+    const r = item && Core.removeItem(S, kind, item.id);
+    if (!r) return;
+    if (onRemove) onRemove();
+    save(); render();
+    toast(title, body, () => {
+      Core.restoreItem(S, kind, r.item, r.index);
+      if (onRestore) onRestore();
+      save(); render();
+    });
   }
 
   // ---------- Trạng thái giao diện ----------
@@ -179,8 +206,8 @@
   const taskState = (t, ds) => isDone(t, ds) ? "done" : isNow(ds, false, t.time, t.endTime) ? "now" : isLate(ds, false, t.time, t.endTime) ? "todo" : "";
   const evState = (e, ds) => e.done ? "done" : isNow(ds, e.allDay, e.time, e.endTime) ? "now" : isLate(ds, e.allDay, e.time, e.endTime) ? "todo" : "";
   const tasksOn = ds => S.tasks.filter(t => occursOn(t, ds)).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
-  // Đánh dấu việc cần đẩy lên Google Calendar
-  function dirty(t) { if (t) { t.gDirty = true; syncSoon(); } return t; }
+  // Việc vừa được sửa: ghi giờ sửa và đánh dấu cần đẩy lên Google Calendar
+  function dirty(t) { if (t) { t.updatedAt = Date.now(); t.gDirty = true; syncSoon(); } return t; }
   function toggleDone(t, ds) {
     dirty(t);
     if (t.repeat && t.repeat !== "none") {
@@ -198,13 +225,14 @@
     t.postponed = (t.postponed || 0) + 1;
     save(); render();
   }
+  // Xoá việc trên Google ở lần đồng bộ tới
+  function queueGoogleDelete(t) {
+    if (t.gEventId) S.google.deleted.push({ email: t.gEmail, calId: t.gCalId || "primary", eventId: t.gEventId, taskId: t.id });
+  }
   function removeTask(t) {
-    S.tasks = S.tasks.filter(x => x.id !== t.id);
-    if (t.gEventId) { S.google.deleted.push({ email: t.gEmail, calId: t.gCalId || "primary", eventId: t.gEventId, taskId: t.id }); syncSoon(); }
-    save(); render();
-    toast("Đã xoá", t.title, () => {
-      S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id);
-      S.tasks.push(t); dirty(t); save(); render();
+    removeWithUndo("tasks", t, "Đã xoá", t.title, {
+      onRemove: () => { if (t.gEventId) { queueGoogleDelete(t); syncSoon(); } },
+      onRestore: () => { S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     });
   }
   function dayLabel(ds) {
@@ -530,7 +558,7 @@
       if (e.key === "Enter" && ib.value.trim()) { S.tasks.push(dirty(newTask({ title: ib.value.trim(), date: null }))); save(); render(); $("#inboxInput").focus(); }
     });
   }
-  const newTask = o => ({ id: uid(), title: "", note: "", date: today(), time: "", repeat: "none", star: false, done: false, doneDates: [], skipDates: [], cat: "work", createdAt: Date.now(), ...o });
+  const newTask = o => ({ id: uid(), title: "", note: "", date: today(), time: "", repeat: "none", star: false, done: false, doneDates: [], skipDates: [], cat: "work", createdAt: Date.now(), updatedAt: Date.now(), ...o });
 
   Object.assign(actions, {
     planTab: el => { UI.planTab = el.dataset.v; render(); },
@@ -541,7 +569,7 @@
       scrollToToday(true);
     },
     done: el => { const t = findTask(el.dataset.id); if (t) toggleDone(t, el.dataset.ds || t.date || today()); },
-    star: el => { const t = findTask(el.dataset.id); if (t) { t.star = !t.star; save(); render(); } },
+    star: el => { const t = findTask(el.dataset.id); if (t) { t.star = !t.star; Core.touch(t); save(); render(); } },
     postpone: (el, ev, to) => { const t = findTask(el.dataset.id); if (t) postpone(t, el.dataset.ds, to); },
     del: el => { const t = findTask(el.dataset.id); if (t) removeTask(t); },
     edit: el => { const t = findTask(el.dataset.id); if (t) taskModal(t); },
@@ -719,10 +747,10 @@
   Object.assign(actions, {
     newNote: () => { addNote(); UI.noteQuery = ""; render(); $("#noteTitle").focus(); },
     openNote: el => { UI.noteId = el.dataset.id; render(); },
-    pinNote: () => { const n = S.notes.find(x => x.id === UI.noteId); n.pinned = !n.pinned; save(); render(); },
+    pinNote: () => { const n = S.notes.find(x => x.id === UI.noteId); n.pinned = !n.pinned; Core.touch(n); save(); render(); },
     delNote: () => {
-      const n = S.notes.find(x => x.id === UI.noteId); S.notes = S.notes.filter(x => x !== n); UI.noteId = null; save(); render();
-      toast("Đã xoá ghi chú", n.title, () => { S.notes.push(n); save(); render(); });
+      const n = S.notes.find(x => x.id === UI.noteId); UI.noteId = null;
+      removeWithUndo("notes", n, "Đã xoá ghi chú", n && n.title);
     },
     noteToTask: () => { const n = S.notes.find(x => x.id === UI.noteId); taskModal(null, today()); $("#taskForm [name=title]").value = n.title; $("#taskForm [name=note]").value = n.body.slice(0, 300); },
   });
@@ -759,14 +787,21 @@
       </div>`;
   }
   Object.assign(actions, {
-    hTick: el => { const h = S.habits.find(x => x.id === el.dataset.id); const d = el.dataset.ds; h.log[d] ? delete h.log[d] : (h.log[d] = true); save(); render(); },
-    delHabit: el => { const h = S.habits.find(x => x.id === el.dataset.id); S.habits = S.habits.filter(x => x !== h); save(); render(); toast("Đã xoá thói quen", h.name, () => { S.habits.push(h); save(); render(); }); },
+    // Ghi cả giờ tick / bỏ tick của từng ngày (logAt) để sau này gộp dữ liệu giữa các máy theo từng ngày.
+    // Không đổi updatedAt của thói quen: updatedAt chỉ dành cho tên và biểu tượng.
+    hTick: el => {
+      const h = S.habits.find(x => x.id === el.dataset.id); const d = el.dataset.ds;
+      h.log[d] ? delete h.log[d] : (h.log[d] = true);
+      (h.logAt ||= {})[d] = Date.now();
+      save(); render();
+    },
+    delHabit: el => { const h = S.habits.find(x => x.id === el.dataset.id); removeWithUndo("habits", h, "Đã xoá thói quen", h && h.name); },
     newHabit: () => openModal(`<h2>Thói quen mới</h2><form class="stack" id="hf">
         <div class="row"><div class="field" style="width:90px"><label>Biểu tượng</label><input class="input" name="icon" value="🌱" maxlength="4"/></div>
         <div class="field" style="flex:1"><label>Tên thói quen</label><input class="input" name="name" placeholder="VD: Thiền 5 phút" required/></div></div>
         <div class="foot"><button type="button" class="btn" id="hc">Huỷ</button><button class="btn primary">Thêm</button></div></form>`, m => {
       $("#hc", m).onclick = closeModal;
-      $("#hf", m).addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target); S.habits.push({ id: uid(), name: f.get("name").trim(), icon: f.get("icon") || "🌱", log: {}, createdAt: Date.now() }); save(); closeModal(); render(); });
+      $("#hf", m).addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target); S.habits.push({ id: uid(), name: f.get("name").trim(), icon: f.get("icon") || "🌱", log: {}, logAt: {}, createdAt: Date.now(), updatedAt: Date.now() }); save(); closeModal(); render(); });
       setTimeout(() => $("[name=name]", m).focus());
     }),
   });
@@ -795,13 +830,13 @@
       </div></div>`;
     main.querySelectorAll(".step-input").forEach(inp => inp.addEventListener("keydown", e => {
       if (e.key === "Enter" && inp.value.trim()) {
-        const g = S.goals.find(x => x.id === inp.dataset.g); g.steps.push({ id: uid(), text: inp.value.trim(), done: false }); save(); render();
+        const g = S.goals.find(x => x.id === inp.dataset.g); g.steps.push({ id: uid(), text: inp.value.trim(), done: false }); Core.touch(g); save(); render();
         const again = main.querySelector(`.step-input[data-g="${g.id}"]`); again && again.focus();
       }
     }));
   }
   function goalModal(g) {
-    const isNew = !g; g = g || { id: uid(), title: "", desc: "", deadline: "", steps: [] };
+    const isNew = !g; g = g || { id: uid(), title: "", desc: "", deadline: "", steps: [], createdAt: Date.now() };
     openModal(`<h2>${isNew ? "Mục tiêu mới" : "Sửa mục tiêu"}</h2><form class="stack" id="gf">
       <div class="field"><label>Tên mục tiêu</label><input class="input" name="title" value="${esc(g.title)}" required placeholder="VD: Thi chứng chỉ Claude"/></div>
       <div class="field"><label>Mô tả</label><textarea class="input" name="desc">${esc(g.desc)}</textarea></div>
@@ -811,7 +846,7 @@
       $("#gc", m).onclick = closeModal;
       $("#gf", m).addEventListener("submit", e => {
         e.preventDefault(); const f = new FormData(e.target);
-        Object.assign(g, { title: f.get("title").trim(), desc: f.get("desc").trim(), deadline: f.get("deadline") || "" });
+        Object.assign(g, { title: f.get("title").trim(), desc: f.get("desc").trim(), deadline: f.get("deadline") || "" }); Core.touch(g);
         if (isNew) { g.steps = String(f.get("steps") || "").split("\n").map(s => s.trim()).filter(Boolean).map(text => ({ id: uid(), text, done: false })); S.goals.push(g); }
         save(); closeModal(); render();
       });
@@ -821,9 +856,9 @@
   Object.assign(actions, {
     newGoal: () => goalModal(null),
     editGoal: el => goalModal(S.goals.find(x => x.id === el.dataset.id)),
-    delGoal: el => { const g = S.goals.find(x => x.id === el.dataset.id); S.goals = S.goals.filter(x => x !== g); save(); render(); toast("Đã xoá mục tiêu", g.title, () => { S.goals.push(g); save(); render(); }); },
-    stepTick: el => { const [, s] = step(el); s.done = !s.done; save(); render(); },
-    stepDel: el => { const [g, s] = step(el); g.steps = g.steps.filter(x => x !== s); save(); render(); },
+    delGoal: el => { const g = S.goals.find(x => x.id === el.dataset.id); removeWithUndo("goals", g, "Đã xoá mục tiêu", g && g.title); },
+    stepTick: el => { const [g, s] = step(el); s.done = !s.done; Core.touch(g); save(); render(); },
+    stepDel: el => { const [g, s] = step(el); g.steps = g.steps.filter(x => x !== s); Core.touch(g); save(); render(); },
     stepToTask: el => { const [g, s] = step(el); S.tasks.push(dirty(newTask({ title: s.text, note: "Mục tiêu: " + g.title, cat: "study" }))); save(); toast("Đã thêm vào kế hoạch hôm nay", s.text); },
   });
 
@@ -889,7 +924,7 @@
       // Hết phiên: tự chuyển sang chế độ kế tiếp và chạy luôn
       if (Focus.mode === "work") {
         const now = new Date();
-        S.focus.sessions.push({ date: today(), time: `${pad(now.getHours())}:${pad(now.getMinutes())}`, minutes: Focus.len.work, taskId: Focus.taskId });
+        S.focus.sessions.push({ id: uid(), date: today(), time: `${pad(now.getHours())}:${pad(now.getMinutes())}`, minutes: Focus.len.work, taskId: Focus.taskId });
         save();
         Focus.cycle++;
         Focus.mode = Focus.cycle >= Focus.every ? "long" : "break";
@@ -951,7 +986,7 @@
           <form class="panel stat stack" id="txForm" style="display:flex;flex-direction:column;gap:10px">
             <b>Ghi khoản mới</b>
             <div class="seg" style="width:100%"><button type="button" class="on" data-type="out" style="flex:1">Chi</button><button type="button" data-type="in" style="flex:1">Thu</button></div>
-            <input class="input" name="amount" inputmode="numeric" placeholder="Số tiền (VD: 45000 hoặc 45k)" required/>
+            <input class="input" name="amount" autocomplete="off" placeholder="Số tiền (VD: 45000, 45k, 1tr5)" required/>
             <select class="input" name="cat">${MCATS.map(c => `<option>${c}</option>`).join("")}</select>
             <input class="input" name="note" placeholder="Ghi chú (VD: phở sáng)"/>
             <input class="input" type="date" name="date" value="${today()}"/>
@@ -967,18 +1002,16 @@
     form.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { type = b.dataset.type; form.querySelectorAll("[data-type]").forEach(x => x.classList.toggle("on", x === b)); form.cat.value = type === "in" ? "Lương" : "Ăn uống"; });
     form.addEventListener("submit", e => {
       e.preventDefault();
-      let raw = form.amount.value.trim().toLowerCase().replace(/[.,\s₫đ]/g, "");
-      let mult = 1; if (raw.endsWith("k")) { mult = 1e3; raw = raw.slice(0, -1); } else if (raw.endsWith("tr") || raw.endsWith("m")) { mult = 1e6; raw = raw.replace(/(tr|m)$/, ""); }
-      const amount = parseFloat(raw) * mult;
-      if (!amount || amount < 0) return toast("Số tiền không hợp lệ", form.amount.value);
-      S.money.push({ id: uid(), type, amount, cat: form.cat.value, note: form.note.value.trim(), date: form.date.value || today() });
+      const amount = Core.parseMoney(form.amount.value);
+      if (!amount) return toast("Số tiền không hợp lệ", form.amount.value);
+      S.money.push({ id: uid(), type, amount, cat: form.cat.value, note: form.note.value.trim(), date: form.date.value || today(), createdAt: Date.now(), updatedAt: Date.now() });
       UI.moneyMonth = (form.date.value || today()).slice(0, 7); save(); render();
     });
     $("#mMonth").addEventListener("change", e => { if (e.target.value) { UI.moneyMonth = e.target.value; render(); } });
   }
   Object.assign(actions, {
     mMonth: el => { const [y, m] = UI.moneyMonth.split("-").map(Number); const d = new Date(y, m - 1 + Number(el.dataset.v), 1); UI.moneyMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); },
-    delTx: el => { const x = S.money.find(t => t.id === el.dataset.id); S.money = S.money.filter(t => t !== x); save(); render(); toast("Đã xoá giao dịch", money(x.amount), () => { S.money.push(x); save(); render(); }); },
+    delTx: el => { const x = S.money.find(t => t.id === el.dataset.id); removeWithUndo("money", x, "Đã xoá giao dịch", x && money(x.amount)); },
   });
 
   // ---------- LƯU TRỮ ----------
@@ -992,7 +1025,12 @@
           <button class="icon-btn del" data-act="del" data-id="${t.id}" title="Xoá">${I.trash}</button></div>`).join("") || `<div class="empty">Chưa có việc nào hoàn thành.</div>`}
       </div></div>`;
   }
-  actions.clearDone = async () => { if (await confirmBox("Xoá vĩnh viễn mọi việc đã hoàn thành?")) { S.tasks = S.tasks.filter(t => !(t.repeat === "none" && t.done)); save(); render(); } };
+  actions.clearDone = async () => {
+    if (!(await confirmBox("Xoá vĩnh viễn mọi việc đã hoàn thành?"))) return;
+    // Xoá cả sự kiện trên Google, nếu không chúng sẽ hiện lại thành sự kiện Google thường
+    S.tasks.filter(t => t.repeat === "none" && t.done).forEach(t => { queueGoogleDelete(t); Core.removeItem(S, "tasks", t.id); });
+    save(); render(); syncSoon();
+  };
   const confirmBox = msg => new Promise(resolve => {
     openModal(`<h2>Xác nhận</h2><p style="margin:0 0 6px">${esc(msg)}</p>
       <div class="foot"><button class="btn" id="cbNo">Huỷ</button><button class="btn primary" id="cbYes">Đồng ý</button></div>`, m => {
@@ -1016,40 +1054,42 @@
           <select class="in" id="setAlert">${["once", "repeat"].map(k => `<option value="${k}" ${(S.settings.alertDefault || "once") === k ? "selected" : ""}>${ALERTS[k]}</option>`).join("")}</select></div>
         <div class="panel setting"><div class="t"><b>Nhắc lại mỗi</b><small>Với kiểu “Lặp lại đến khi tắt” (tối đa ${MAX_RINGS} lần)</small></div>
           <select class="in" id="setEvery">${[1, 2, 5, 10, 15, 30].map(n => `<option value="${n}" ${repeatEvery() === n ? "selected" : ""}>${n} phút</option>`).join("")}</select></div>
-        <div class="panel setting"><div class="t"><b>Nhạc báo thức</b><small id="soundHint">${S.settings.sound === "custom" ? "Đang dùng file nhạc của bạn" : S.settings.sound === "link" ? "Đang dùng link nhạc bên ngoài" : "Chọn giai điệu có sẵn, file nhạc trên máy hoặc link nhạc"}</small></div>
-          <select class="in" id="setSound">${Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}" ${(S.settings.sound || "melody") === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <div class="panel setting"><div class="t"><b>Nhạc báo thức</b><small id="soundHint">${S.device.sound === "custom" ? "Đang dùng file nhạc của bạn" : S.device.sound === "link" ? "Đang dùng link nhạc bên ngoài" : "Chọn giai điệu có sẵn, file nhạc trên máy hoặc link nhạc"}</small></div>
+          <select class="in" id="setSound">${Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}" ${(S.device.sound || "melody") === k ? "selected" : ""}>${v}</option>`).join("")}</select>
           <button class="btn" data-act="pickSound">Chọn file…</button><input type="file" id="soundFile" accept="audio/*" hidden/>
           <button class="btn" data-act="testSound">Nghe thử</button></div>
-        ${S.settings.sound === "link" ? `<div class="panel setting"><div class="t"><b>Link nhạc</b><small id="linkHint">${linkHint(S.settings.soundUrl)}</small>
-          <input class="in" id="soundUrl" type="url" placeholder="https://… (link file .mp3 hoặc YouTube, Spotify, Zing MP3…)" value="${esc(S.settings.soundUrl || "")}" style="width:100%;margin-top:8px"/></div>
+        ${S.device.sound === "link" ? `<div class="panel setting"><div class="t"><b>Link nhạc</b><small id="linkHint">${linkHint(S.device.soundUrl)}</small>
+          <input class="in" id="soundUrl" type="url" placeholder="https://… (link file .mp3 hoặc YouTube, Spotify, Zing MP3…)" value="${esc(S.device.soundUrl || "")}" style="width:100%;margin-top:8px"/></div>
           <button class="btn primary" data-act="saveSoundUrl">Lưu link</button></div>` : ""}
         <div class="panel setting"><div class="t"><b>Âm lượng</b><small id="volHint">${Math.round(Sound.vol() * 100)}%</small></div>
           <input type="range" id="setVol" min="0" max="100" step="5" value="${Math.round(Sound.vol() * 100)}" style="width:180px"/></div>
         <div class="panel setting"><div class="t"><b>Mở cùng Windows</b><small id="asHint">${isTauri() ? "Tự mở Wind Planner khi bật máy" : "Chỉ có trong bản app .exe"}</small></div><button class="switch" id="asSwitch" data-act="setAutostart" ${isTauri() ? "" : "disabled style='opacity:.4'"}></button></div>
         <div class="panel setting"><div class="t"><b>Nơi lưu dữ liệu</b><small id="dataPath">${isTauri() ? "Đang lấy đường dẫn…" : "Bản web: lưu trong trình duyệt này (localStorage). Bản .exe lưu ra file data.json."}</small></div>${isTauri() ? `<button class="btn" data-act="openDataDir">Mở thư mục</button>` : ""}</div>
-        <div class="panel setting"><div class="t"><b>Sao lưu dữ liệu</b><small>Tải toàn bộ dữ liệu ra file JSON</small></div><button class="btn" data-act="exportData">Xuất file</button></div>
-        <div class="panel setting"><div class="t"><b>Khôi phục dữ liệu</b><small>Nhập lại từ file JSON đã sao lưu (ghi đè dữ liệu hiện tại)</small></div><button class="btn" data-act="importData">Nhập file</button><input type="file" id="importFile" accept=".json,application/json" hidden/></div>
+        <div class="panel setting"><div class="t"><b>Sao lưu dữ liệu</b><small>Tải toàn bộ dữ liệu ra file JSON. File không chứa mã đăng nhập Google.</small></div><button class="btn" data-act="exportData">Xuất file</button></div>
+        <div class="panel setting"><div class="t"><b>Khôi phục dữ liệu</b><small>Nhập lại từ file JSON đã sao lưu (ghi đè dữ liệu hiện tại, giữ tài khoản Google đang đăng nhập)</small></div><button class="btn" data-act="importData">Nhập file</button><input type="file" id="importFile" accept=".json,application/json" hidden/></div>
         <div class="panel setting"><div class="t"><b>Xoá toàn bộ dữ liệu</b><small>Bắt đầu lại từ đầu với dữ liệu mẫu</small></div><button class="btn danger" data-act="resetData">Đặt lại</button></div>
         <div class="muted" style="padding:6px 4px">Phím tắt: <b>N</b> thêm việc · <b>Ctrl+K</b> thêm nhanh · <b>1–6</b> chuyển trang · <b>Esc</b> đóng hộp thoại</div>
       </div></div>`;
     $("#importFile").addEventListener("change", async e => {
       const file = e.target.files[0]; if (!file) return;
       try {
-        const data = JSON.parse(await file.text());
-        if (!data.tasks || !data.notes) throw new Error("File không đúng định dạng Wind Planner");
-        S = data; normalize();
+        const next = Core.forImport(S, JSON.parse(await file.text()));
+        try { await snapshot("pre-import", S); } catch (err) { console.error(err); }
+        S = next; normalize();
         save(); render(); toast("Đã khôi phục dữ liệu", file.name);
+        syncSoon();
       } catch (err) { toast("Không nhập được", String(err.message || err)); }
+      e.target.value = ""; // chọn lại cùng file vẫn chạy
     });
     $("#setAlert").addEventListener("change", e => { S.settings.alertDefault = e.target.value; save(); });
     $("#setEvery").addEventListener("change", e => { S.settings.repeatEvery = +e.target.value; save(); });
     $("#setSound").addEventListener("change", async e => {
-      S.settings.sound = e.target.value; save();
+      S.device.sound = e.target.value; save();
       if (e.target.value === "custom" && !(await Sound.loadCustom())) return $("#soundFile").click();
       if (e.target.value === "link") { render(); const i = $("#soundUrl"); if (i && !i.value) return i.focus(); }
       Sound.play();
     });
-    $("#setVol").addEventListener("input", e => { S.settings.volume = +e.target.value / 100; $("#volHint").textContent = e.target.value + "%"; if (Sound.audio) Sound.audio.volume = Sound.vol(); save(); });
+    $("#setVol").addEventListener("input", e => { S.device.volume = +e.target.value / 100; $("#volHint").textContent = e.target.value + "%"; if (Sound.audio) Sound.audio.volume = Sound.vol(); save(); });
     $("#soundFile").addEventListener("change", async e => {
       const file = e.target.files[0]; if (!file) return;
       const max = isTauri() ? 15 : 3; // MB — bản web lưu trong localStorage nên giới hạn nhỏ
@@ -1059,7 +1099,7 @@
         // một số file (m4a, flac…) không có MIME → gắn audio/* để WebView phát được
         data = data.replace(/^data:[^;,]*/, "data:" + (/^audio\//.test(file.type) ? file.type : "audio/mpeg"));
         if (isTauri()) await invoke("save_sound", { data }); else localStorage.setItem(SOUND_KEY, data);
-        Sound.custom = data; S.settings.sound = "custom"; save(); render();
+        Sound.custom = data; S.device.sound = "custom"; save(); render();
         toast("Đã đặt nhạc báo thức", file.name); Sound.play("custom", 8000);
       } catch (err) { toast("Không dùng được file này", String(err.message || err)); }
     });
@@ -1068,7 +1108,7 @@
       su.addEventListener("input", () => { $("#linkHint").textContent = linkHint(su.value.trim()); });
       su.addEventListener("keydown", e => { if (e.key === "Enter") actions.saveSoundUrl(); });
     }
-    if (isTauri()) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu bản trước vào data.json.bak)"; }).catch(() => {});
+    if (isTauri()) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu mỗi ngày vào thư mục backups, giữ 7 ngày gần nhất)"; }).catch(() => {});
     autostartState().then(on => { const sw = $("#asSwitch"); if (sw && on != null) sw.classList.toggle("on", !!on); });
   }
   Object.assign(actions, {
@@ -1077,7 +1117,7 @@
     saveSoundUrl: () => {
       const url = $("#soundUrl").value.trim();
       if (url && !validUrl(url)) return toast("Link không hợp lệ", "Link phải bắt đầu bằng http:// hoặc https://");
-      S.settings.soundUrl = url; save();
+      S.device.soundUrl = url; save();
       toast(url ? "Đã lưu link nhạc" : "Đã xoá link nhạc", url ? (isAudioUrl(url) ? "Sẽ phát ngay trong app khi đến giờ" : "Sẽ mở link khi đến giờ") : "Báo thức dùng giai điệu có sẵn");
     },
     testSound: el => {
@@ -1096,14 +1136,23 @@
       } catch (e) { toast("Không đổi được", String(e)); }
     },
     exportData: () => {
-      const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify(Core.forExport(S), null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `wind-planner-${today()}.json`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       toast("Đã xuất file sao lưu", a.download);
     },
     importData: () => $("#importFile").click(),
     openDataDir: () => invoke("open_data_dir").catch(e => toast("Không mở được", String(e))),
-    resetData: async () => { if (await confirmBox("Xoá toàn bộ dữ liệu và bắt đầu lại? (Tài khoản Google vẫn giữ)")) { const g = S.google; S = sample(); normalize(); S.google = { ...g, deleted: [] }; save(); render(); } },
+    resetData: async () => {
+      if (!(await confirmBox("Xoá toàn bộ dữ liệu và bắt đầu lại? (Tài khoản Google vẫn giữ)"))) return;
+      try { await snapshot("pre-reset", S); } catch (e) { console.error(e); }
+      // Ghi dấu đã xoá cho mọi mục cũ, giữ tài khoản Google và cài đặt của máy
+      const g = S.google, device = S.device, removed = S.removed, now = Date.now();
+      Core.KINDS.forEach(k => S[k].forEach(x => removed[k].push({ id: x.id, deletedAt: now })));
+      S = sample(); normalize();
+      Object.assign(S, { google: { ...g, deleted: [] }, device, removed });
+      save(); render();
+    },
   });
 
   // ---------- GOOGLE CALENDAR (đồng bộ hai chiều) ----------
@@ -1383,14 +1432,16 @@
             for (const ev of r.items || []) {
               if (ev.status === "cancelled" || !ev.start) continue;
               const wid = ev.extendedProperties && ev.extendedProperties.private && ev.extendedProperties.private.windTaskId;
-              if (wid) { // sự kiện do Wind tạo -> cập nhật ngược vào việc
-                const t = findTask(wid); seen.add(wid);
-                if (t && !ev.recurringEventId && !t.gDirty && ev.updated > (t.gUpdated || "")) {
+              const t = wid && findTask(wid);
+              if (t) { // sự kiện do Wind tạo, máy này có việc tương ứng -> cập nhật ngược vào việc
+                seen.add(wid);
+                if (!ev.recurringEventId && !t.gDirty && ev.updated > (t.gUpdated || "")) {
                   const look = x => JSON.stringify([x.title, x.note, x.date, x.time, x.endTime, x.done]);
-                  const old = look(t); applyEventToTask(ev, t); if (look(t) !== old) updated++;
+                  const old = look(t); applyEventToTask(ev, t); if (look(t) !== old) { updated++; t.updatedAt = Date.now(); }
                 }
                 continue;
               }
+              // Sự kiện thường, hoặc do Wind ở máy khác tạo mà máy này không có việc -> hiện như sự kiện Google
               events.push(mapEvent(ev, acc, cal));
             }
             pageToken = r.nextPageToken || "";
@@ -1399,11 +1450,9 @@
         }
       }
       // 4) Việc đã bị xoá trên Google -> xoá trong Wind
-      S.tasks = S.tasks.filter(t => {
-        if (!t.gEventId || t.gDirty || !fullyFetched.has(t.gEmail) || seen.has(t.id)) return true;
-        if (!t.date || t.date < from || t.date > to) return true;
-        removed++; return false;
-      });
+      const goneOnGoogle = S.tasks.filter(t => t.gEventId && !t.gDirty && fullyFetched.has(t.gEmail) && !seen.has(t.id) && t.date && t.date >= from && t.date <= to);
+      goneOnGoogle.forEach(t => Core.removeItem(S, "tasks", t.id));
+      removed = goneOnGoogle.length;
       // So sánh với lần trước: chỉ khi có thay đổi mới vẽ lại và báo
       let added = 0, edited = 0;
       for (const e of events) { const b = before.get(e.id); if (b == null) added++; else if (b !== evKey(e)) edited++; before.delete(e.id); }
@@ -1543,7 +1592,7 @@
       if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
       return this.ctx;
     },
-    vol: () => Math.max(0, Math.min(1, S.settings.volume ?? .8)),
+    vol: () => Math.max(0, Math.min(1, S.device.volume ?? .8)),
     tone(f, at, dur, type, bell) {
       const ctx = this.ac(), v = this.vol() * .35;
       [[f, 1], ...(bell ? [[f * 2.76, .35], [f * 5.4, .12]] : [])].forEach(([fr, k]) => {
@@ -1570,7 +1619,7 @@
       this.timer = setTimeout(() => this.stop(), ms || 120000);
     },
     // opts.openLink: với link trang nghe nhạc, có mở trình duyệt lần này không (tránh mở cả chục tab khi báo lặp)
-    async play(kind = S.settings.sound || "melody", ms = 0, opts = {}) {
+    async play(kind = S.device.sound || "melody", ms = 0, opts = {}) {
       this.stop();
       if (kind === "off") return;
       if (kind === "custom") {
@@ -1579,7 +1628,7 @@
         kind = "melody"; // chưa chọn file → dùng giai điệu có sẵn
       }
       if (kind === "link") {
-        const url = S.settings.soundUrl;
+        const url = S.device.soundUrl;
         if (validUrl(url) && isAudioUrl(url)) return this.playSrc(url, ms);
         if (validUrl(url) && opts.openLink !== false) return openExternal(url);
         kind = "melody"; // chưa có link, hoặc lần nhắc lại của link trang web → giai điệu có sẵn
@@ -1756,6 +1805,7 @@
   (async () => {
     S = await load();
     normalize();
+    Core.pruneRemoved(S);
     restoreUIState();
     const cleaned = cleanSamples();
     if (cleaned) setTimeout(() => toast("Đã dọn việc mẫu", `${cleaned} việc mẫu đã được xoá (cả bản trên Google Calendar)`), 800);
@@ -1764,8 +1814,8 @@
     checkReminders();
     if (S.settings.notify) askNotifyPermission();
     // Lần đầu chạy bản .exe: bật mở cùng Windows
-    if (isTauri() && !S.settings.autostartInit) {
-      S.settings.autostartInit = true; save();
+    if (isTauri() && !S.device.autostartInit) {
+      S.device.autostartInit = true; save();
       invoke("plugin:autostart|enable").catch(() => {});
     }
     if (isTauri() && S.google.accounts.length) { setTimeout(() => syncGoogle(), 1500); }

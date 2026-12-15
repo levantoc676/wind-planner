@@ -21,31 +21,113 @@ fn data_file(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join("data.json"))
 }
 
+// Bản dev dùng identifier riêng (vn.wind.planner.dev, xem tauri.dev.conf.json) nên có thư mục dữ liệu riêng.
+// Lần đầu chạy bản dev: đọc một bản sao từ thư mục của bản cài, không bao giờ ghi vào đó.
+const DEV_SUFFIX: &str = ".dev";
+
+fn prod_file(app: &AppHandle, name: &str) -> Option<PathBuf> {
+    let id = &app.config().identifier;
+    let prod_id = id.strip_suffix(DEV_SUFFIX)?;
+    let dir = app.path().app_data_dir().ok()?;
+    Some(dir.with_file_name(prod_id).join(name))
+}
+
+fn read_json(p: &std::path::Path) -> Option<String> {
+    let s = std::fs::read_to_string(p).ok()?;
+    serde_json::from_str::<Value>(&s).ok().map(|_| s)
+}
+
+fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = data_file(app)?.with_file_name("backups");
+    std::fs::create_dir_all(&dir).map_err(err)?;
+    Ok(dir)
+}
+
+/// Giữ lại `keep` file mới nhất có tên bắt đầu bằng `prefix` (tên file chứa ngày/giờ nên sắp theo tên là theo thời gian)
+fn prune_backups(dir: &std::path::Path, prefix: &str, keep: usize) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    let mut names: Vec<String> = rd
+        .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().to_string()))
+        .filter(|n| n.starts_with(prefix) && n.ends_with(".json"))
+        .collect();
+    names.sort();
+    names.reverse();
+    for n in names.into_iter().skip(keep) {
+        let _ = std::fs::remove_file(dir.join(n));
+    }
+}
+
+const DAILY_PREFIX: &str = "data-";
+const DAILY_KEEP: usize = 7;
+const SNAP_PREFIX: &str = "snap-";
+const SNAP_KEEP: usize = 10;
+
+fn is_day(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 10 && b.iter().enumerate().all(|(i, c)| if i == 4 || i == 7 { *c == b'-' } else { c.is_ascii_digit() })
+}
+
 #[tauri::command]
 fn load_data(app: AppHandle) -> Result<Option<String>, String> {
     let p = data_file(&app)?;
     if !p.exists() {
-        return Ok(None);
+        return Ok(prod_file(&app, "data.json").and_then(|f| read_json(&f)));
     }
-    match std::fs::read_to_string(&p) {
-        Ok(s) if serde_json::from_str::<Value>(&s).is_ok() => Ok(Some(s)),
-        // File hỏng -> thử bản sao lưu gần nhất
-        _ => {
-            let bak = p.with_extension("json.bak");
-            Ok(std::fs::read_to_string(bak).ok())
-        }
+    if let Some(s) = read_json(&p) {
+        return Ok(Some(s));
     }
+    // File hỏng -> thử data.json.bak, rồi tới bản sao lưu hằng ngày mới nhất
+    if let Some(s) = read_json(&p.with_extension("json.bak")) {
+        return Ok(Some(s));
+    }
+    let dir = backup_dir(&app)?;
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .map_err(err)?
+        .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().to_string()))
+        .filter(|n| n.starts_with(DAILY_PREFIX) && n.ends_with(".json"))
+        .collect();
+    names.sort();
+    Ok(names.iter().rev().find_map(|n| read_json(&dir.join(n))))
 }
 
+/// Ghi data.json an toàn (ghi file tạm rồi đổi tên). `day` (YYYY-MM-DD, giờ máy):
+/// lần lưu đầu tiên trong ngày chép bản cũ vào backups/data-<day>.json, giữ 7 ngày gần nhất.
 #[tauri::command]
-fn save_data(app: AppHandle, data: String) -> Result<(), String> {
+fn save_data(app: AppHandle, data: String, day: Option<String>) -> Result<(), String> {
     let p = data_file(&app)?;
     let tmp = p.with_extension("json.tmp");
     std::fs::write(&tmp, data.as_bytes()).map_err(err)?;
-    if p.exists() {
-        let _ = std::fs::copy(&p, p.with_extension("json.bak"));
+    if let Some(old) = read_json(&p) {
+        let _ = std::fs::write(p.with_extension("json.bak"), old.as_bytes());
+        if let Some(day) = day.filter(|d| is_day(d)) {
+            if let Ok(dir) = backup_dir(&app) {
+                let f = dir.join(format!("{DAILY_PREFIX}{day}.json"));
+                if !f.exists() {
+                    let _ = std::fs::write(&f, old.as_bytes());
+                    prune_backups(&dir, DAILY_PREFIX, DAILY_KEEP);
+                }
+            }
+        }
     }
     std::fs::rename(&tmp, &p).map_err(err)
+}
+
+/// Chụp một bản sao lưu có tên (trước khi chuyển đổi dữ liệu, trước khi khôi phục từ file…), giữ 10 bản gần nhất
+#[tauri::command]
+fn backup_data(app: AppHandle, name: String, data: String) -> Result<String, String> {
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err("Tên bản sao lưu không hợp lệ".into());
+    }
+    serde_json::from_str::<Value>(&data).map_err(err)?;
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(err)?
+        .as_secs();
+    let dir = backup_dir(&app)?;
+    let f = dir.join(format!("{SNAP_PREFIX}{secs}-{name}.json"));
+    std::fs::write(&f, data.as_bytes()).map_err(err)?;
+    prune_backups(&dir, SNAP_PREFIX, SNAP_KEEP);
+    Ok(f.to_string_lossy().to_string())
 }
 
 #[tauri::command]
@@ -69,7 +151,12 @@ fn save_sound(app: AppHandle, data: String) -> Result<(), String> {
 
 #[tauri::command]
 fn load_sound(app: AppHandle) -> Result<Option<String>, String> {
-    Ok(std::fs::read_to_string(sound_file(&app)?).ok())
+    let p = sound_file(&app)?;
+    if !p.exists() {
+        // Bản dev lần đầu: dùng nhạc đã chọn ở bản cài
+        return Ok(prod_file(&app, "alarm-sound.txt").and_then(|f| std::fs::read_to_string(f).ok()));
+    }
+    Ok(std::fs::read_to_string(p).ok())
 }
 
 fn open_target(target: &str) -> Result<(), String> {
@@ -272,6 +359,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_data,
             save_data,
+            backup_data,
             data_path,
             open_url,
             open_data_dir,

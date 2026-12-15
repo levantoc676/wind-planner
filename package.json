@@ -5,8 +5,9 @@
   "description": "Kế hoạch, ghi chú, thói quen, học tập, tập trung, chi tiêu — tất cả trong một app",
   "scripts": {
     "tauri": "tauri",
-    "dev": "tauri dev",
-    "build": "tauri build"
+    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "build": "tauri build",
+    "test": "node --test test/"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"
