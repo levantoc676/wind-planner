@@ -533,7 +533,7 @@
   function renderPlan() {
     const m = UI.month;
     main.innerHTML = `
-      <div class="page-head"><h1>Kế hoạch</h1><div class="sub">${WD[new Date().getDay()]}, ${vnDate(today())}</div><div class="spacer"></div><button class="btn primary" data-act="addOn" data-ds="${today()}">+ Thêm việc <span style="opacity:.55;font-weight:500">(N)</span></button></div>
+      <div class="page-head"><h1>Kế hoạch</h1><div class="sub">${WD[new Date().getDay()]}, ${vnDate(today())}</div><div class="spacer"></div><button class="btn" data-act="aiOpen" title="Gõ một câu, AI tách thành các việc (Ctrl+J)">✨ AI</button><button class="btn primary" data-act="addOn" data-ds="${today()}">+ Thêm việc <span style="opacity:.55;font-weight:500">(N)</span></button></div>
       <div class="plan ${UI.planMode === "month" ? "mode-month" : ""}">
         <div class="panel left">
           <div class="seg"><button class="${UI.planTab === "inbox" ? "on" : ""}" data-act="planTab" data-v="inbox">Kho công việc</button><button class="${UI.planTab === "reminder" ? "on" : ""}" data-act="planTab" data-v="reminder">Nhắc nhở</button></div>
@@ -1078,9 +1078,10 @@
       <div class="field"><label>Mô tả</label><textarea class="input" name="desc" placeholder="Mục tiêu, tài liệu…">${esc(c.desc)}</textarea></div>
       <div class="row" style="align-items:flex-end"><div class="field" style="flex:1"><label>Ưu tiên</label><select class="input" name="priority">${[1, 2, 3].map(p => `<option value="${p}" ${(c.priority || 2) === p ? "selected" : ""}>${PRIO[p]}${p === 1 ? " (học trước)" : ""}</option>`).join("")}</select></div>
         <label class="chk" style="padding-bottom:12px"><input type="checkbox" name="paused" ${c.paused ? "checked" : ""}/> Tạm dừng môn này</label></div>
-      ${isNew ? `<div class="field"><label>Nhiệm vụ và buổi học (có thể bỏ trống)</label><textarea class="input" name="outline" rows="7" placeholder="${OUTLINE_HINT}"></textarea>${outlineHelp}</div>` : ""}
+      ${isNew ? `<div class="field"><label class="row" style="justify-content:space-between">Nhiệm vụ và buổi học (có thể bỏ trống)<button type="button" class="btn tiny" data-ai-outline>✨ AI gợi ý</button></label><textarea class="input" name="outline" rows="7" placeholder="${OUTLINE_HINT}"></textarea>${outlineHelp}</div>` : ""}
       <div class="foot"><button type="button" class="btn" id="cc">Huỷ</button><button class="btn primary">${isNew ? "Tạo môn" : "Lưu"}</button></div></form>`, m => {
       $("#cc", m).onclick = closeModal;
+      wireAiOutline(m, () => $("input[name=title]", m).value.trim(), () => $("textarea[name=desc]", m).value.trim());
       $("#cf", m).addEventListener("submit", e => {
         e.preventDefault(); const f = new FormData(e.target);
         Object.assign(c, { title: f.get("title").trim(), desc: f.get("desc").trim(), priority: Number(f.get("priority")) || 2, paused: !!f.get("paused") }); Core.touch(c);
@@ -1091,10 +1092,11 @@
   }
   function outlineModal(c) {
     openModal(`<h2>Dán danh sách · ${esc(c.title)}</h2><form class="stack" id="of">
-      <div class="field"><label>Nhiệm vụ và buổi học</label><textarea class="input" name="outline" rows="10" required placeholder="${OUTLINE_HINT}"></textarea>${outlineHelp}</div>
+      <div class="field"><label class="row" style="justify-content:space-between">Nhiệm vụ và buổi học<button type="button" class="btn tiny" data-ai-outline>✨ AI gợi ý</button></label><textarea class="input" name="outline" rows="10" required placeholder="${OUTLINE_HINT}"></textarea>${outlineHelp}</div>
       <div class="muted" id="ofPrev"></div>
       <div class="foot"><button type="button" class="btn" id="oc">Huỷ</button><button class="btn primary">Thêm vào môn</button></div></form>`, m => {
       $("#oc", m).onclick = closeModal;
+      wireAiOutline(m, () => c.title, () => c.desc || "");
       const ta = $("textarea", m), prev = $("#ofPrev", m);
       ta.addEventListener("input", () => { const it = Core.parseOutline(ta.value); prev.textContent = it.length ? `Sẽ thêm ${it.length} nhiệm vụ, ${it.reduce((a, q) => a + q.sessions.length, 0)} buổi học.` : ""; });
       $("#of", m).addEventListener("submit", e => {
@@ -1638,13 +1640,13 @@
   }
 
   // Nhóm trong trang Cài đặt. Thêm mục mới: viết vào hàm của nhóm tương ứng trong SET_BODY và gắn sự kiện trong wireSettings.
-  const SET_GROUPS = [["general", "Chung"], ["notify", "Thông báo & âm thanh"], ["data", "Dữ liệu"], ["keys", "Phím tắt"]];
+  const SET_GROUPS = [["general", "Chung"], ["notify", "Thông báo & âm thanh"], ["data", "Dữ liệu"], ["ai", "AI"], ["keys", "Phím tắt"]];
   const SET_TAB_KEY = "wind-settings-tab";
   const setTab = () => { const t = localStorage.getItem(SET_TAB_KEY); return SET_GROUPS.some(g => g[0] === t) ? t : "general"; };
   const row = (title, sub, control = "", attrs = "") => `<div class="panel setting" ${attrs}><div class="t"><b>${title}</b><small>${sub}</small></div>${control}</div>`;
   const SHORTCUTS = [
     ["N", "Thêm việc"], ["Ctrl + K", "Thêm nhanh trong Kế hoạch"], ["1 … 6", "Chuyển trang: Kế hoạch, Ghi chú, Thói quen, Học tập, Tập trung, Chi tiêu"],
-    ["Alt + ←", "Quay lại màn hình trước"], ["Esc", "Đóng hộp thoại"], ["Ctrl + Enter", "Lưu ô Ghi nhanh thành ghi chú"],
+    ["Ctrl + J", "Tạo việc bằng AI"], ["Alt + ←", "Quay lại màn hình trước"], ["Esc", "Đóng hộp thoại"], ["Ctrl + Enter", "Lưu ô Ghi nhanh thành ghi chú"],
   ];
   const kbd = s => s.split(" ").map(p => /^[+…]$/.test(p) ? `<span class="muted">${p}</span>` : `<kbd>${esc(p)}</kbd>`).join(" ");
   const SET_BODY = {
@@ -1682,6 +1684,17 @@
       row("Khôi phục dữ liệu", "Nhập lại từ file JSON đã sao lưu (ghi đè dữ liệu hiện tại, giữ tài khoản Google đang đăng nhập)",
         `<button class="btn" data-act="importData">Nhập file</button><input type="file" id="importFile" accept=".json,application/json" hidden/>`),
       row("Xoá toàn bộ dữ liệu", "Bắt đầu lại từ đầu với dữ liệu mẫu", `<button class="btn danger" data-act="resetData">Đặt lại</button>`),
+    ],
+    ai: () => [
+      `<div class="panel setting ai-set"><div class="t"><b>Key Gemini của bạn</b><small id="aiKeyHint">Đang kiểm tra…</small>
+        <ol class="ai-steps"><li>Mở <a href="#" data-act="gLinkOpen" data-url="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> và đăng nhập Google.</li>
+          <li>Bấm <b>Create API key</b> rồi chép key.</li>
+          <li>Dán vào ô dưới, bấm <b>Lưu</b>. Key ${isTauri() ? "được cất trong Windows Credential Manager" : "chỉ lưu trong trình duyệt này"}, không nằm trong file sao lưu hay Google Drive.</li></ol>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap"><input class="in" id="aiKeyIn" type="password" autocomplete="off" placeholder="Dán key Gemini…" style="flex:1;min-width:220px"/>
+          <button class="btn primary" data-act="aiSaveKey">Lưu</button><button class="btn" data-act="aiTestKey">Kiểm tra key</button><button class="btn danger" data-act="aiDelKey">Xoá key</button></div></div></div>`,
+      row("Model", `Model Gemini dùng để tạo việc. Để trống = ${Core.AI_MODEL_DEFAULT}`, `<input class="in" id="aiModel" value="${esc(S.settings.aiModel || "")}" placeholder="${Core.AI_MODEL_DEFAULT}" style="width:200px"/>`),
+      row("Tạo việc bằng AI", "Gõ một câu như “mai 3h chiều họp nhóm, thứ 6 nộp báo cáo”. AI tách thành các việc để bạn xem, sửa rồi mới thêm. Phím tắt Ctrl+J.", `<button class="btn" data-act="aiOpen">✨ Dùng thử</button>`),
+      `<div class="muted" style="padding:0 4px;font-size:13px">Câu bạn nhập được gửi tới Google Gemini bằng key của bạn. Lượt dùng miễn phí do Google giới hạn theo key.</div>`,
     ],
     keys: () => [
       `<div class="panel keys">${SHORTCUTS.map(([k, v]) => `<div class="key-row"><span>${esc(v)}</span><span class="key-k">${kbd(k)}</span></div>`).join("")}</div>`,
@@ -1756,6 +1769,8 @@
     on("#soundUrl", "keydown", e => { if (e.key === "Enter") actions.saveSoundUrl(); });
     if (isTauri() && $("#dataPath")) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu mỗi ngày vào thư mục backups, giữ 7 ngày gần nhất)"; }).catch(() => {});
     updateUpdUI();
+    on("#aiModel", "change", e => { S.settings.aiModel = e.target.value.trim(); save(); });
+    if ($("#aiKeyHint")) aiKey().then(k => { const el = $("#aiKeyHint"); if (el) el.textContent = k ? `Đã có key (${k.slice(0, 4)}…${k.slice(-4)}). Bấm Kiểm tra key để thử.` : "Chưa có key. Làm theo 3 bước dưới (miễn phí)."; });
     on("#driveAcc", "change", e => {
       Object.assign(S.google.drive, { email: e.target.value, folderId: "", fileId: "", seen: {}, lastSync: 0, lastHash: "", since: 0 });
       save(); render(); if (driveAcc()) syncDrive(true);
@@ -2315,6 +2330,150 @@
   });
   window.addEventListener("online", () => driveSoon(1000));
 
+  // ---------- AI: tạo việc bằng một câu (H1–H4, H8, H9), gợi ý nhiệm vụ cho môn học (H11) ----------
+  // Key Gemini của riêng người dùng: bản .exe cất trong Windows Credential Manager, bản web trong localStorage. Không có trong data.json, sao lưu, Drive.
+  const AI_KEY_LS = "wind-ai-key", AI_OK_LS = "wind-ai-ok", AI_SECRET = "ai:gemini";
+  const AI = { key: null, loaded: false };
+  async function aiKey() {
+    if (AI.loaded) return AI.key;
+    try { AI.key = isTauri() && Secrets.ok ? await invoke("secret_get", { key: AI_SECRET }) : localStorage.getItem(AI_KEY_LS); AI.loaded = true; }
+    catch (e) { console.error(e); AI.key = null; }
+    return AI.key;
+  }
+  async function setAiKey(k) {
+    if (isTauri() && Secrets.ok) await invoke(k ? "secret_set" : "secret_delete", k ? { key: AI_SECRET, value: k } : { key: AI_SECRET });
+    else if (k) localStorage.setItem(AI_KEY_LS, k); else localStorage.removeItem(AI_KEY_LS);
+    AI.key = k || null; AI.loaded = true;
+  }
+  const aiModel = () => S.settings.aiModel || Core.AI_MODEL_DEFAULT;
+  const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models";
+  async function aiFetch(url, opts, key) {
+    let r;
+    try { r = await fetch(url, { ...opts, headers: { "Content-Type": "application/json", "x-goog-api-key": key } }); }
+    catch (e) { throw new Error(Core.aiErrorText(0)); }
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(Core.aiErrorText(r.status, body.error && body.error.message));
+    return body;
+  }
+  async function gemini(prompt, schema) {
+    const key = await aiKey();
+    if (!key) { const e = new Error("Chưa có key Gemini. Thêm key ở Cài đặt → AI."); e.noKey = true; throw e; }
+    const body = await aiFetch(`${GEMINI}/${enc(aiModel())}:generateContent`, { method: "POST", body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.2 },
+    }) }, key);
+    const c = (body.candidates || [])[0];
+    return ((c && c.content && c.content.parts) || []).map(p => p.text || "").join("");
+  }
+  // Lần đầu dùng: báo rõ câu nhập được gửi tới Google Gemini (H8)
+  function aiConsent(next) {
+    if (localStorage.getItem(AI_OK_LS)) return next();
+    openModal(`<h2>Trước khi dùng AI</h2><div class="stack">
+      <p style="margin:0">Câu bạn nhập (hoặc tên môn học) sẽ được gửi tới <b>Google Gemini</b> bằng key của bạn để AI tạo việc. Không nên nhập mật khẩu, số tài khoản hay thông tin nhạy cảm.</p>
+      <p class="muted" style="margin:0">Các dữ liệu khác trong Wind Planner không được gửi đi. Bạn luôn xem và sửa kết quả trước khi lưu.</p></div>
+      <div class="foot"><button class="btn" id="acNo">Huỷ</button><button class="btn primary" id="acOk">Đã hiểu, tiếp tục</button></div>`, m => {
+      $("#acNo", m).onclick = closeModal;
+      $("#acOk", m).onclick = () => { localStorage.setItem(AI_OK_LS, "1"); closeModal(); next(); };
+    });
+  }
+  const aiErrBox = (e, m) => {
+    const html = `<div class="ai-err">${esc(e.message)}${e.noKey ? ` <button class="btn tiny" data-ai-set>Mở Cài đặt → AI</button>` : ""}</div>`;
+    setTimeout(() => { const b = m.querySelector("[data-ai-set]"); if (b) b.onclick = () => { closeModal(); localStorage.setItem(SET_TAB_KEY, "ai"); switchView("settings"); }; });
+    return html;
+  };
+  function aiTaskModal() {
+    openModal(`<h2>✨ Tạo việc bằng AI</h2><div class="stack">
+      <textarea class="input" id="aiText" rows="3" placeholder="VD: mai 3h chiều họp nhóm ở phòng 2, thứ 6 nộp báo cáo quan trọng, mỗi sáng thứ 2 chạy bộ"></textarea>
+      <div class="row"><small class="muted" style="flex:1">Ctrl+Enter để tạo · câu được gửi tới Google Gemini · xem và sửa trước khi thêm</small><button class="btn primary" id="aiGo">Tạo</button></div>
+      <div id="aiOut"></div></div>
+      <div class="foot"><button class="btn" id="aiClose">Đóng</button><button class="btn primary" id="aiSave" disabled>Thêm vào kế hoạch</button></div>`, m => {
+      m.classList.add("wide");
+      let items = [];
+      const out = $("#aiOut", m), ta = $("#aiText", m), go = $("#aiGo", m), saveBtn = $("#aiSave", m);
+      const ready = () => { saveBtn.disabled = !items.some(t => t.on && t.title.trim()); };
+      const opts = (obj, v) => Object.entries(obj).map(([k, n]) => `<option value="${k}" ${k === v ? "selected" : ""}>${n}</option>`).join("");
+      const draw = () => {
+        out.innerHTML = `<div class="ai-list">${items.map((t, i) => `<div class="ai-card" data-i="${i}">
+          <input type="checkbox" data-f="on" ${t.on ? "checked" : ""} title="Thêm việc này"/>
+          <div class="ai-f"><input class="input ai-title" data-f="title" value="${esc(t.title)}"/>
+            <div class="ai-row"><input class="input" type="date" data-f="date" value="${t.date}"/><input class="input" type="time" data-f="time" value="${t.time}"/><span class="muted">–</span><input class="input" type="time" data-f="endTime" value="${t.endTime}"/>
+              <select class="input" data-f="cat">${opts(CATS, t.cat)}</select><select class="input" data-f="repeat">${opts(REPEAT, t.repeat)}</select>
+              <label class="chk"><input type="checkbox" data-f="star" ${t.star ? "checked" : ""}/> Quan trọng</label></div>
+            <input class="input" data-f="note" value="${esc(t.note)}" placeholder="Ghi chú (không bắt buộc)"/></div></div>`).join("")}</div>
+          <small class="muted">Không có ngày thì việc vào Kho công việc.</small>`;
+        ready();
+      };
+      const edit = e => { const card = e.target.closest(".ai-card"), f = e.target.dataset.f; if (!card || !f) return; items[+card.dataset.i][f] = e.target.type === "checkbox" ? e.target.checked : e.target.value; ready(); };
+      out.addEventListener("input", edit); out.addEventListener("change", edit);
+      const run = async () => {
+        const text = ta.value.trim(); if (!text) return ta.focus();
+        go.disabled = true; go.textContent = "Đang nghĩ…"; out.innerHTML = `<div class="muted">Đang gửi tới Gemini…</div>`; items = []; ready();
+        try {
+          const r = Core.validateAiTasks(await gemini(Core.aiTaskPrompt(text, new Date(), TZ), Core.AI_TASK_SCHEMA), today());
+          items = r.tasks.map(t => ({ ...t, on: true }));
+          if (items.length) draw(); else out.innerHTML = `<div class="ai-err">AI chưa hiểu câu này. Thử viết rõ hơn: làm gì, ngày nào, mấy giờ.</div>`;
+        } catch (e) { out.innerHTML = aiErrBox(e, m); } // câu đã gõ vẫn giữ nguyên trong ô
+        finally { go.disabled = false; go.textContent = "Tạo lại"; }
+      };
+      go.onclick = run;
+      ta.addEventListener("keydown", e => { if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); run(); } });
+      $("#aiClose", m).onclick = closeModal;
+      saveBtn.onclick = () => {
+        const ok = items.filter(t => t.on && t.title.trim());
+        ok.forEach(t => S.tasks.push(dirty(newTask({ title: t.title.trim(), date: t.date || null, time: t.date ? t.time : "", endTime: t.date && t.time && t.endTime > t.time ? t.endTime : "",
+          cat: t.cat, star: !!t.star, repeat: t.date ? t.repeat : "none", note: t.note.trim() }))));
+        save(); closeModal(); render(); toast(`Đã thêm ${ok.length} việc`, ok.map(t => t.title).join(", "));
+      };
+    });
+  }
+  // Nút "✨ AI gợi ý" trong hộp môn học: điền danh sách nhiệm vụ và buổi học vào ô để xem, sửa trước khi lưu (H11)
+  function wireAiOutline(m, getTitle, getDetail) {
+    const btn = $("[data-ai-outline]", m), ta = $("textarea[name=outline]", m);
+    if (!btn || !ta) return;
+    const go = async title => {
+      btn.disabled = true; btn.textContent = "Đang nghĩ…";
+      try {
+        const text = Core.aiCourseToOutline(await gemini(Core.aiCoursePrompt(title, getDetail()), Core.AI_COURSE_SCHEMA));
+        if (!text) throw new Error("AI chưa gợi ý được. Thử thêm mô tả: mục tiêu, trình độ, thời gian.");
+        ta.value = ta.value.trim() ? ta.value.trim() + "\n" + text : text;
+        ta.dispatchEvent(new Event("input"));
+      } catch (e) { toast("AI chưa gợi ý được", e.message); }
+      finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = "✨ AI gợi ý"; } }
+    };
+    btn.onclick = () => {
+      const title = getTitle();
+      if (!title) { toast("Nhập tên môn trước", "AI cần biết môn học là gì"); return; }
+      if (localStorage.getItem(AI_OK_LS)) return go(title);
+      // Lần đầu: báo ngay trong hộp này (mở hộp khác sẽ mất phần đang gõ) — H8
+      if (m.querySelector(".ai-note")) return;
+      const note = document.createElement("div"); note.className = "ai-note";
+      note.innerHTML = `Tên môn và mô tả sẽ được gửi tới <b>Google Gemini</b> bằng key của bạn. Không nên nhập thông tin nhạy cảm. <button type="button" class="btn tiny">Đã hiểu, tiếp tục</button>`;
+      ta.closest(".field").appendChild(note);
+      note.querySelector("button").onclick = () => { localStorage.setItem(AI_OK_LS, "1"); note.remove(); go(getTitle()); };
+    };
+  }
+  Object.assign(actions, {
+    aiOpen: () => aiConsent(aiTaskModal),
+    aiSaveKey: async () => {
+      const k = ($("#aiKeyIn").value || "").trim();
+      if (!k) return toast("Chưa nhập key");
+      try { await setAiKey(k); $("#aiKeyIn").value = ""; render(); toast("Đã lưu key Gemini", "Bấm Kiểm tra key để thử"); }
+      catch (e) { toast("Không lưu được key", String(e.message || e)); }
+    },
+    aiDelKey: async () => { try { await setAiKey(null); render(); toast("Đã xoá key Gemini"); } catch (e) { toast("Không xoá được key", String(e.message || e)); } },
+    aiTestKey: async el => {
+      const k = ($("#aiKeyIn").value || "").trim() || await aiKey();
+      if (!k) return toast("Chưa có key", "Dán key vào ô rồi bấm Kiểm tra");
+      el.disabled = true; el.textContent = "Đang kiểm tra…";
+      try {
+        const r = await aiFetch(`${GEMINI}?pageSize=200`, { method: "GET" }, k);
+        const has = (r.models || []).some(x => x.name === "models/" + aiModel());
+        toast("Key dùng được ✓", has ? `Có model ${aiModel()}` : `Key đúng nhưng không thấy model ${aiModel()}. Kiểm tra tên model.`);
+      } catch (e) { toast("Key chưa dùng được", e.message); }
+      finally { el.disabled = false; el.textContent = "Kiểm tra key"; }
+    },
+  });
+
   // ---------- TÀI KHOẢN ----------
   function renderAccounts() {
     const g = S.google, ready = !!(gCid() && gSec());
@@ -2697,6 +2856,7 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault(); switchView("plan"); $("#quickAdd input[name=title]").focus(); return;
     }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j" && !$("#modalRoot").children.length) { e.preventDefault(); return actions.aiOpen(); }
     if (e.altKey && e.key === "ArrowLeft" && UI.history.length) { e.preventDefault(); return goBack(); }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || $("#modalRoot").children.length) return;
     if (e.key === "n" || e.key === "N") { e.preventDefault(); taskModal(null, today()); }

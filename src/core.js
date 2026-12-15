@@ -614,7 +614,106 @@
   }
   const MONEY_CSV_SAMPLE = [CSV_HEADER, ["15/12/2026", "Chi", "45000", "Ăn uống", "Phở sáng"], ["15/12/2026", "Thu", "15.000.000", "Lương", "Lương tháng 12"]];
 
-  return { forDrive, mergeData, gEventIdFor, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+  // ---------- AI (Gemini): tạo việc từ một câu, chia nhỏ môn học ----------
+  const AI_MODEL_DEFAULT = "gemini-2.5-flash";
+  const AI_CATS = ["work", "study", "life"], AI_REPEAT = ["none", "daily", "weekly", "monthly"];
+  // Schema rút gọn khớp với việc trong app (H1). Gemini nhận kiểu OpenAPI viết hoa.
+  const AI_TASK_SCHEMA = {
+    type: "OBJECT", required: ["tasks"],
+    properties: {
+      tasks: { type: "ARRAY", items: { type: "OBJECT", required: ["title"], properties: {
+        title: { type: "STRING", description: "Tên việc ngắn gọn, không chứa ngày giờ" },
+        date: { type: "STRING", description: "YYYY-MM-DD, rỗng nếu không nói ngày" },
+        time: { type: "STRING", description: "HH:MM 24 giờ, rỗng nếu không nói giờ" },
+        endTime: { type: "STRING", description: "HH:MM giờ kết thúc, rỗng nếu không nói" },
+        cat: { type: "STRING", enum: AI_CATS },
+        star: { type: "BOOLEAN", description: "true nếu người dùng nói quan trọng/gấp" },
+        repeat: { type: "STRING", enum: AI_REPEAT },
+        note: { type: "STRING" },
+      } } },
+    },
+  };
+  const AI_COURSE_SCHEMA = {
+    type: "OBJECT", required: ["quests"],
+    properties: { quests: { type: "ARRAY", items: { type: "OBJECT", required: ["title", "sessions"], properties: {
+      title: { type: "STRING", description: "Nhiệm vụ: một phần kiến thức hoặc kết quả cụ thể" },
+      sessions: { type: "ARRAY", items: { type: "STRING", description: "Việc làm trong một buổi học khoảng 45-60 phút" } },
+    } } } },
+  };
+  const WD_VI = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+
+  /** Lời nhắc tạo việc (H2): kèm ngày giờ hiện tại, múi giờ và cách hiểu ngày tương đối */
+  function aiTaskPrompt(text, now = new Date(), tz = "Asia/Ho_Chi_Minh") {
+    const d = ymdOf(now), hm = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+    const week = [...Array(14)].map((_, i) => { const x = plusDays(d, i); return `${WD_VI[dateOf(x).getDay()]} ${x}`; }).join(", ");
+    return [
+      "Bạn chuyển câu tiếng Việt của người dùng thành danh sách việc cần làm cho app lập kế hoạch. Chỉ trả JSON đúng schema.",
+      `Bây giờ: ${WD_VI[now.getDay()]} ${d} ${hm}, múi giờ ${tz}. 14 ngày tới: ${week}.`,
+      "Quy tắc:",
+      "- Một câu có thể có nhiều việc: tách thành nhiều phần tử.",
+      "- \"mai\" = ngày mai, \"mốt\" = ngày kia, \"thứ 6\" = thứ sáu gần nhất từ hôm nay trở đi (nếu hôm nay là thứ sáu và giờ đã qua thì là tuần sau), \"thứ 6 tuần sau\" = thứ sáu của tuần sau.",
+      "- \"sáng\" không nói giờ = 08:00, \"trưa\" = 12:00, \"chiều\" = 15:00, \"tối\" = 20:00. \"3h chiều\" = 15:00. Không nói giờ thì để rỗng.",
+      "- \"mỗi ngày/hằng ngày\" = daily; \"mỗi thứ 2/hằng tuần\" = weekly với date là lần đầu tiên; \"hằng tháng/mỗi ngày 5\" = monthly. Việc lặp mà không nói ngày thì date là lần gần nhất từ hôm nay.",
+      "- cat: work (công việc), study (học, ôn, đọc tài liệu, khoá học), life (gia đình, sức khoẻ, mua sắm, việc cá nhân).",
+      "- title ngắn gọn, viết hoa chữ đầu, bỏ phần ngày giờ khỏi title. note chỉ chứa chi tiết thêm (địa điểm, người liên quan), không thì rỗng.",
+      "Câu của người dùng:",
+      String(text || "").slice(0, 2000),
+    ].join("\n");
+  }
+  function aiCoursePrompt(title, detail) {
+    return [
+      "Bạn là người lập lộ trình học. Chia môn học sau thành các nhiệm vụ (mỗi nhiệm vụ là một phần kiến thức hoặc kết quả cụ thể), mỗi nhiệm vụ gồm các buổi học khoảng 45-60 phút.",
+      "Mỗi buổi là một việc làm cụ thể bắt đầu bằng động từ (Đọc, Xem, Làm bài tập, Viết, Ôn…). Từ 3 đến 10 nhiệm vụ, mỗi nhiệm vụ 1 đến 6 buổi. Viết tiếng Việt. Chỉ trả JSON đúng schema.",
+      `Môn học: ${String(title || "").slice(0, 200)}`,
+      detail ? `Mục tiêu, trình độ, thời gian: ${String(detail).slice(0, 1000)}` : "",
+    ].filter(Boolean).join("\n");
+  }
+  const validHM = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+  const normHM = s => { const m = /^(\d{1,2})[:hg](\d{2})?$/.exec(String(s || "").trim().toLowerCase()); if (!m) return ""; const v = `${pad2(m[1])}:${m[2] || "00"}`; return validHM(v) ? v : ""; };
+  /** Kiểm tra và chuẩn hoá kết quả AI (H2). Trả về { tasks, dropped } — không bao giờ ném lỗi với dữ liệu lạ */
+  function validateAiTasks(json, today) {
+    let obj = json;
+    if (typeof obj === "string") { try { obj = JSON.parse(obj.replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { return { tasks: [], dropped: 0 }; } }
+    const list = Array.isArray(obj) ? obj : obj && Array.isArray(obj.tasks) ? obj.tasks : [];
+    const tasks = []; let dropped = 0;
+    for (const x of list.slice(0, 20)) {
+      const title = String((x && x.title) || "").trim().slice(0, 200);
+      if (!title) { dropped++; continue; }
+      let date = parseDate(x.date) || "";
+      const time = normHM(x.time);
+      let endTime = normHM(x.endTime);
+      if (!time || endTime <= time) endTime = "";
+      const repeat = AI_REPEAT.includes(x.repeat) ? x.repeat : "none";
+      if (repeat !== "none" && !date) date = today;
+      tasks.push({ title, date, time, endTime, cat: AI_CATS.includes(x.cat) ? x.cat : "work", star: x.star === true, repeat, note: String(x.note || "").trim().slice(0, 1000) });
+    }
+    return { tasks, dropped };
+  }
+  /** Kết quả chia nhỏ môn học → chữ dạng danh sách (dán vào ô "Nhiệm vụ và buổi học" để xem, sửa trước khi lưu) */
+  function aiCourseToOutline(json) {
+    let obj = json;
+    if (typeof obj === "string") { try { obj = JSON.parse(obj); } catch (e) { return ""; } }
+    const qs = obj && Array.isArray(obj.quests) ? obj.quests : [];
+    return qs.slice(0, 30).map(q => {
+      const t = String((q && q.title) || "").trim().replace(/^[-*+•]\s*/, "");
+      if (!t) return "";
+      const ss = (Array.isArray(q.sessions) ? q.sessions : []).map(s => String(s || "").trim().replace(/^[-*+•]\s*/, "")).filter(Boolean).slice(0, 12);
+      return [t, ...ss.map(s => "- " + s)].join("\n");
+    }).filter(Boolean).join("\n");
+  }
+  /** Lỗi gọi Gemini → câu báo dễ hiểu (H9) */
+  function aiErrorText(status, message) {
+    const m = String(message || "");
+    if (!status) return "Không kết nối được tới Google Gemini. Kiểm tra mạng rồi thử lại.";
+    if (status === 429) return /quota|exhaust/i.test(m) ? "Hết lượt dùng miễn phí của key này. Thử lại sau (lượt được cấp lại theo ngày hoặc theo phút)." : "Gọi AI quá nhanh. Đợi ít giây rồi thử lại.";
+    if (status === 400 && /api key|API_KEY/i.test(m)) return "Key Gemini không đúng. Kiểm tra lại ở Cài đặt → AI.";
+    if (status === 401 || status === 403) return "Key Gemini không dùng được (sai key hoặc chưa bật Gemini API).";
+    if (status === 404) return "Không tìm thấy model AI. Kiểm tra tên model ở Cài đặt → AI.";
+    if (status >= 500) return "Google Gemini đang bận. Thử lại sau ít phút.";
+    return "AI báo lỗi: " + m.slice(0, 200);
+  }
+
+  return { AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, forDrive, mergeData, gEventIdFor, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
     toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
     parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });

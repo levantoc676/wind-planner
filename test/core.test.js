@@ -486,3 +486,38 @@ test("gEventIdFor: chỉ dùng ký tự Google nhận, cố định theo id vi�
   assert.equal(id, C.gEventIdFor("ab-xyz_9"));
   assert.notEqual(id, C.gEventIdFor("ab-xyz_8"));
 });
+
+// ---------- AI ----------
+test("aiTaskPrompt có ngày giờ hiện tại, múi giờ và câu người dùng", () => {
+  const p = C.aiTaskPrompt("mai 3h chiều họp nhóm", new Date(2026, 11, 15, 9, 5), "Asia/Ho_Chi_Minh");
+  assert.match(p, /Thứ ba 2026-12-15 09:05/);
+  assert.match(p, /Asia\/Ho_Chi_Minh/);
+  assert.match(p, /Thứ sáu 2026-12-18/);
+  assert.match(p, /mai 3h chiều họp nhóm$/);
+});
+test("validateAiTasks: chuẩn hoá, bỏ mục hỏng, không ném lỗi", () => {
+  const r = C.validateAiTasks({ tasks: [
+    { title: "Họp nhóm", date: "2026-12-16", time: "15:00", endTime: "16:00", cat: "work", star: true, repeat: "none", note: "" },
+    { title: "Chạy bộ", date: "", time: "6:30", repeat: "daily", cat: "sport" },
+    { title: "", date: "2026-12-16" },
+    { title: "Nộp báo cáo", date: "31/12/2026", time: "25:00", endTime: "10:00", repeat: "yearly", star: "yes" },
+  ] }, "2026-12-15");
+  assert.equal(r.dropped, 1);
+  assert.deepEqual(r.tasks[0], { title: "Họp nhóm", date: "2026-12-16", time: "15:00", endTime: "16:00", cat: "work", star: true, repeat: "none", note: "" });
+  assert.deepEqual([r.tasks[1].date, r.tasks[1].time, r.tasks[1].cat, r.tasks[1].repeat], ["2026-12-15", "06:30", "work", "daily"]);
+  assert.deepEqual([r.tasks[2].date, r.tasks[2].time, r.tasks[2].endTime, r.tasks[2].repeat, r.tasks[2].star], ["2026-12-31", "", "", "none", false]);
+  assert.deepEqual(C.validateAiTasks("không phải json", "2026-12-15"), { tasks: [], dropped: 0 });
+  assert.equal(C.validateAiTasks('```json\n{"tasks":[{"title":"A"}]}\n```', "2026-12-15").tasks.length, 1);
+  assert.equal(C.validateAiTasks(null, "2026-12-15").tasks.length, 0);
+});
+test("aiCourseToOutline: ra đúng dạng parseOutline đọc được", () => {
+  const text = C.aiCourseToOutline({ quests: [{ title: "Ngữ pháp", sessions: ["Đọc thì hiện tại", "- Làm bài tập"] }, { title: "Nghe", sessions: [] }, { title: "" }] });
+  assert.equal(text, "Ngữ pháp\n- Đọc thì hiện tại\n- Làm bài tập\nNghe");
+  assert.deepEqual(C.parseOutline(text).map(q => q.sessions.length), [2, 1]);
+});
+test("aiErrorText: lỗi thường gặp", () => {
+  assert.match(C.aiErrorText(0), /mạng/);
+  assert.match(C.aiErrorText(429, "Resource has been exhausted (e.g. check quota)."), /Hết lượt/);
+  assert.match(C.aiErrorText(429, "rate"), /quá nhanh/);
+  assert.match(C.aiErrorText(400, "API key not valid. Please pass a valid API key."), /Key Gemini không đúng/);
+});

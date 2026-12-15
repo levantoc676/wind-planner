@@ -187,24 +187,24 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 ### H. AI (1.4.0)
 
 **Chuẩn bị (bạn tự làm)**
-- ⬜ **H0** Tạo Gemini API key, xem quota thật trong AI Studio; thêm `GEMINI_API_KEY`, `GEMINI_MODEL` vào `.env` và Vercel. Thêm `.env` vào `.gitignore` **trước**, vì hiện chưa có *(cũ: Phase 0)*
+- 🟡 **H0** Tạo Gemini API key, xem quota thật trong AI Studio; thêm `GEMINI_API_KEY`, `GEMINI_MODEL` vào `.env` và Vercel. Thêm `.env` vào `.gitignore` **trước**, vì hiện chưa có *(cũ: Phase 0)* *(đã thêm `.env` vào `.gitignore`; key và Vercel bạn tự làm)*
 
 **Bước 1: key riêng (không cần server, làm trước)**
-- ⬜ **H1** (M) Schema rút gọn khớp với app: `title`, `date`, `time`, `endTime`, `cat`, `star`, `repeat` (ngày/tuần/tháng), `note`. Chưa làm `reminderMinutes` và priority nhiều mức *(Phase 1)*
-- ⬜ **H2** (M) Prompt tiếng Việt, ép JSON bằng schema, kèm ngày giờ hiện tại và múi giờ; tự kiểm tra kết quả bằng hàm nhỏ. App không có bước build nên dùng zod phía client sẽ thêm việc
-- ⬜ **H3** (M) Ô nhập câu, thẻ xem trước sửa được từng trường, nút Xác nhận → lưu qua luồng hiện có *(Phase 2)*
-- ⬜ **H4** (M) Cài đặt → AI: nhập key, hướng dẫn 3 bước, nút "Kiểm tra key"; .exe cất key trong Credential Manager, web cất trong localStorage *(Phase 4)*
+- ✅ **H1** (M) Schema rút gọn khớp với app: `title`, `date`, `time`, `endTime`, `cat`, `star`, `repeat` (ngày/tuần/tháng), `note`. Chưa làm `reminderMinutes` và priority nhiều mức *(Phase 1)*
+- ✅ **H2** (M) Prompt tiếng Việt, ép JSON bằng schema, kèm ngày giờ hiện tại và múi giờ; tự kiểm tra kết quả bằng hàm nhỏ. App không có bước build nên dùng zod phía client sẽ thêm việc *(`Core.aiTaskPrompt`, `AI_TASK_SCHEMA`, `validateAiTasks`; có test)*
+- ✅ **H3** (M) Ô nhập câu, thẻ xem trước sửa được từng trường, nút Xác nhận → lưu qua luồng hiện có *(Phase 2)*
+- ✅ **H4** (M) Cài đặt → AI: nhập key, hướng dẫn 3 bước, nút "Kiểm tra key"; .exe cất key trong Credential Manager, web cất trong localStorage *(Phase 4)* *(thêm ô chọn model, mặc định gemini-2.5-flash)*
 
 **Bước 2: key chung (chỉ bản .exe)**
 - ⬜ **H5** (M) `/api/parse-task` trên Vercel. `vercel.json` đang bỏ qua bước cài thư viện, phải sửa nếu API dùng thư viện *(Phase 1)*
 - ⬜ **H6** (M) Server xác thực **ID token** của Google. Đăng nhập đã xin quyền `openid` nên app chỉ cần giữ và gửi ID token *(Phase 3)*
 - ⬜ **H7** (M) Bộ đếm lượt lưu trong Redis (ví dụ Upstash), vì hàm Vercel không nhớ dữ liệu giữa các lần chạy. Có 2 mức: 25 lượt/người/ngày **và tổng cả app/ngày** thấp hơn quota; hiện số lượt còn lại
-- ⬜ **H8** (S) Trước lần dùng đầu: báo rõ câu nhập được gửi tới Google Gemini, không nên nhập thông tin nhạy cảm; cập nhật `/privacy`
+- 🟡 **H8** (S) Trước lần dùng đầu: báo rõ câu nhập được gửi tới Google Gemini, không nên nhập thông tin nhạy cảm; cập nhật `/privacy` *(đã có hộp báo lần đầu; `/privacy` đã thêm mục AI, cần deploy)*
 
 **Hoàn thiện**
-- ⬜ **H9** (S) Lỗi: hết lượt ngày, gọi quá nhanh (429), AI không hiểu thì giữ nguyên câu đã gõ, mất mạng *(Phase 5)*
-- ⬜ **H10** Test 10+ câu mẫu: mai, thứ 6 tuần sau, mỗi sáng thứ 2, nhiều task trong một câu *(Phase 1, 6)*
-- ⬜ **H11** (M) Gõ tên môn, AI đề xuất nhiệm vụ và buổi học, xem và sửa trước khi lưu *(Học tập bước 4, cần F)*
+- ✅ **H9** (S) Lỗi: hết lượt ngày, gọi quá nhanh (429), AI không hiểu thì giữ nguyên câu đã gõ, mất mạng *(Phase 5)*
+- 🟡 **H10** Test 10+ câu mẫu: mai, thứ 6 tuần sau, mỗi sáng thứ 2, nhiều task trong một câu *(Phase 1, 6)* *(đã test prompt và bước kiểm tra kết quả; chạy thử với Gemini thật cần key)*
+- ✅ **H11** (M) Gõ tên môn, AI đề xuất nhiệm vụ và buổi học, xem và sửa trước khi lưu *(Học tập bước 4, cần F)*
 
 ### I. Phần đẹp thêm (1.5.0)
 

@@ -4,3 +4,5 @@ src-tauri/gen/
 *.log
 install-rust.bat
 dist/
+.env
+.env.*

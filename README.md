@@ -118,6 +118,13 @@ Chỉ có trong bản .exe, tuỳ chọn. Bật ở **Cài đặt → Dữ liệ
 - Đồng bộ khi mở app, vài giây sau khi sửa, khi có mạng lại và mỗi 5 phút. Lần đầu chụp một bản sao (`pre-drive-sync`) rồi mới gộp. Mất mạng vẫn dùng bình thường.
 - Code gộp nằm trong `Core.mergeData` (`src/core.js`), có test.
 
+## AI (Google Gemini, key của bạn)
+
+- **Kế hoạch → ✨ AI** (hoặc Ctrl+J): gõ một câu như "mai 3h chiều họp nhóm, thứ 6 nộp báo cáo, mỗi sáng thứ 2 chạy bộ". AI tách thành các việc; bạn xem, sửa từng trường, bỏ tick việc không muốn rồi mới thêm.
+- **Học tập → + Môn học → ✨ AI gợi ý**: AI chia môn thành nhiệm vụ và buổi học, điền vào ô danh sách để sửa trước khi tạo.
+- Key lấy miễn phí ở [aistudio.google.com/apikey](https://aistudio.google.com/apikey), dán vào **Cài đặt → AI**. Bản .exe cất key trong Windows Credential Manager, bản web cất trong trình duyệt. Key không nằm trong file sao lưu hay Google Drive.
+- Lời nhắc, schema và bước kiểm tra kết quả nằm trong `src/core.js` (`aiTaskPrompt`, `AI_TASK_SCHEMA`, `validateAiTasks`), có test.
+
 ## Đổi icon
 
 Thay `app-icon.png` (vuông, 1024×1024), rồi chạy `npx tauri icon app-icon.png`.
