@@ -208,11 +208,11 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 
 ### I. Phần đẹp thêm (1.5.0)
 
-- ⬜ **I1** (M) Bản đồ từng môn: đã xong, đang học, đang khoá; xong nhiệm vụ trước mới mở nhiệm vụ sau; phần trăm và ngày dự kiến xong *(Học tập bước 3)*
-- ⬜ **I2** (M) Lộ trình giữa các môn, kéo thả để đổi ưu tiên
-- ⬜ **I3** (M) Ảnh nền từ máy, chỉ .exe: hộp chọn file và ô dán đường dẫn; Rust đọc ảnh, chỉ nhận JPG, PNG, WebP; thanh kéo độ phủ và độ nhoè; ẩn hình rừng cây; thêm lớp mờ cho thanh bên và danh sách *(Đổi nền 2.1)*
-- ⬜ **I4** (S) Không thấy ảnh thì về màu nền, báo lỗi, giữ đường dẫn; nút "Bỏ ảnh" không xoá file; web ẩn phần này
-- ⬜ **I5** Kiểm tra: đường dẫn có dấu và khoảng trắng; đổi tên hoặc xoá ảnh gốc; chữ dễ đọc với ảnh sáng và ảnh tối
+- ✅ **I1** (M) Bản đồ từng môn: đã xong, đang học, đang khoá; xong nhiệm vụ trước mới mở nhiệm vụ sau; phần trăm và ngày dự kiến xong *(Học tập bước 3)*
+- ✅ **I2** (M) Lộ trình giữa các môn, kéo thả để đổi ưu tiên
+- ✅ **I3** (M) Ảnh nền từ máy, chỉ .exe: hộp chọn file và ô dán đường dẫn; Rust đọc ảnh, chỉ nhận JPG, PNG, WebP; thanh kéo độ phủ và độ nhoè; ẩn hình rừng cây; thêm lớp mờ cho thanh bên và danh sách *(Đổi nền 2.1)*
+- ✅ **I4** (S) Không thấy ảnh thì về màu nền, báo lỗi, giữ đường dẫn; nút "Bỏ ảnh" không xoá file; web ẩn phần này
+- 🟡 **I5** Kiểm tra: đường dẫn có dấu và khoảng trắng; đổi tên hoặc xoá ảnh gốc; chữ dễ đọc với ảnh sáng và ảnh tối *(đường dẫn có dấu, khoảng trắng, ngoặc kép, file giả, file đã xoá: có test Rust. Còn xem bằng mắt với vài ảnh thật trong bản .exe)*
 
 ## 5. Để sau
 

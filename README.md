@@ -9,7 +9,7 @@ Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tậ
 | **Kế hoạch** | Dòng thời gian theo ngày + lịch tháng; kho công việc (việc chưa có ngày); nhắc nhở: Quá hạn / Hôm nay / Quan trọng / Sắp tới; việc lặp hằng ngày/tuần/tháng; dời sang mai, bỏ qua một lần |
 | **Ghi chú** | Ghi chú có tìm kiếm, ghim, tạo việc từ ghi chú; ô "Ghi nhanh" ở sidebar (Ctrl+Enter) |
 | **Thói quen** | Tick theo tuần, chuỗi ngày 🔥, tỉ lệ 30 ngày |
-| **Học tập** | Môn học → nhiệm vụ → buổi học. Chọn ngày học trong tuần, Wind tự xếp buổi (môn ưu tiên cao trước, tối đa 2 môn xen kẽ, lỡ buổi thì dời). Buổi học 14 ngày tới hiện trong Kế hoạch và Google Calendar; tick hay dời ở đâu cũng cập nhật. Dán danh sách để tạo nhanh. Mục tiêu kiểu cũ vẫn dùng được và chuyển thành môn học bằng một nút |
+| **Học tập** | Bản đồ từng môn (đã xong, đang học, đang khoá) và ngày dự kiến học xong; lộ trình giữa các môn kéo thả để đổi thứ tự. Môn học → nhiệm vụ → buổi học. Chọn ngày học trong tuần, Wind tự xếp buổi (môn ưu tiên cao trước, tối đa 2 môn xen kẽ, lỡ buổi thì dời). Buổi học 14 ngày tới hiện trong Kế hoạch và Google Calendar; tick hay dời ở đâu cũng cập nhật. Dán danh sách để tạo nhanh. Mục tiêu kiểu cũ vẫn dùng được và chuyển thành môn học bằng một nút |
 | **Tập trung** | Pomodoro 25/5, gắn với một việc, thống kê phút tập trung |
 | **Chi tiêu** | Thu/chi theo tháng, nhập nhanh kiểu `45k`, `2tr`; chi theo nhóm |
 | **Tài khoản** | Kết nối một hoặc nhiều tài khoản Google, chọn lịch hiển thị, đồng bộ hai chiều với Google Calendar |
@@ -117,6 +117,10 @@ Chỉ có trong bản .exe, tuỳ chọn. Bật ở **Cài đặt → Dữ liệ
 - File trên Drive không có token Google, key AI, cài đặt riêng của máy (nhạc báo thức…) và lịch Google đã tải.
 - Đồng bộ khi mở app, vài giây sau khi sửa, khi có mạng lại và mỗi 5 phút. Lần đầu chụp một bản sao (`pre-drive-sync`) rồi mới gộp. Mất mạng vẫn dùng bình thường.
 - Code gộp nằm trong `Core.mergeData` (`src/core.js`), có test.
+
+## Ảnh nền (bản .exe)
+
+**Cài đặt → Chung → Ảnh nền**: chọn ảnh (app chép một bản vào thư mục dữ liệu, mục `backgrounds/`) hoặc dán đường dẫn ảnh JPG, PNG, WebP (tối đa 20 MB). Chỉnh độ phủ màu nền và độ nhoè để chữ dễ đọc. Không thấy ảnh thì app dùng màu nền, báo lỗi và giữ đường dẫn để thử lại. **Bỏ ảnh** không xoá file. Đường dẫn ảnh là của riêng từng máy, không đồng bộ.
 
 ## AI (Google Gemini, key của bạn)
 

@@ -1,4 +1,4 @@
-use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use base64::{engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD}, Engine as _};
 use rand::{distributions::Alphanumeric, Rng};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -383,6 +383,62 @@ async fn google_api(method: String, url: String, token: String, body: Option<Val
     Ok(json!({ "status": status, "body": body }))
 }
 
+// ---------------- Ảnh nền (chỉ bản .exe) ----------------
+const IMG_MAX: u64 = 20 * 1024 * 1024;
+
+/// Nhận diện ảnh bằng vài byte đầu file (không tin đuôi file): JPG, PNG, WebP
+fn image_mime(b: &[u8]) -> Option<&'static str> {
+    if b.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Some("image/jpeg")
+    } else if b.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some("image/png")
+    } else if b.len() > 12 && &b[0..4] == b"RIFF" && &b[8..12] == b"WEBP" {
+        Some("image/webp")
+    } else {
+        None
+    }
+}
+
+fn read_image(path: &str) -> Result<String, String> {
+    // Đường dẫn dán từ Explorer ("Copy as path") có ngoặc kép
+    let p = PathBuf::from(path.trim().trim_matches('"'));
+    let meta = std::fs::metadata(&p).map_err(|_| format!("Không thấy file ảnh: {}", p.display()))?;
+    if !meta.is_file() {
+        return Err("Đường dẫn không phải là file ảnh".into());
+    }
+    if meta.len() > IMG_MAX {
+        return Err("Ảnh lớn hơn 20 MB, hãy chọn ảnh nhỏ hơn".into());
+    }
+    let bytes = std::fs::read(&p).map_err(err)?;
+    let mime = image_mime(&bytes).ok_or("Chỉ nhận ảnh JPG, PNG hoặc WebP")?;
+    Ok(format!("data:{mime};base64,{}", STANDARD.encode(&bytes)))
+}
+
+/// Đọc ảnh nền theo đường dẫn, trả về data URL để WebView hiển thị
+#[tauri::command]
+fn load_bg_image(path: String) -> Result<String, String> {
+    read_image(&path)
+}
+
+/// Ảnh chọn bằng hộp chọn file: chép một bản vào thư mục dữ liệu của app (backgrounds/), trả về đường dẫn bản chép
+#[tauri::command]
+fn save_bg_image(app: AppHandle, name: String, data: String) -> Result<String, String> {
+    let b64 = data.split_once(',').map(|(_, b)| b).unwrap_or(&data);
+    let bytes = STANDARD.decode(b64).map_err(err)?;
+    if bytes.len() as u64 > IMG_MAX {
+        return Err("Ảnh lớn hơn 20 MB, hãy chọn ảnh nhỏ hơn".into());
+    }
+    let mime = image_mime(&bytes).ok_or("Chỉ nhận ảnh JPG, PNG hoặc WebP")?;
+    let ext = match mime { "image/png" => "png", "image/webp" => "webp", _ => "jpg" };
+    let stem: String = std::path::Path::new(&name).file_stem().and_then(|s| s.to_str()).unwrap_or("anh-nen")
+        .chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' || c == ' ' { c } else { '_' }).take(60).collect();
+    let dir = data_file(&app)?.parent().ok_or("Không có thư mục dữ liệu")?.join("backgrounds");
+    std::fs::create_dir_all(&dir).map_err(err)?;
+    let path = dir.join(format!("{}.{ext}", if stem.trim().is_empty() { "anh-nen" } else { stem.trim() }));
+    std::fs::write(&path, &bytes).map_err(err)?;
+    Ok(path.to_string_lossy().to_string())
+}
+
 // ---------------- Khoá bí mật: Windows Credential Manager ----------------
 // Token Google (refresh token) không nằm trong data.json; mỗi bản (cài / dev) có kho riêng theo identifier.
 
@@ -459,8 +515,37 @@ pub fn run() {
             google_api,
             secret_get,
             secret_set,
-            secret_delete
+            secret_delete,
+            load_bg_image,
+            save_bg_image
         ])
         .run(tauri::generate_context!())
         .expect("không khởi động được Wind Planner");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doc_anh_duong_dan_co_dau_va_khoang_trang() {
+        let dir = std::env::temp_dir().join("wind thử ảnh nền");
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = dir.join("ảnh nền đẹp.png");
+        std::fs::write(&png, b"\x89PNG\r\n\x1a\n0000").unwrap();
+        let url = read_image(png.to_str().unwrap()).unwrap();
+        assert!(url.starts_with("data:image/png;base64,"));
+        // dán từ Explorer: có ngoặc kép hai đầu
+        assert!(read_image(&format!("\"{}\"", png.display())).is_ok());
+        // đuôi .png nhưng nội dung không phải ảnh
+        let fake = dir.join("giả.png");
+        std::fs::write(&fake, b"hello").unwrap();
+        assert!(read_image(fake.to_str().unwrap()).unwrap_err().contains("JPG, PNG"));
+        // file đã bị xoá hoặc đổi tên
+        assert!(read_image(dir.join("không có.jpg").to_str().unwrap()).unwrap_err().contains("Không thấy"));
+        let webp = dir.join("a.webp");
+        std::fs::write(&webp, b"RIFF0000WEBPVP8 ").unwrap();
+        assert!(read_image(webp.to_str().unwrap()).unwrap().starts_with("data:image/webp"));
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }

@@ -984,7 +984,8 @@
         ${st !== "done" && st !== "empty" ? `<button class="btn tiny" data-act="pauseCourse" data-id="${c.id}">${c.paused ? "Học tiếp" : "Tạm dừng"}</button>` : ""}</div>
       ${c.desc ? `<div class="muted">${esc(c.desc)}</div>` : ""}
       <div class="row"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>
-      <div class="meta">${done}/${ss.length} buổi · ${qs.length} nhiệm vụ${next ? ` · buổi tới: ${esc(sessWhen(next))}` : ""}</div>
+      <div class="meta">${done}/${ss.length} buổi · ${qs.length} nhiệm vụ${next ? ` · buổi tới: ${esc(sessWhen(next))}` : ""}${courseEta(c) && st !== "done" ? ` · ${esc(courseEta(c))}` : ""}</div>
+      ${courseMap(c)}
       <button class="btn tiny st-toggle" data-act="courseOpen" data-id="${c.id}">${open ? "▴ Thu gọn" : "▾ Xem nhiệm vụ và buổi học"}</button>
       ${open ? `<div class="quests">${qs.map(q => {
         const qss = sessionsOfQuest(q), qd = qss.filter(s => s.done).length;
@@ -1035,7 +1036,7 @@
         <div class="seg">${tabs.map(([k, v]) => `<button class="${tab === k ? "on" : ""}" data-act="studyTab" data-v="${k}">${v}</button>`).join("")}</div>
         ${tab === "goals" ? `<button class="btn primary" data-act="newGoal">+ Mục tiêu</button>` : `<div class="row" style="gap:10px"><button class="btn" data-act="studyCfg">Lịch học</button><button class="btn primary" data-act="newCourse">+ Môn học</button></div>`}</div>
       <div class="scroll" style="flex:1" data-keep-scroll="study-${tab}">
-        ${tab === "today" ? studyToday(td) : tab === "goals" ? studyGoals() : `<div class="courses">${S.courses.slice().sort(byCourseOrder).map(courseCard).join("")
+        ${tab === "today" ? studyToday(td) : tab === "goals" ? studyGoals() : `${roadmap()}<div class="courses">${S.courses.slice().sort(byCourseOrder).map(courseCard).join("")
           || `<div class="empty">Chưa có môn học. Bấm <b>+ Môn học</b>, có thể dán sẵn danh sách nhiệm vụ.</div>`}</div>`}
       </div>`;
     const onEnter = (sel, fn) => main.querySelectorAll(sel).forEach(inp => inp.addEventListener("keydown", e => {
@@ -1043,6 +1044,7 @@
       const again = fn(inp, inp.value.trim()); save(); render();
       const el = again && main.querySelector(again); el && el.focus();
     }));
+    wireRoadmap();
     onEnter(".goal-input", (inp, text) => { const g = S.goals.find(x => x.id === inp.dataset.g); g.steps.push({ id: uid(), text, done: false }); Core.touch(g); return `.goal-input[data-g="${g.id}"]`; });
     onEnter(".quest-input", (inp, text) => {
       const c = courseOf(inp.dataset.c), now = Date.now();
@@ -1243,6 +1245,143 @@
     stepTick: el => { const [g, s] = step(el); s.done = !s.done; Core.touch(g); save(); render(); },
     stepDel: el => { const [g, s] = step(el); g.steps = g.steps.filter(x => x !== s); Core.touch(g); save(); render(); },
     stepToTask: el => { const [g, s] = step(el); S.tasks.push(dirty(newTask({ title: s.text, note: "Mục tiêu: " + g.title, cat: "study" }))); save(); toast("Đã thêm vào kế hoạch hôm nay", s.text); },
+  });
+
+  // ---------- Bản đồ môn học (I1) và lộ trình giữa các môn (I2) ----------
+  // Nhiệm vụ: đã xong / đang học / đang khoá — xong nhiệm vụ trước mới mở nhiệm vụ sau (đúng thứ tự bộ xếp lịch dùng)
+  function courseMap(c) {
+    const qs = questsOf(c);
+    if (!qs.length) return "";
+    const info = qs.map(q => { const ss = sessionsOfQuest(q); return { q, n: ss.length, d: ss.filter(s => s.done).length }; });
+    const cur = info.findIndex(x => !x.n || x.d < x.n);
+    return `<div class="cmap">${info.map((x, i) => {
+      const st = cur < 0 || i < cur ? "done" : i === cur ? "now" : "lock";
+      return `${i ? `<b class="cm-line ${st === "lock" ? "" : "on"}"></b>` : ""}<div class="cm-node ${st}" data-tip="${esc(x.q.title)} · ${x.d}/${x.n} buổi${st === "lock" ? " · mở khi xong nhiệm vụ trước" : ""}">
+        <i>${st === "done" ? "✓" : st === "lock" ? `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>` : i + 1}</i><span>${esc(x.q.title)}</span></div>`;
+    }).join("")}</div>`;
+  }
+  // Ngày dự kiến học xong: ngày của buổi cuối cùng đã được xếp
+  function courseEta(c) {
+    const ss = S.sessions.filter(s => s.courseId === c.id), left = ss.filter(s => !s.done);
+    if (!ss.length) return "";
+    if (!left.length) return "Đã học xong";
+    if (c.paused) return "Đang tạm dừng";
+    if (left.some(s => !s.date)) return "Dự kiến xong: chưa đủ lịch";
+    return "Dự kiến xong " + vnDate(left.map(s => s.date).sort().pop());
+  }
+  function roadmap() {
+    const list = S.courses.slice().sort(byCourseOrder);
+    if (list.length < 2) return "";
+    return `<div class="panel roadmap"><div class="row"><b>Lộ trình</b><small class="muted" style="flex:1">Kéo thả (hoặc bấm ‹ ›) để đổi thứ tự. Môn bên trái được xếp lịch trước; tối đa ${studyCfg().maxActive} môn học xen kẽ.</small></div>
+      <div class="rm-list" id="rmList">${list.map((c, i) => `${i ? `<span class="rm-arrow">→</span>` : ""}<div class="rm-item p${c.priority || 2}" draggable="true" data-id="${c.id}">
+        <button class="icon-btn rm-mv" data-act="rmMove" data-id="${c.id}" data-d="-1" title="Lên trước" ${i ? "" : "disabled"}>‹</button>
+        <div class="rm-t"><b>${esc(c.title)}</b><small><span class="badge st st-${studyState[c.id] || "empty"}">${STATE_LABEL[studyState[c.id] || "empty"]}</span> ${esc(courseEta(c))}</small></div>
+        <button class="icon-btn rm-mv" data-act="rmMove" data-id="${c.id}" data-d="1" title="Ra sau" ${i < list.length - 1 ? "" : "disabled"}>›</button></div>`).join("")}</div></div>`;
+  }
+  // Đưa môn tới vị trí mới: nhận mức ưu tiên của môn đứng trước (hoặc sau) để thứ tự sắp xếp giữ đúng
+  function moveCourse(id, to) {
+    const list = S.courses.slice().sort(byCourseOrder);
+    const from = list.findIndex(c => c.id === id);
+    if (from < 0) return;
+    const [c] = list.splice(from, 1);
+    to = Math.max(0, Math.min(list.length, to));
+    list.splice(to, 0, c);
+    const near = list[to - 1] || list[to + 1];
+    if (near) c.priority = near.priority || 2;
+    list.forEach((x, i) => { if (x.order !== i || x === c) { x.order = i; Core.touch(x); } });
+    save(); render();
+  }
+  function wireRoadmap() {
+    const rl = $("#rmList");
+    if (!rl) return;
+    let dragId = null;
+    const clear = () => rl.querySelectorAll(".drop-before,.drop-after,.dragging").forEach(x => x.classList.remove("drop-before", "drop-after", "dragging"));
+    const after = (it, e) => { const r = it.getBoundingClientRect(); return e.clientX > r.left + r.width / 2; };
+    rl.addEventListener("dragstart", e => { const it = e.target.closest(".rm-item"); if (!it) return; dragId = it.dataset.id; it.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId); });
+    rl.addEventListener("dragend", () => { dragId = null; clear(); });
+    rl.addEventListener("dragover", e => {
+      const it = e.target.closest(".rm-item"); if (!it || !dragId) return;
+      e.preventDefault(); rl.querySelectorAll(".drop-before,.drop-after").forEach(x => x.classList.remove("drop-before", "drop-after"));
+      if (it.dataset.id !== dragId) it.classList.add(after(it, e) ? "drop-after" : "drop-before");
+    });
+    rl.addEventListener("drop", e => {
+      const it = e.target.closest(".rm-item"); if (!it || !dragId || it.dataset.id === dragId) return;
+      e.preventDefault();
+      const ids = [...rl.querySelectorAll(".rm-item")].map(x => x.dataset.id).filter(x => x !== dragId);
+      moveCourse(dragId, ids.indexOf(it.dataset.id) + (after(it, e) ? 1 : 0));
+    });
+  }
+  Object.assign(actions, {
+    rmMove: el => { const list = S.courses.slice().sort(byCourseOrder); moveCourse(el.dataset.id, list.findIndex(c => c.id === el.dataset.id) + Number(el.dataset.d)); },
+  });
+
+  // ---------- Ảnh nền từ máy (I3, I4; chỉ bản .exe) ----------
+  // Đường dẫn ảnh là của riêng máy này nên nằm trong S.device (không đồng bộ). Không mở được ảnh thì dùng màu nền, giữ đường dẫn để thử lại.
+  const BgImg = { url: null, error: "" };
+  const bgImgCfg = () => (S.device.bgImage ||= { path: "", veil: 45, blur: 0 });
+  async function loadBgImage(quiet) {
+    const cfg = bgImgCfg();
+    BgImg.url = null; BgImg.error = "";
+    if (isTauri() && cfg.path) {
+      try { BgImg.url = await invoke("load_bg_image", { path: cfg.path }); }
+      catch (e) { BgImg.error = String(e.message || e); if (!quiet) toast("Không mở được ảnh nền", BgImg.error + ". Đang dùng màu nền."); }
+    }
+    applyBgImage();
+  }
+  function applyBgImage() {
+    const cfg = bgImgCfg(), root = document.documentElement;
+    let img = $(".bg-img");
+    if (!img) {
+      const bg = $(".bg"), veil = document.createElement("div");
+      img = document.createElement("div"); img.className = "bg-img"; veil.className = "bg-veil";
+      bg.prepend(veil); bg.prepend(img);
+    }
+    root.classList.toggle("has-img", !!BgImg.url);
+    img.style.backgroundImage = BgImg.url ? `url("${BgImg.url}")` : "";
+    root.style.setProperty("--img-veil", String((cfg.veil ?? 45) / 100));
+    root.style.setProperty("--img-blur", (cfg.blur || 0) + "px");
+  }
+  function imgPanel() {
+    if (!isTauri()) return ""; // bản web không đọc được file trên máy
+    const cfg = bgImgCfg();
+    const hint = !cfg.path ? "Ảnh JPG, PNG hoặc WebP trên máy, tối đa 20 MB. Có ảnh thì ẩn hình rừng cây."
+      : BgImg.error ? `<span style="color:var(--warn)">${esc(BgImg.error)}. Đang dùng màu nền.</span>` : "Đang dùng: " + esc(cfg.path);
+    return `<div class="panel setting img-set"><div class="t"><b>Ảnh nền</b><small id="imgHint">${hint}</small></div>
+      <div class="row img-row"><button class="btn" data-act="imgPick">Chọn ảnh…</button><input type="file" id="imgFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden/>
+        <input class="in" id="imgPath" placeholder="Hoặc dán đường dẫn, VD: D:\\Ảnh nền\\rừng thông.jpg" value="${esc(cfg.path || "")}"/>
+        <button class="btn" data-act="imgUsePath">Dùng</button>
+        ${cfg.path ? `${BgImg.error ? `<button class="btn" data-act="imgRetry">Thử lại</button>` : ""}<button class="btn danger" data-act="imgClear" title="Chỉ bỏ ảnh khỏi app, không xoá file ảnh">Bỏ ảnh</button>` : ""}</div>
+      ${cfg.path && !BgImg.error ? `<div class="row img-sl">
+        <label>Độ phủ màu nền <input type="range" id="imgVeil" min="0" max="90" step="5" value="${cfg.veil ?? 45}"/></label>
+        <label>Độ nhoè <input type="range" id="imgBlur" min="0" max="20" step="1" value="${cfg.blur || 0}"/></label></div>` : ""}
+    </div>`;
+  }
+  function wireImgPanel(on) {
+    on("#imgFile", "change", async e => {
+      const file = e.target.files[0]; e.target.value = "";
+      if (!file) return;
+      if (file.size > 20 * 1024 * 1024) return toast("Ảnh quá lớn", "Tối đa 20 MB");
+      try {
+        const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
+        bgImgCfg().path = await invoke("save_bg_image", { name: file.name, data });
+        await loadBgImage(); save(); render();
+        if (BgImg.url) toast("Đã đặt ảnh nền", file.name);
+      } catch (err) { toast("Không dùng được ảnh này", String(err.message || err)); }
+    });
+    on("#imgPath", "keydown", e => { if (e.key === "Enter") actions.imgUsePath(); });
+    const slide = (sel, key) => { on(sel, "input", e => { bgImgCfg()[key] = Number(e.target.value); applyBgImage(); }); on(sel, "change", () => save()); };
+    slide("#imgVeil", "veil"); slide("#imgBlur", "blur");
+  }
+  Object.assign(actions, {
+    imgPick: () => $("#imgFile").click(),
+    imgUsePath: async () => {
+      const p = ($("#imgPath").value || "").trim().replace(/^"|"$/g, "");
+      if (!p) return toast("Chưa nhập đường dẫn ảnh");
+      bgImgCfg().path = p; await loadBgImage(); save(); render();
+      if (BgImg.url) toast("Đã đặt ảnh nền", p);
+    },
+    imgRetry: async () => { await loadBgImage(); render(); if (BgImg.url) toast("Đã mở lại ảnh nền"); },
+    imgClear: async () => { bgImgCfg().path = ""; await loadBgImage(true); save(); render(); toast("Đã bỏ ảnh nền", "File ảnh vẫn còn nguyên trên máy"); },
   });
 
   // ---------- TẬP TRUNG (Pomodoro) ----------
@@ -1656,6 +1795,7 @@
         isTauri() && !App.dev ? `<button class="switch" id="asSwitch" data-act="setAutostart"></button>` : ""),
       row("Giao diện tối", "Đổi màu sáng/tối", `<button class="switch ${S.settings.theme === "dark" ? "on" : ""}" data-act="setTheme"></button>`),
       bgPanel(),
+      imgPanel(),
       App.version ? row(`Phiên bản ${esc(App.version)}${App.dev ? " (bản dev)" : ""}`,
         App.dev ? "Bản dev không tự cập nhật" : `<span id="updStatus">${updStatusText()}</span>`,
         canUpdate() ? `<button class="btn" id="updBtn" data-act="checkUpdate">Kiểm tra cập nhật</button>` : "") : "",
@@ -1769,6 +1909,7 @@
     on("#soundUrl", "keydown", e => { if (e.key === "Enter") actions.saveSoundUrl(); });
     if (isTauri() && $("#dataPath")) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu mỗi ngày vào thư mục backups, giữ 7 ngày gần nhất)"; }).catch(() => {});
     updateUpdUI();
+    wireImgPanel(on);
     on("#aiModel", "change", e => { S.settings.aiModel = e.target.value.trim(); save(); });
     if ($("#aiKeyHint")) aiKey().then(k => { const el = $("#aiKeyHint"); if (el) el.textContent = k ? `Đã có key (${k.slice(0, 4)}…${k.slice(-4)}). Bấm Kiểm tra key để thử.` : "Chưa có key. Làm theo 3 bước dưới (miễn phí)."; });
     on("#driveAcc", "change", e => {
@@ -2879,6 +3020,7 @@
     await loadAppInfo();
     normalize();
     await loadSecrets();
+    await loadBgImage();
     Core.pruneRemoved(S);
     reconcileStudy();
     restoreUIState();
