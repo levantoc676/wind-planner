@@ -1911,7 +1911,12 @@
     updateUpdUI();
     wireImgPanel(on);
     on("#aiModel", "change", e => { S.settings.aiModel = e.target.value.trim(); save(); });
-    if ($("#aiKeyHint")) aiKey().then(k => { const el = $("#aiKeyHint"); if (el) el.textContent = k ? `Đã có key (${k.slice(0, 4)}…${k.slice(-4)}). Bấm Kiểm tra key để thử.` : "Chưa có key. Làm theo 3 bước dưới (miễn phí)."; });
+    if ($("#aiKeyHint")) aiKey().then(k => {
+      const el = $("#aiKeyHint"), acc = aiAccount(); if (!el) return;
+      el.textContent = k ? `Đang dùng key của bạn (${k.slice(0, 4)}…${k.slice(-4)}). Bấm Kiểm tra key để thử.`
+        : acc ? `Chưa có key riêng: đang dùng lượt miễn phí chung (giới hạn mỗi ngày) qua tài khoản ${acc.email}. Muốn dùng không giới hạn thì thêm key riêng.`
+        : "Chưa có key. Làm theo 3 bước dưới (miễn phí)" + (isTauri() ? ", hoặc kết nối Google ở trang Tài khoản để dùng lượt miễn phí chung." : ".");
+    });
     on("#driveAcc", "change", e => {
       Object.assign(S.google.drive, { email: e.target.value, folderId: "", fileId: "", seen: {}, lastSync: 0, lastHash: "", since: 0 });
       save(); render(); if (driveAcc()) syncDrive(true);
@@ -2130,7 +2135,9 @@
   async function gToken(acc) {
     if (acc.accessToken && acc.expiresAt > Date.now() + 60000) return acc.accessToken;
     const r = await invoke("google_refresh", { clientId: gCid(), clientSecret: gSec(), refreshToken: acc.refreshToken });
-    acc.accessToken = r.access_token; acc.expiresAt = Date.now() + (r.expires_in || 3600) * 1000; acc.needsLogin = false; save();
+    acc.accessToken = r.access_token; acc.expiresAt = Date.now() + (r.expires_in || 3600) * 1000; acc.needsLogin = false;
+    if (r.id_token) acc.idToken = r.id_token;
+    save();
     return acc.accessToken;
   }
   async function gApi(acc, method, path, body, retried) {
@@ -2296,7 +2303,7 @@
       if (!r.refresh_token) throw new Error("Google không trả refresh token. Hãy gỡ quyền cũ của app ở myaccount.google.com/permissions rồi thử lại.");
       let acc = accByEmail(r.email);
       if (!acc) { acc = { email: r.email, calendars: [] }; S.google.accounts.push(acc); }
-      Object.assign(acc, { name: r.name || "", picture: r.picture || "", accessToken: r.access_token, refreshToken: r.refresh_token, expiresAt: Date.now() + (r.expires_in || 3600) * 1000, needsLogin: false, scope: r.scope || acc.scope || "" });
+      Object.assign(acc, { name: r.name || "", picture: r.picture || "", accessToken: r.access_token, refreshToken: r.refresh_token, expiresAt: Date.now() + (r.expires_in || 3600) * 1000, needsLogin: false, scope: r.scope || acc.scope || "", idToken: r.id_token || "" });
       if (drive) {
         if (hasDrive(acc)) Object.assign(S.google.drive, { on: true, email: acc.email, seen: {}, lastHash: "" });
         else setTimeout(() => toast("Chưa có quyền Google Drive", "Bạn đã bỏ tick quyền Drive: dữ liệu vẫn chỉ lưu trên máy này"), 600);
@@ -2336,7 +2343,7 @@
     } catch (e) { console.error(e); return false; }
   }
   function dropSecret(email) { delete Secrets.saved[email]; if (Secrets.ok) invoke("secret_delete", { key: secretKey(email) }).catch(console.error); }
-  const NO_TOKEN = (k, v) => k === "refreshToken" || k === "accessToken" ? undefined : v;
+  const NO_TOKEN = (k, v) => k === "refreshToken" || k === "accessToken" || k === "idToken" ? undefined : v;
 
   // ---------- Đồng bộ qua Google Drive (nhóm G, chỉ bản .exe) ----------
   // Thư mục "Wind Planner" trong Drive; mỗi máy ghi một file wind-<máy>.json; máy nào cũng đọc file của máy khác rồi gộp (Core.mergeData).
@@ -2487,6 +2494,34 @@
     AI.key = k || null; AI.loaded = true;
   }
   const aiModel = () => S.settings.aiModel || Core.AI_MODEL_DEFAULT;
+  const AI_SERVER = CFG.aiServer || "https://wind-planner.vercel.app/api/parse-task";
+  const aiAccount = () => isTauri() ? (accByEmail(S.google.pushAccount) || S.google.accounts[0] || null) : null;
+  // "own": key Gemini của người dùng · "shared": lượt miễn phí chung qua máy chủ Wind Planner · "none": chưa dùng được
+  async function aiMode() { return (await aiKey()) ? "own" : aiAccount() ? "shared" : "none"; }
+  const jwtExp = t => { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch (e) { return 0; } };
+  async function googleIdToken(acc) {
+    if (acc.idToken && jwtExp(acc.idToken) > Date.now() + 120000) return acc.idToken;
+    acc.expiresAt = 0; await gToken(acc); // làm mới token: Google trả kèm ID token mới
+    return acc.idToken || "";
+  }
+  // Chạy AI: kind "task" ({ text }) hoặc "course" ({ title, detail }). Trả về chữ JSON thô để Core kiểm tra.
+  async function aiRun(kind, p) {
+    const mode = await aiMode();
+    if (mode === "own") return gemini(kind === "task" ? Core.aiTaskPrompt(p.text, new Date(), TZ) : Core.aiCoursePrompt(p.title, p.detail), kind === "task" ? Core.AI_TASK_SCHEMA : Core.AI_COURSE_SCHEMA);
+    if (mode === "none") { const e = new Error(isTauri() ? "Chưa có key Gemini. Thêm key ở Cài đặt → AI, hoặc kết nối Google để dùng lượt miễn phí chung." : "Chưa có key Gemini. Thêm key ở Cài đặt → AI."); e.noKey = true; throw e; }
+    const acc = aiAccount();
+    let token;
+    try { token = await googleIdToken(acc); } catch (e) { throw new Error(Core.aiServerErrorText(401)); }
+    let r;
+    try {
+      r = await fetch(AI_SERVER, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ kind, ...p, now: `${today()}T${nowHM()}`, tz: TZ }) });
+    } catch (e) { throw new Error(Core.aiServerErrorText(0)); }
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) { if (r.status === 401) acc.idToken = ""; throw new Error(Core.aiServerErrorText(r.status, body.error)); }
+    AI.remaining = body.remaining;
+    return body.raw || "";
+  }
   const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models";
   async function aiFetch(url, opts, key) {
     let r;
@@ -2510,7 +2545,7 @@
   function aiConsent(next) {
     if (localStorage.getItem(AI_OK_LS)) return next();
     openModal(`<h2>Trước khi dùng AI</h2><div class="stack">
-      <p style="margin:0">Câu bạn nhập (hoặc tên môn học) sẽ được gửi tới <b>Google Gemini</b> bằng key của bạn để AI tạo việc. Không nên nhập mật khẩu, số tài khoản hay thông tin nhạy cảm.</p>
+      <p style="margin:0">Câu bạn nhập (hoặc tên môn học) sẽ được gửi tới <b>Google Gemini</b> để AI tạo việc: trực tiếp bằng key của bạn, hoặc qua máy chủ Wind Planner nếu bạn dùng lượt miễn phí chung (máy chủ chỉ kiểm tra tài khoản Google và đếm lượt, không lưu câu bạn nhập). Không nên nhập mật khẩu, số tài khoản hay thông tin nhạy cảm.</p>
       <p class="muted" style="margin:0">Các dữ liệu khác trong Wind Planner không được gửi đi. Bạn luôn xem và sửa kết quả trước khi lưu.</p></div>
       <div class="foot"><button class="btn" id="acNo">Huỷ</button><button class="btn primary" id="acOk">Đã hiểu, tiếp tục</button></div>`, m => {
       $("#acNo", m).onclick = closeModal;
@@ -2527,7 +2562,7 @@
       <textarea class="input" id="aiText" rows="3" placeholder="VD: mai 3h chiều họp nhóm ở phòng 2, thứ 6 nộp báo cáo quan trọng, mỗi sáng thứ 2 chạy bộ"></textarea>
       <div class="row"><small class="muted" style="flex:1">Ctrl+Enter để tạo · câu được gửi tới Google Gemini · xem và sửa trước khi thêm</small><button class="btn primary" id="aiGo">Tạo</button></div>
       <div id="aiOut"></div></div>
-      <div class="foot"><button class="btn" id="aiClose">Đóng</button><button class="btn primary" id="aiSave" disabled>Thêm vào kế hoạch</button></div>`, m => {
+      <div class="foot"><small class="muted left-btns" id="aiLeft"></small><button class="btn" id="aiClose">Đóng</button><button class="btn primary" id="aiSave" disabled>Thêm vào kế hoạch</button></div>`, m => {
       m.classList.add("wide");
       let items = [];
       const out = $("#aiOut", m), ta = $("#aiText", m), go = $("#aiGo", m), saveBtn = $("#aiSave", m);
@@ -2550,8 +2585,9 @@
         const text = ta.value.trim(); if (!text) return ta.focus();
         go.disabled = true; go.textContent = "Đang nghĩ…"; out.innerHTML = `<div class="muted">Đang gửi tới Gemini…</div>`; items = []; ready();
         try {
-          const r = Core.validateAiTasks(await gemini(Core.aiTaskPrompt(text, new Date(), TZ), Core.AI_TASK_SCHEMA), today());
+          const r = Core.validateAiTasks(await aiRun("task", { text }), today());
           items = r.tasks.map(t => ({ ...t, on: true }));
+          if (AI.remaining != null && (await aiMode()) === "shared") $("#aiLeft", m).textContent = `Còn ${AI.remaining} lượt miễn phí hôm nay`;
           if (items.length) draw(); else out.innerHTML = `<div class="ai-err">AI chưa hiểu câu này. Thử viết rõ hơn: làm gì, ngày nào, mấy giờ.</div>`;
         } catch (e) { out.innerHTML = aiErrBox(e, m); } // câu đã gõ vẫn giữ nguyên trong ô
         finally { go.disabled = false; go.textContent = "Tạo lại"; }
@@ -2574,7 +2610,7 @@
     const go = async title => {
       btn.disabled = true; btn.textContent = "Đang nghĩ…";
       try {
-        const text = Core.aiCourseToOutline(await gemini(Core.aiCoursePrompt(title, getDetail()), Core.AI_COURSE_SCHEMA));
+        const text = Core.aiCourseToOutline(await aiRun("course", { title, detail: getDetail() }));
         if (!text) throw new Error("AI chưa gợi ý được. Thử thêm mô tả: mục tiêu, trình độ, thời gian.");
         ta.value = ta.value.trim() ? ta.value.trim() + "\n" + text : text;
         ta.dispatchEvent(new Event("input"));
@@ -2588,7 +2624,7 @@
       // Lần đầu: báo ngay trong hộp này (mở hộp khác sẽ mất phần đang gõ) — H8
       if (m.querySelector(".ai-note")) return;
       const note = document.createElement("div"); note.className = "ai-note";
-      note.innerHTML = `Tên môn và mô tả sẽ được gửi tới <b>Google Gemini</b> bằng key của bạn. Không nên nhập thông tin nhạy cảm. <button type="button" class="btn tiny">Đã hiểu, tiếp tục</button>`;
+      note.innerHTML = `Tên môn và mô tả sẽ được gửi tới <b>Google Gemini</b> (bằng key của bạn, hoặc qua máy chủ Wind Planner nếu dùng lượt miễn phí chung). Không nên nhập thông tin nhạy cảm. <button type="button" class="btn tiny">Đã hiểu, tiếp tục</button>`;
       ta.closest(".field").appendChild(note);
       note.querySelector("button").onclick = () => { localStorage.setItem(AI_OK_LS, "1"); note.remove(); go(getTitle()); };
     };

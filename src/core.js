@@ -701,6 +701,17 @@
       return [t, ...ss.map(s => "- " + s)].join("\n");
     }).filter(Boolean).join("\n");
   }
+  /** Lỗi từ máy chủ AI dùng chung (/api/parse-task) → câu báo dễ hiểu */
+  function aiServerErrorText(status, code) {
+    if (!status) return "Không kết nối được tới máy chủ AI. Kiểm tra mạng rồi thử lại.";
+    if (status === 401) return "Phiên đăng nhập Google đã hết. Hãy đăng nhập lại ở trang Tài khoản.";
+    if (code === "user_quota") return "Đã hết lượt AI miễn phí hôm nay. Mai dùng tiếp, hoặc thêm key Gemini riêng ở Cài đặt → AI.";
+    if (code === "app_quota") return "Lượt AI chung của cả app hôm nay đã hết. Thử lại ngày mai, hoặc thêm key Gemini riêng ở Cài đặt → AI.";
+    if (code === "rate" || status === 429) return "Gọi AI quá nhanh. Đợi ít giây rồi thử lại.";
+    if (status === 503) return "Máy chủ AI chưa sẵn sàng. Hãy thêm key Gemini riêng ở Cài đặt → AI.";
+    if (status === 400) return "Câu nhập không hợp lệ (trống hoặc quá dài).";
+    return "Google Gemini đang bận. Thử lại sau ít phút.";
+  }
   /** Lỗi gọi Gemini → câu báo dễ hiểu (H9) */
   function aiErrorText(status, message) {
     const m = String(message || "");
@@ -713,7 +724,7 @@
     return "AI báo lỗi: " + m.slice(0, 200);
   }
 
-  return { AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, forDrive, mergeData, gEventIdFor, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+  return { AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, aiServerErrorText, forDrive, mergeData, gEventIdFor, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
     toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
     parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });

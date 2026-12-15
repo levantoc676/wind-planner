@@ -521,3 +521,11 @@ test("aiErrorText: lỗi thường gặp", () => {
   assert.match(C.aiErrorText(429, "rate"), /quá nhanh/);
   assert.match(C.aiErrorText(400, "API key not valid. Please pass a valid API key."), /Key Gemini không đúng/);
 });
+test("aiServerErrorText: lỗi của máy chủ AI dùng chung", () => {
+  assert.match(C.aiServerErrorText(0), /mạng/);
+  assert.match(C.aiServerErrorText(401, "auth"), /đăng nhập lại/);
+  assert.match(C.aiServerErrorText(429, "user_quota"), /hết lượt AI miễn phí hôm nay/);
+  assert.match(C.aiServerErrorText(429, "app_quota"), /cả app/);
+  assert.match(C.aiServerErrorText(429, "rate"), /quá nhanh/);
+  assert.match(C.aiServerErrorText(503, "not_configured"), /key Gemini riêng/);
+});

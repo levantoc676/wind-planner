@@ -127,6 +127,7 @@ Chỉ có trong bản .exe, tuỳ chọn. Bật ở **Cài đặt → Dữ liệ
 - **Kế hoạch → ✨ AI** (hoặc Ctrl+J): gõ một câu như "mai 3h chiều họp nhóm, thứ 6 nộp báo cáo, mỗi sáng thứ 2 chạy bộ". AI tách thành các việc; bạn xem, sửa từng trường, bỏ tick việc không muốn rồi mới thêm.
 - **Học tập → + Môn học → ✨ AI gợi ý**: AI chia môn thành nhiệm vụ và buổi học, điền vào ô danh sách để sửa trước khi tạo.
 - Key lấy miễn phí ở [aistudio.google.com/apikey](https://aistudio.google.com/apikey), dán vào **Cài đặt → AI**. Bản .exe cất key trong Windows Credential Manager, bản web cất trong trình duyệt. Key không nằm trong file sao lưu hay Google Drive.
+- Bản .exe chưa có key riêng mà đã kết nối Google: dùng **lượt miễn phí chung** qua `api/parse-task.js` trên Vercel. Máy chủ kiểm tra ID token Google, đếm lượt trong Upstash Redis (mỗi người mỗi ngày, cả app mỗi ngày, mỗi người mỗi phút) rồi gọi Gemini bằng key chung. Cần đặt biến môi trường trên Vercel: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GOOGLE_CLIENT_ID`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`; tuỳ chọn `AI_USER_DAILY` (25), `AI_APP_DAILY` (300), `AI_USER_PER_MIN` (6). Chưa đặt thì máy chủ trả 503 và app nhắc thêm key riêng.
 - Lời nhắc, schema và bước kiểm tra kết quả nằm trong `src/core.js` (`aiTaskPrompt`, `AI_TASK_SCHEMA`, `validateAiTasks`), có test.
 
 ## Đổi icon

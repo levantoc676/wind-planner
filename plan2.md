@@ -196,10 +196,10 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 - ✅ **H4** (M) Cài đặt → AI: nhập key, hướng dẫn 3 bước, nút "Kiểm tra key"; .exe cất key trong Credential Manager, web cất trong localStorage *(Phase 4)* *(thêm ô chọn model, mặc định gemini-2.5-flash)*
 
 **Bước 2: key chung (chỉ bản .exe)**
-- ⬜ **H5** (M) `/api/parse-task` trên Vercel. `vercel.json` đang bỏ qua bước cài thư viện, phải sửa nếu API dùng thư viện *(Phase 1)*
-- ⬜ **H6** (M) Server xác thực **ID token** của Google. Đăng nhập đã xin quyền `openid` nên app chỉ cần giữ và gửi ID token *(Phase 3)*
-- ⬜ **H7** (M) Bộ đếm lượt lưu trong Redis (ví dụ Upstash), vì hàm Vercel không nhớ dữ liệu giữa các lần chạy. Có 2 mức: 25 lượt/người/ngày **và tổng cả app/ngày** thấp hơn quota; hiện số lượt còn lại
-- 🟡 **H8** (S) Trước lần dùng đầu: báo rõ câu nhập được gửi tới Google Gemini, không nên nhập thông tin nhạy cảm; cập nhật `/privacy` *(đã có hộp báo lần đầu; `/privacy` đã thêm mục AI, cần deploy)*
+- 🟡 **H5** (M) `/api/parse-task` trên Vercel. `vercel.json` đang bỏ qua bước cài thư viện, phải sửa nếu API dùng thư viện *(Phase 1)* *(xong code, không dùng thư viện nên giữ nguyên `vercel.json`; có test với fetch giả. Còn deploy và đặt biến môi trường)*
+- ✅ **H6** (M) Server xác thực **ID token** của Google. Đăng nhập đã xin quyền `openid` nên app chỉ cần giữ và gửi ID token *(Phase 3)*
+- 🟡 **H7** (M) Bộ đếm lượt lưu trong Redis (ví dụ Upstash), vì hàm Vercel không nhớ dữ liệu giữa các lần chạy. Có 2 mức: 25 lượt/người/ngày **và tổng cả app/ngày** thấp hơn quota; hiện số lượt còn lại *(xong code qua Upstash REST, thêm mức mỗi phút; bạn tạo Upstash và đặt `AI_APP_DAILY` theo quota thật)*
+- 🟡 **H8** (S) Trước lần dùng đầu: báo rõ câu nhập được gửi tới Google Gemini, không nên nhập thông tin nhạy cảm; cập nhật `/privacy` *(đã có hộp báo lần đầu, nói rõ cả đường qua máy chủ; `/privacy` đã thêm mục AI và lượt chung, cần deploy)*
 
 **Hoàn thiện**
 - ✅ **H9** (S) Lỗi: hết lượt ngày, gọi quá nhanh (429), AI không hiểu thì giữ nguyên câu đã gõ, mất mạng *(Phase 5)*
