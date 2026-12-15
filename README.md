@@ -13,7 +13,7 @@ Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tậ
 | **Tập trung** | Pomodoro 25/5, gắn với một việc, thống kê phút tập trung |
 | **Chi tiêu** | Thu/chi theo tháng, nhập nhanh kiểu `45k`, `2tr`; chi theo nhóm |
 | **Tài khoản** | Kết nối một hoặc nhiều tài khoản Google, chọn lịch hiển thị, đồng bộ hai chiều với Google Calendar |
-| **Lưu trữ / Cài đặt** | Việc đã xong; giao diện tối, thông báo, mở cùng Windows, sao lưu/khôi phục JSON |
+| **Lưu trữ / Cài đặt** | Việc đã xong; giao diện tối, thông báo, mở khi bật máy tính, sao lưu/khôi phục JSON |
 
 Phím tắt: `N` thêm việc · `Ctrl+K` thêm nhanh · `1`–`6` chuyển trang · `Esc` đóng hộp thoại.
 
@@ -47,9 +47,11 @@ Sau khi build xong:
 - File chạy trực tiếp: `src-tauri\target\release\wind-planner.exe`
 - Bộ cài đặt: `src-tauri\target\release\bundle\nsis\Wind Planner_1.0.0_x64-setup.exe`
 
-### 3. Mở cùng Windows
+### 3. Mở khi bật máy tính
 
-Lần đầu mở bản .exe, app tự bật **mở cùng Windows**. Muốn tắt: **Cài đặt → Mở cùng Windows**.
+Lần đầu mở bản .exe, app tự bật **mở khi bật máy tính** (cửa sổ mở to). Muốn tắt: **Cài đặt → Chung → Mở khi bật máy tính**. Mỗi lần mở app, nếu nút đang bật thì app ghi lại đường dẫn của chính nó, nên cập nhật hoặc chuyển thư mục vẫn chạy đúng.
+
+Bản dev (`npm run dev`) không tự mở khi bật máy và ẩn nút này, vì file exe của bản dev chỉ chạy được khi máy chủ dev đang bật. Nếu máy còn mục khởi động cũ trỏ vào `target\debug`, bản dev tự xoá nó.
 
 ## Dữ liệu được lưu ở đâu?
 

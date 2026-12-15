@@ -1040,37 +1040,90 @@
   });
 
   // ---------- CÀI ĐẶT ----------
-  async function autostartState() {
-    if (!isTauri()) return null;
-    try { return await window.__TAURI__.core.invoke("plugin:autostart|is_enabled"); } catch (e) { return null; }
+  // Thông tin app từ Rust (bản .exe): số phiên bản, có phải bản dev không
+  const App = { version: "", dev: false, autostart: false };
+  async function loadAppInfo() {
+    if (!isTauri()) return;
+    try { Object.assign(App, await invoke("app_info")); } catch (e) { console.error(e); }
   }
+  async function autostartState() {
+    if (!isTauri() || App.dev) return null;
+    try { return await invoke("plugin:autostart|is_enabled"); } catch (e) { return null; }
+  }
+  // Mở khi bật máy tính. Bản dev không bao giờ đăng ký (exe dev cần máy chủ dev đang chạy mới mở được).
+  // Lần đầu chạy bản .exe: bật sẵn. Các lần sau, nếu đang bật thì ghi lại đường dẫn exe hiện tại (app vừa cập nhật hoặc bị chuyển chỗ).
+  async function setupAutostart() {
+    if (!isTauri() || App.dev) return;
+    try {
+      if (!S.device.autostartInit) { S.device.autostartInit = true; save(); await invoke("plugin:autostart|enable"); }
+      else if (await invoke("plugin:autostart|is_enabled")) await invoke("plugin:autostart|enable");
+    } catch (e) { console.error(e); }
+  }
+
+  // Nhóm trong trang Cài đặt. Thêm mục mới: viết vào hàm của nhóm tương ứng trong SET_BODY và gắn sự kiện trong wireSettings.
+  const SET_GROUPS = [["general", "Chung"], ["notify", "Thông báo & âm thanh"], ["data", "Dữ liệu"], ["keys", "Phím tắt"]];
+  const SET_TAB_KEY = "wind-settings-tab";
+  const setTab = () => { const t = localStorage.getItem(SET_TAB_KEY); return SET_GROUPS.some(g => g[0] === t) ? t : "general"; };
+  const row = (title, sub, control = "", attrs = "") => `<div class="panel setting" ${attrs}><div class="t"><b>${title}</b><small>${sub}</small></div>${control}</div>`;
+  const SHORTCUTS = [
+    ["N", "Thêm việc"], ["Ctrl + K", "Thêm nhanh trong Kế hoạch"], ["1 … 6", "Chuyển trang: Kế hoạch, Ghi chú, Thói quen, Học tập, Tập trung, Chi tiêu"],
+    ["Alt + ←", "Quay lại màn hình trước"], ["Esc", "Đóng hộp thoại"], ["Ctrl + Enter", "Lưu ô Ghi nhanh thành ghi chú"],
+  ];
+  const kbd = s => s.split(" ").map(p => /^[+…]$/.test(p) ? `<span class="muted">${p}</span>` : `<kbd>${esc(p)}</kbd>`).join(" ");
+  const SET_BODY = {
+    general: () => [
+      row("Mở khi bật máy tính",
+        !isTauri() ? "Chỉ có trong bản app .exe" : App.dev ? "Bản dev không tự mở khi bật máy. Hãy dùng bản cài .exe" : "Tự mở Wind Planner, cửa sổ mở to, khi bật máy",
+        isTauri() && !App.dev ? `<button class="switch" id="asSwitch" data-act="setAutostart"></button>` : ""),
+      row("Giao diện tối", "Đổi màu sáng/tối", `<button class="switch ${S.settings.theme === "dark" ? "on" : ""}" data-act="setTheme"></button>`),
+      App.version ? row("Phiên bản", `Wind Planner ${esc(App.version)}${App.dev ? " (bản dev)" : ""}`) : "",
+    ],
+    notify: () => [
+      row("Thông báo nhắc việc", "Đến giờ: thông báo Windows + phát nhạc (khi app đang mở, kể cả thu nhỏ)", `<button class="switch ${S.settings.notify ? "on" : ""}" data-act="setNotify"></button>`),
+      row("Kiểu thông báo mặc định", "Áp dụng cho việc chưa chọn riêng và sự kiện Google",
+        `<select class="in" id="setAlert">${["once", "repeat"].map(k => `<option value="${k}" ${(S.settings.alertDefault || "once") === k ? "selected" : ""}>${ALERTS[k]}</option>`).join("")}</select>`),
+      row("Nhắc lại mỗi", `Với kiểu “Lặp lại đến khi tắt” (tối đa ${MAX_RINGS} lần)`,
+        `<select class="in" id="setEvery">${[1, 2, 5, 10, 15, 30].map(n => `<option value="${n}" ${repeatEvery() === n ? "selected" : ""}>${n} phút</option>`).join("")}</select>`),
+      `<div class="panel setting"><div class="t"><b>Nhạc báo thức</b><small id="soundHint">${S.device.sound === "custom" ? "Đang dùng file nhạc của bạn" : S.device.sound === "link" ? "Đang dùng link nhạc bên ngoài" : "Chọn giai điệu có sẵn, file nhạc trên máy hoặc link nhạc"}</small></div>
+        <select class="in" id="setSound">${Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}" ${(S.device.sound || "melody") === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <button class="btn" data-act="pickSound">Chọn file…</button><input type="file" id="soundFile" accept="audio/*" hidden/>
+        <button class="btn" data-act="testSound">Nghe thử</button></div>`,
+      S.device.sound === "link" ? `<div class="panel setting"><div class="t"><b>Link nhạc</b><small id="linkHint">${linkHint(S.device.soundUrl)}</small>
+        <input class="in" id="soundUrl" type="url" placeholder="https://… (link file .mp3 hoặc YouTube, Spotify, Zing MP3…)" value="${esc(S.device.soundUrl || "")}" style="width:100%;margin-top:8px"/></div>
+        <button class="btn primary" data-act="saveSoundUrl">Lưu link</button></div>` : "",
+      row("Âm lượng", `<span id="volHint">${Math.round(Sound.vol() * 100)}%</span>`,
+        `<input type="range" id="setVol" min="0" max="100" step="5" value="${Math.round(Sound.vol() * 100)}" style="width:180px"/>`),
+    ],
+    data: () => [
+      row("Nơi lưu dữ liệu", `<span id="dataPath">${isTauri() ? "Đang lấy đường dẫn…" : "Bản web: lưu trong trình duyệt này (localStorage). Bản .exe lưu ra file data.json."}</span>`,
+        isTauri() ? `<button class="btn" data-act="openDataDir">Mở thư mục</button>` : ""),
+      row("Sao lưu dữ liệu", "Tải toàn bộ dữ liệu ra file JSON. File không chứa mã đăng nhập Google.", `<button class="btn" data-act="exportData">Xuất file</button>`),
+      row("Khôi phục dữ liệu", "Nhập lại từ file JSON đã sao lưu (ghi đè dữ liệu hiện tại, giữ tài khoản Google đang đăng nhập)",
+        `<button class="btn" data-act="importData">Nhập file</button><input type="file" id="importFile" accept=".json,application/json" hidden/>`),
+      row("Xoá toàn bộ dữ liệu", "Bắt đầu lại từ đầu với dữ liệu mẫu", `<button class="btn danger" data-act="resetData">Đặt lại</button>`),
+    ],
+    keys: () => [
+      `<div class="panel keys">${SHORTCUTS.map(([k, v]) => `<div class="key-row"><span>${esc(v)}</span><span class="key-k">${kbd(k)}</span></div>`).join("")}</div>`,
+      `<div class="muted" style="padding:0 4px;font-size:13px">Phím tắt một chữ (N, 1…6) không chạy khi đang gõ trong ô nhập hoặc đang mở hộp thoại.</div>`,
+    ],
+  };
   function renderSettings() {
+    const tab = setTab();
     main.innerHTML = `
       <div class="page-head"><h1>Cài đặt</h1></div>
-      <div class="scroll" style="flex:1"><div class="settings">
-        <div class="panel setting"><div class="t"><b>Giao diện tối</b><small>Đổi màu sáng/tối</small></div><button class="switch ${S.settings.theme === "dark" ? "on" : ""}" data-act="setTheme"></button></div>
-        <div class="panel setting"><div class="t"><b>Thông báo nhắc việc</b><small>Đến giờ: thông báo Windows + phát nhạc (khi app đang mở, kể cả thu nhỏ)</small></div><button class="switch ${S.settings.notify ? "on" : ""}" data-act="setNotify"></button></div>
-        <div class="panel setting"><div class="t"><b>Kiểu thông báo mặc định</b><small>Áp dụng cho việc chưa chọn riêng và sự kiện Google</small></div>
-          <select class="in" id="setAlert">${["once", "repeat"].map(k => `<option value="${k}" ${(S.settings.alertDefault || "once") === k ? "selected" : ""}>${ALERTS[k]}</option>`).join("")}</select></div>
-        <div class="panel setting"><div class="t"><b>Nhắc lại mỗi</b><small>Với kiểu “Lặp lại đến khi tắt” (tối đa ${MAX_RINGS} lần)</small></div>
-          <select class="in" id="setEvery">${[1, 2, 5, 10, 15, 30].map(n => `<option value="${n}" ${repeatEvery() === n ? "selected" : ""}>${n} phút</option>`).join("")}</select></div>
-        <div class="panel setting"><div class="t"><b>Nhạc báo thức</b><small id="soundHint">${S.device.sound === "custom" ? "Đang dùng file nhạc của bạn" : S.device.sound === "link" ? "Đang dùng link nhạc bên ngoài" : "Chọn giai điệu có sẵn, file nhạc trên máy hoặc link nhạc"}</small></div>
-          <select class="in" id="setSound">${Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}" ${(S.device.sound || "melody") === k ? "selected" : ""}>${v}</option>`).join("")}</select>
-          <button class="btn" data-act="pickSound">Chọn file…</button><input type="file" id="soundFile" accept="audio/*" hidden/>
-          <button class="btn" data-act="testSound">Nghe thử</button></div>
-        ${S.device.sound === "link" ? `<div class="panel setting"><div class="t"><b>Link nhạc</b><small id="linkHint">${linkHint(S.device.soundUrl)}</small>
-          <input class="in" id="soundUrl" type="url" placeholder="https://… (link file .mp3 hoặc YouTube, Spotify, Zing MP3…)" value="${esc(S.device.soundUrl || "")}" style="width:100%;margin-top:8px"/></div>
-          <button class="btn primary" data-act="saveSoundUrl">Lưu link</button></div>` : ""}
-        <div class="panel setting"><div class="t"><b>Âm lượng</b><small id="volHint">${Math.round(Sound.vol() * 100)}%</small></div>
-          <input type="range" id="setVol" min="0" max="100" step="5" value="${Math.round(Sound.vol() * 100)}" style="width:180px"/></div>
-        <div class="panel setting"><div class="t"><b>Mở cùng Windows</b><small id="asHint">${isTauri() ? "Tự mở Wind Planner khi bật máy" : "Chỉ có trong bản app .exe"}</small></div><button class="switch" id="asSwitch" data-act="setAutostart" ${isTauri() ? "" : "disabled style='opacity:.4'"}></button></div>
-        <div class="panel setting"><div class="t"><b>Nơi lưu dữ liệu</b><small id="dataPath">${isTauri() ? "Đang lấy đường dẫn…" : "Bản web: lưu trong trình duyệt này (localStorage). Bản .exe lưu ra file data.json."}</small></div>${isTauri() ? `<button class="btn" data-act="openDataDir">Mở thư mục</button>` : ""}</div>
-        <div class="panel setting"><div class="t"><b>Sao lưu dữ liệu</b><small>Tải toàn bộ dữ liệu ra file JSON. File không chứa mã đăng nhập Google.</small></div><button class="btn" data-act="exportData">Xuất file</button></div>
-        <div class="panel setting"><div class="t"><b>Khôi phục dữ liệu</b><small>Nhập lại từ file JSON đã sao lưu (ghi đè dữ liệu hiện tại, giữ tài khoản Google đang đăng nhập)</small></div><button class="btn" data-act="importData">Nhập file</button><input type="file" id="importFile" accept=".json,application/json" hidden/></div>
-        <div class="panel setting"><div class="t"><b>Xoá toàn bộ dữ liệu</b><small>Bắt đầu lại từ đầu với dữ liệu mẫu</small></div><button class="btn danger" data-act="resetData">Đặt lại</button></div>
-        <div class="muted" style="padding:6px 4px">Phím tắt: <b>N</b> thêm việc · <b>Ctrl+K</b> thêm nhanh · <b>1–6</b> chuyển trang · <b>Esc</b> đóng hộp thoại</div>
-      </div></div>`;
-    $("#importFile").addEventListener("change", async e => {
+      <div class="set-wrap">
+        <nav class="panel set-nav">${SET_GROUPS.map(([k, v]) => `<button class="${k === tab ? "on" : ""}" data-act="setTab" data-v="${k}">${v}</button>`).join("")}</nav>
+        <div class="scroll" data-keep-scroll="set-${tab}"><div class="settings">
+          <div class="set-h">${SET_GROUPS.find(g => g[0] === tab)[1]}</div>
+          ${SET_BODY[tab]().join("")}
+        </div></div>
+      </div>`;
+    wireSettings();
+  }
+  // Gắn sự kiện cho các ô của nhóm đang mở (nhóm khác không có trên màn hình)
+  function wireSettings() {
+    const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
+    on("#importFile", "change", async e => {
       const file = e.target.files[0]; if (!file) return;
       try {
         const next = Core.forImport(S, JSON.parse(await file.text()));
@@ -1081,16 +1134,16 @@
       } catch (err) { toast("Không nhập được", String(err.message || err)); }
       e.target.value = ""; // chọn lại cùng file vẫn chạy
     });
-    $("#setAlert").addEventListener("change", e => { S.settings.alertDefault = e.target.value; save(); });
-    $("#setEvery").addEventListener("change", e => { S.settings.repeatEvery = +e.target.value; save(); });
-    $("#setSound").addEventListener("change", async e => {
+    on("#setAlert", "change", e => { S.settings.alertDefault = e.target.value; save(); });
+    on("#setEvery", "change", e => { S.settings.repeatEvery = +e.target.value; save(); });
+    on("#setSound", "change", async e => {
       S.device.sound = e.target.value; save();
       if (e.target.value === "custom" && !(await Sound.loadCustom())) return $("#soundFile").click();
       if (e.target.value === "link") { render(); const i = $("#soundUrl"); if (i && !i.value) return i.focus(); }
       Sound.play();
     });
-    $("#setVol").addEventListener("input", e => { S.device.volume = +e.target.value / 100; $("#volHint").textContent = e.target.value + "%"; if (Sound.audio) Sound.audio.volume = Sound.vol(); save(); });
-    $("#soundFile").addEventListener("change", async e => {
+    on("#setVol", "input", e => { S.device.volume = +e.target.value / 100; $("#volHint").textContent = e.target.value + "%"; if (Sound.audio) Sound.audio.volume = Sound.vol(); save(); });
+    on("#soundFile", "change", async e => {
       const file = e.target.files[0]; if (!file) return;
       const max = isTauri() ? 15 : 3; // MB — bản web lưu trong localStorage nên giới hạn nhỏ
       if (file.size > max * 1024 * 1024) return toast("File quá lớn", `Tối đa ${max} MB`);
@@ -1103,13 +1156,10 @@
         toast("Đã đặt nhạc báo thức", file.name); Sound.play("custom", 8000);
       } catch (err) { toast("Không dùng được file này", String(err.message || err)); }
     });
-    const su = $("#soundUrl");
-    if (su) {
-      su.addEventListener("input", () => { $("#linkHint").textContent = linkHint(su.value.trim()); });
-      su.addEventListener("keydown", e => { if (e.key === "Enter") actions.saveSoundUrl(); });
-    }
-    if (isTauri()) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu mỗi ngày vào thư mục backups, giữ 7 ngày gần nhất)"; }).catch(() => {});
-    autostartState().then(on => { const sw = $("#asSwitch"); if (sw && on != null) sw.classList.toggle("on", !!on); });
+    on("#soundUrl", "input", e => { $("#linkHint").textContent = linkHint(e.target.value.trim()); });
+    on("#soundUrl", "keydown", e => { if (e.key === "Enter") actions.saveSoundUrl(); });
+    if (isTauri() && $("#dataPath")) invoke("data_path").then(p => { const el = $("#dataPath"); if (el) el.textContent = p + "  (tự sao lưu mỗi ngày vào thư mục backups, giữ 7 ngày gần nhất)"; }).catch(() => {});
+    if ($("#asSwitch")) autostartState().then(v => { const sw = $("#asSwitch"); if (sw && v != null) sw.classList.toggle("on", !!v); });
   }
   Object.assign(actions, {
     setTheme: () => { S.settings.theme = S.settings.theme === "dark" ? "light" : "dark"; save(); render(); },
@@ -1126,13 +1176,13 @@
       setTimeout(() => { if (el.isConnected) el.textContent = "Nghe thử"; }, 8000);
     },
     setNotify: () => { S.settings.notify = !S.settings.notify; save(); render(); if (S.settings.notify) askNotifyPermission(); },
+    setTab: el => { localStorage.setItem(SET_TAB_KEY, el.dataset.v); render(); },
     setAutostart: async el => {
-      if (!isTauri()) return;
-      const inv = window.__TAURI__.core.invoke;
+      if (!isTauri() || App.dev) return;
       try {
-        const on = await inv("plugin:autostart|is_enabled");
-        await inv(on ? "plugin:autostart|disable" : "plugin:autostart|enable");
-        el.classList.toggle("on", !on); toast(on ? "Đã tắt mở cùng Windows" : "Wind Planner sẽ tự mở khi bật máy");
+        const on = await invoke("plugin:autostart|is_enabled");
+        await invoke(on ? "plugin:autostart|disable" : "plugin:autostart|enable");
+        el.classList.toggle("on", !on); toast(on ? "Đã tắt mở khi bật máy tính" : "Wind Planner sẽ tự mở khi bật máy tính");
       } catch (e) { toast("Không đổi được", String(e)); }
     },
     exportData: () => {
@@ -1804,6 +1854,7 @@
 
   (async () => {
     S = await load();
+    await loadAppInfo();
     normalize();
     Core.pruneRemoved(S);
     restoreUIState();
@@ -1813,11 +1864,7 @@
     render();
     checkReminders();
     if (S.settings.notify) askNotifyPermission();
-    // Lần đầu chạy bản .exe: bật mở cùng Windows
-    if (isTauri() && !S.device.autostartInit) {
-      S.device.autostartInit = true; save();
-      invoke("plugin:autostart|enable").catch(() => {});
-    }
+    setupAutostart();
     if (isTauri() && S.google.accounts.length) { setTimeout(() => syncGoogle(), 1500); }
     setInterval(() => syncGoogle(), 10 * 60 * 1000);
   })();

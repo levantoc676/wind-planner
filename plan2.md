@@ -104,12 +104,12 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 
 ### B. Trang Cài đặt
 
-- ⬜ **B1** (M) Menu dọc bên trái, nội dung bên phải, mặc định mở nhóm Chung, nhớ nhóm đang xem. Nhóm: **Chung**, **Thông báo & âm thanh**, **Dữ liệu**, **Phím tắt** *(cũ: Cài đặt 7.1)*
-- ⬜ **B2** (S) Đổi tên "Mở cùng Windows" thành "Mở khi bật máy tính", đặt đầu nhóm Chung
-- ⬜ **B3** (S) Bản dev: **không đăng ký tự khởi động**, ẩn nút. Cách này thay cho việc gọi `run.bat` chạy ẩn, vì lỗi "127.0.0.1 refused" chỉ có ở bản dev. Xoá mục khởi động cũ đang trỏ vào `target\debug`
-- ⬜ **B4** (S) Nếu nút đang bật, mỗi lần mở app ghi lại đường dẫn khởi động
-- ⬜ **B5** (S) Mở to khi bật máy (theo đề xuất trong ghi chú gốc)
-- ⬜ **B6** Kiểm tra: giao diện sáng và tối, cửa sổ 1000×640; bật và tắt nút rồi khởi động lại máy với bản cài .exe; cập nhật README
+- ✅ **B1** (M) Menu dọc bên trái, nội dung bên phải, mặc định mở nhóm Chung, nhớ nhóm đang xem. Nhóm: **Chung**, **Thông báo & âm thanh**, **Dữ liệu**, **Phím tắt** *(cũ: Cài đặt 7.1)*
+- ✅ **B2** (S) Đổi tên "Mở cùng Windows" thành "Mở khi bật máy tính", đặt đầu nhóm Chung
+- ✅ **B3** (S) Bản dev: **không đăng ký tự khởi động**, ẩn nút. Cách này thay cho việc gọi `run.bat` chạy ẩn, vì lỗi "127.0.0.1 refused" chỉ có ở bản dev. Xoá mục khởi động cũ đang trỏ vào `target\debug`
+- ✅ **B4** (S) Nếu nút đang bật, mỗi lần mở app ghi lại đường dẫn khởi động
+- ✅ **B5** (S) Mở to khi bật máy (theo đề xuất trong ghi chú gốc)
+- 🟡 **B6** Kiểm tra: ~~giao diện sáng và tối, cửa sổ 1000×640~~ (đã chụp bản web); bật và tắt nút rồi khởi động lại máy với bản cài .exe (**chưa làm, cần bản cài**); ~~cập nhật README~~
 
 ### C. Phát hành và tự cập nhật (1.0.0 → 1.0.1)
 

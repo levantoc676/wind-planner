@@ -135,6 +135,43 @@ fn data_path(app: AppHandle) -> Result<String, String> {
     Ok(data_file(&app)?.to_string_lossy().to_string())
 }
 
+// ---------- Thông tin app, tự khởi động ----------
+
+/// Tham số plugin autostart gắn vào lệnh khởi động cùng máy
+const AUTOSTART_ARG: &str = "--autostart";
+
+fn started_by_autostart() -> bool {
+    std::env::args().any(|a| a == AUTOSTART_ARG)
+}
+
+/// version: số phiên bản; dev: bản build debug (npm run dev); autostart: app vừa được mở khi bật máy
+#[tauri::command]
+fn app_info(app: AppHandle) -> Value {
+    json!({
+        "version": app.package_info().version.to_string(),
+        "dev": cfg!(debug_assertions),
+        "autostart": started_by_autostart(),
+    })
+}
+
+/// Bản dev không tự khởi động: xoá mục khởi động cũ nếu nó trỏ vào exe trong thư mục target (bản dev).
+/// Không gọi plugin autostart disable, vì bản dev và bản cài dùng chung tên mục "Wind Planner".
+#[cfg(all(debug_assertions, windows))]
+fn remove_dev_autostart(app: &AppHandle) {
+    use std::os::windows::process::CommandExt;
+    const NO_WINDOW: u32 = 0x08000000;
+    const RUN: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    const APPROVED: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    let reg = |args: &[&str]| std::process::Command::new("reg").args(args).creation_flags(NO_WINDOW).output();
+    let name = app.package_info().name.clone();
+    let Ok(out) = reg(&["query", RUN, "/v", &name]) else { return };
+    let text = String::from_utf8_lossy(&out.stdout).to_lowercase();
+    if out.status.success() && text.contains(r"\target\") {
+        let _ = reg(&["delete", RUN, "/v", &name, "/f"]);
+        let _ = reg(&["delete", APPROVED, "/v", &name, "/f"]);
+    }
+}
+
 // ---------------- Nhạc báo thức tự chọn: lưu dạng data URL trong alarm-sound.txt ----------------
 
 fn sound_file(app: &AppHandle) -> Result<PathBuf, String> {
@@ -353,14 +390,30 @@ pub fn run() {
             }
         }))
         // Tự khởi động cùng Windows (bật/tắt trong Cài đặt của app)
-        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        // Lệnh khởi động kèm --autostart để app biết mình được mở khi bật máy
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])))
         // Thông báo hệ thống cho nhắc việc / Pomodoro
         .plugin(tauri_plugin_notification::init())
+        .setup(|app| {
+            #[cfg(all(debug_assertions, windows))]
+            remove_dev_autostart(app.handle());
+            // Mở khi bật máy: cửa sổ mở to và lên trước
+            if started_by_autostart() {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.unminimize();
+                    let _ = w.maximize();
+                    let _ = w.show();
+                    let _ = w.set_focus();
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             load_data,
             save_data,
             backup_data,
             data_path,
+            app_info,
             open_url,
             open_data_dir,
             save_sound,
