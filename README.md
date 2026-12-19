@@ -103,7 +103,9 @@ App chưa xác minh với Google sẽ bị giới hạn **100 người dùng** t
    - Việc có ngày trong Wind được tạo thành sự kiện trong lịch chính (việc có giờ dài 30 phút, việc không có giờ là sự kiện cả ngày). Việc hoàn thành có thêm "✓ " ở đầu tên.
    - Việc sửa trên Google (tên, ngày, giờ, ghi chú, thêm/bỏ ✓) được cập nhật ngược về Wind.
    - Xoá ở bên nào thì bên kia cũng bị xoá.
-   - Sự kiện Google khác hiện trong Wind ở chế độ chỉ xem (60 ngày trước → 180 ngày tới).
+   - **Lịch tháng** hiện việc và ngày lễ (lịch chỉ xem), **Dòng thời gian** chỉ hiện sự kiện. Việc tạo ở Lịch tháng (hoặc nơi khác) thành việc trong Google Tasks; tạo ở Dòng thời gian thành sự kiện trên Google. Google Tasks chỉ lưu ngày, giờ chỉ giữ trong Wind; việc lặp lại vẫn thành sự kiện. Cần bật Google Tasks API cho project.
+   - Sự kiện Google mà bạn sửa được và gọn trong một ngày trở thành việc trong Wind. Sửa, tick hay xoá việc đó sẽ đổi sự kiện gốc.
+   - Sự kiện còn lại (lịch chỉ xem, nhiều ngày, sinh nhật…) hiện trong Wind ở chế độ chỉ xem (60 ngày trước → 180 ngày tới).
    - App tự đồng bộ khi mở, mỗi 10 phút, và vài giây sau mỗi lần bạn sửa việc.
    - ID sự kiện sinh từ ID việc, nên hai máy cùng đẩy một việc thì không tạo hai sự kiện.
 
@@ -132,7 +134,7 @@ Chỉ có trong bản .exe, tuỳ chọn. Bật ở **Cài đặt → Dữ liệ
 
 ## Đổi icon
 
-Thay `app-icon.png` (vuông, 1024×1024), rồi chạy `npx tauri icon app-icon.png`.
+Icon gốc là `scripts/app-icon.svg` (cỏ bốn lá). Sửa file đó rồi chạy `npx tauri icon scripts/app-icon.svg -o src-tauri/icons` (xoá các thư mục android/, ios/ và file Square*.png nếu không cần). `app-icon.png` là bản 1024×1024 xuất từ SVG.
 
 ## Cấu trúc
 

@@ -86,6 +86,17 @@
     old.forEach(t => { queueGoogleDelete(t); Core.removeItem(S, "tasks", t.id); });
     return old.length;
   }
+  // Chuyển một lần mọi việc đang ở Lịch tháng thành sự kiện. Việc đang ở Google Tasks được đẩy lại thành sự kiện
+  async function moveTasksToEvents() {
+    if (S.device.tasksToEvents) return;
+    const list = S.tasks.filter(t => t.date && t.kind !== "event");
+    if (list.length) {
+      try { await snapshot("pre-event", S); } catch (e) { console.error(e); return; } // chưa sao lưu được thì để lần sau
+    }
+    S.device.tasksToEvents = true;
+    list.forEach(t => { t.kind = "event"; t.updatedAt = Date.now(); if (t.gTaskId) t.gDirty = true; });
+    save();
+  }
   function normalize() {
     S.notified ||= {}; S.focus ||= { sessions: [] }; S.money ||= []; S.goals ||= []; S.habits ||= []; S.notes ||= [];
     S.settings ||= { theme: "light", notify: true };
@@ -95,7 +106,7 @@
     Object.assign(S.google, { clientId: "", clientSecret: "", accounts: [], deleted: [], push: true, pushAccount: "", lastSync: null, ...S.google });
     S.moneyCats ||= []; S.courses ||= []; S.quests ||= []; S.sessions ||= [];
     S.settings.study = { ...Core.STUDY_DEFAULT, ...(S.settings.study || {}) };
-    S.gEvents ||= []; S.gPostponed ||= {};
+    S.gEvents ||= []; S.gPostponed ||= {}; S.gStarred ||= {};
     // Sửa tại chỗ (không tạo object mới): syncDrive đang giữ tham chiếu tới S.google.drive
     S.google.drive ||= {};
     for (const [k, v] of Object.entries({ on: false, email: "", folderId: "", fileId: "", seen: {}, lastSync: 0, lastHash: "", since: 0 })) if (!(k in S.google.drive)) S.google.drive[k] = v;
@@ -216,6 +227,9 @@
   // Lớp trạng thái: done = đã xong (xanh), todo = quá hạn chưa xong (đỏ nhạt), còn lại nền trắng
   const taskState = (t, ds) => isDone(t, ds) ? "done" : isNow(ds, false, t.time, t.endTime) ? "now" : isLate(ds, false, t.time, t.endTime) ? "todo" : "";
   const evState = (e, ds) => e.done ? "done" : isNow(ds, e.allDay, e.time, e.endTime) ? "now" : isLate(ds, e.allDay, e.time, e.endTime) ? "todo" : "";
+  const isEvent = t => t.kind === "event";
+  // Ngày lễ và các sự kiện ở lịch chỉ xem: hiện cả trong Lịch tháng
+  const holidaysOn = ds => eventsOn(ds).filter(e => e.canEdit === false);
   const tasksOn = ds => S.tasks.filter(t => occursOn(t, ds)).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
   // Việc vừa được sửa: ghi giờ sửa và đánh dấu cần đẩy lên Google Calendar
   function dirty(t) { if (t) { t.updatedAt = Date.now(); t.gDirty = true; syncSoon(); } return t; }
@@ -239,11 +253,13 @@
   // Xoá việc trên Google ở lần đồng bộ tới
   function queueGoogleDelete(t) {
     if (t.gEventId) S.google.deleted.push({ email: t.gEmail, calId: t.gCalId || "primary", eventId: t.gEventId, taskId: t.id });
+    if (t.gTaskId) S.google.deleted.push({ email: t.gEmail, gTaskId: t.gTaskId, taskId: t.id });
   }
   function removeTask(t) {
     removeWithUndo("tasks", t, "Đã xoá", t.title, {
-      onRemove: () => { if (t.gEventId) { queueGoogleDelete(t); syncSoon(); } },
-      onRestore: () => { S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
+      onRemove: () => { if (t.gEventId || t.gTaskId) { queueGoogleDelete(t); syncSoon(); } },
+      onRestore: () => { if (t.gTaskId && !S.google.deleted.some(d => d.taskId === t.id)) t.gTaskId = null; // đã xoá trên Google: tạo lại
+S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     });
   }
   function dayLabel(ds) {
@@ -293,11 +309,20 @@
     const st = document.documentElement.style;
     BG_KEYS.forEach(k => vars ? st.setProperty(k, vars[k]) : st.removeProperty(k));
   }
+  // Thẻ người dùng dưới Ghi nhanh: tên hiển thị (Tài khoản → Tên hiển thị), không có thì lấy tên Google
+  const googleName = () => { const a = S.google.accounts[0]; return a ? (a.name || a.email.split("@")[0]) : ""; };
+  function updateUserChip() {
+    const name = S.settings.displayName || googleName() || "Bạn";
+    const a = S.google.accounts.find(x => x.picture);
+    $("#userName").textContent = name;
+    $("#userAvatar").innerHTML = a && !S.settings.displayName ? `<img src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer"/>` : esc(name[0].toUpperCase());
+    $("#userChip").classList.toggle("active", ["accounts", "archive", "settings"].includes(UI.view));
+  }
   function render() {
     document.documentElement.dataset.theme = S.settings.theme;
     applyBg();
-    $("#themeToggle").textContent = S.settings.theme === "dark" ? "☀" : "☾";
     document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === UI.view));
+    updateUserChip();
     let keep = {};
     main.querySelectorAll("[data-keep-scroll]").forEach(el => keep[el.dataset.keepScroll] = el.scrollTop);
     if (renderedView !== UI.view) {
@@ -412,12 +437,12 @@
   }
   function reminderGroups() {
     const td = today();
-    const overdue = S.tasks.filter(t => t.repeat === "none" && t.date && t.date < td && !t.done).map(t => [t, t.date]);
+    const overdue = S.tasks.filter(t => t.repeat === "none" && t.date && t.date < td && !t.done && !(t.gImported && t.date < t.gImported)).map(t => [t, t.date]);
     const todayList = [...eventsOn(td).map(e => [e, "g"]), ...tasksOn(td).map(t => [t, td])]
       .sort((a, b) => ((a[1] === "g" ? (a[0].allDay ? "" : a[0].time) : a[0].time || "99")).localeCompare(b[1] === "g" ? (b[0].allDay ? "" : b[0].time) : b[0].time || "99"));
     const upcoming = [];
     for (let i = 1; i <= 7; i++) { const ds = addDays(td, i); eventsOn(ds).forEach(e => upcoming.push([e, "g"])); tasksOn(ds).forEach(t => upcoming.push([t, ds])); }
-    const important = [...overdue, ...todayList, ...upcoming].filter(([t, ds]) => ds !== "g" && t.star && !isDone(t, ds))
+    const important = [...overdue, ...todayList, ...upcoming].filter(([t, ds]) => ds === "g" ? gStarred(t) && !t.done : t.star && !isDone(t, ds))
       .filter(([t], i, arr) => arr.findIndex(([x]) => x.id === t.id) === i);
     return [
       ["Quá hạn", "var(--warn)", overdue],
@@ -461,21 +486,23 @@
     let html = "";
     for (let d = 1; d <= days; d++) {
       const ds = ymd(new Date(y, mo, d));
-      const list = tasksOn(ds);
+      const list = tasksOn(ds).filter(isEvent); // Dòng thời gian chỉ hiện sự kiện
       const evs = eventsOn(ds);
       if (!list.length && !evs.length && ds !== td) continue;
       const items = [...evs.map(e => [e.allDay ? "" : e.time, gCard(e, ds)]), ...list.map(t => [t.time || "99", card(t, ds)])]
         .sort((a, b) => a[0].localeCompare(b[0]));
+      const total = list.length + evs.length, doneN = list.filter(t => isDone(t, ds)).length + evs.filter(e => e.done).length;
       html += `<section class="day ${ds === td ? "is-today" : ""}" id="day-${ds}">
         <div class="day-head ${ds === td ? "is-today" : ""}">
-          <div class="lbl">${ds === td ? `<span class="today-pill">Hôm nay</span>` : dayLabel(ds)}</div><div class="num">${pad(d)}</div>
-          <div class="mo">tháng ${mo + 1} · ${y}</div><div class="cnt">${list.length + evs.length} lịch</div>
-          <button class="btn tiny" data-act="addOn" data-ds="${ds}">+ Thêm</button>
+          <div class="lbl">${ds === td ? `<span class="today-pill">Hôm nay</span>` : dayLabel(ds)}</div>
+          <div class="dh-date"><span class="num">${pad(d)}</span><span class="mo"><b>Tháng ${mo + 1}</b>${y}</span></div>
+          ${total ? `<div class="dh-prog" title="${doneN}/${total} đã xong"><div class="bar"><i style="width:${Math.round(doneN / total * 100)}%"></i></div><span>${doneN}/${total} xong</span></div>` : ""}
+          <button class="dh-add" data-act="addOn" data-ds="${ds}" title="Thêm sự kiện vào ngày này">+ Thêm</button>
         </div>
-        <div class="cards">${items.map(x => x[1]).join("") || `<div class="muted" style="padding:18px">Chưa có gì cho hôm nay. Thêm một việc nhỏ nhé.</div>`}</div>
+        <div class="cards">${items.map(x => x[1]).join("") || `<div class="muted" style="padding:18px">Chưa có sự kiện nào cho hôm nay.</div>`}</div>
       </section>`;
     }
-    return html || `<div class="empty">Tháng này chưa có việc nào.</div>`;
+    return html || `<div class="empty">Tháng này chưa có sự kiện nào.</div>`;
   }
   function renderMonthGrid() {
     const m = UI.month, y = m.getFullYear(), mo = m.getMonth();
@@ -485,10 +512,10 @@
     let html = WD_SHORT.map(w => `<div class="wd">${w}</div>`).join("");
     for (let i = 0; i < 42; i++) {
       const d = new Date(start); d.setDate(start.getDate() + i);
-      const ds = ymd(d); const list = tasksOn(ds); const evs = eventsOn(ds);
-      const chips = [...evs.map(e => [e.allDay ? "" : e.time, `<div class="chip g ${evState(e, ds)}" style="--gc:${esc(e.color)}" data-act="gOpen" data-id="${esc(e.id)}">${e.allDay ? "" : e.time + " "}${esc(e.title)}</div>`]),
-        ...list.map(t => [t.time || "99", `<div class="chip ${t.star ? "star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">${t.time ? t.time + " " : ""}${esc(t.title)}</div>`])]
-        .sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]);
+      const ds = ymd(d);
+      // Ô lịch tháng hiện ngày lễ (lịch chỉ xem) và việc; sự kiện khác nằm ở Dòng thời gian
+      const chips = [...holidaysOn(ds).map(e => `<div class="chip g" style="--gc:${esc(e.color)}" data-act="gOpen" data-id="${esc(e.id)}">${e.allDay ? "" : e.time + " "}${esc(e.title)}</div>`),
+        ...tasksOn(ds).filter(t => !isEvent(t)).map(t => `<div class="chip ${t.star ? "star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">${t.time ? t.time + " " : ""}${esc(t.title)}</div>`)];
       html += `<div class="cell ${d.getMonth() !== mo ? "out" : ""} ${ds === td ? "today" : ""}" data-act="dayPop" data-ds="${ds}">
         <div class="d">${d.getDate()}</div>
         ${chips.slice(0, 3).join("")}
@@ -500,22 +527,18 @@
   }
   // Popup danh sách việc của một ngày (bấm vào ô trong Lịch tháng)
   function dayPopBody(ds) {
-    const items = [...eventsOn(ds).map(e => [e.allDay ? "" : e.time, e.done, `
-      <div class="dp-item ${evState(e, ds)}" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
-        ${e.canEdit === false ? `<span class="check sm ro" title="Lịch chỉ xem"></span>` : `<button class="check sm ${e.done ? "done" : ""}" data-act="gDone" data-id="${esc(e.id)}" title="${e.done ? "Bỏ hoàn thành" : "Hoàn thành"}">✓</button>`}
-        <div class="t"><b>${esc(e.title)}</b><small>${evTime(e)} · ${esc(e.calName)}</small></div>
-      </div>`]),
-      ...tasksOn(ds).map(t => { const done = isDone(t, ds); return [t.time || "99", done, `
+    const items = tasksOn(ds).filter(t => !isEvent(t)).map(t => { const done = isDone(t, ds); return [t.time || "99", done, `
       <div class="dp-item ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">
         <button class="check sm ${done ? "done" : ""}" data-act="done" data-id="${t.id}" data-ds="${ds}" title="${done ? "Bỏ hoàn thành" : "Hoàn thành"}">✓</button>
         <div class="t"><b>${esc(t.title)}</b><small>${esc([t.time ? (t.endTime ? `${t.time} – ${t.endTime}` : t.time) : "Không giờ", t.repeat !== "none" ? REPEAT[t.repeat] : "", CATS[t.cat] || ""].filter(Boolean).join(" · "))}</small></div>
         <button class="icon-btn star ${t.star ? "on" : ""}" data-act="star" data-id="${t.id}" data-tip="${t.star ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${t.star ? I.starOn : I.star}</button>
-      </div>`]; })].sort((a, b) => a[0].localeCompare(b[0]));
+      </div>`]; }).sort((a, b) => a[0].localeCompare(b[0]));
     const nDone = items.filter(x => x[1]).length;
     return `<div class="ev-head"><div class="dp-title"><b>${dayLabel(ds)}</b><span>${vnDate(ds)}</span></div>
         <button type="button" class="icon-btn" data-act="dpClose" title="Đóng (Esc)">${I.x}</button></div>
       ${items.length ? `<div class="dp-sum">Đã xong <b>${nDone}</b>/${items.length}</div>` : ""}
-      <div class="dp-list">${items.map(x => x[2]).join("") || `<div class="empty" style="padding:24px 0">Chưa có việc nào trong ngày này.</div>`}</div>
+      <div class="dp-list">${holidaysOn(ds).map(e => `<div class="dp-item" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
+        <span class="check sm ro" title="Lịch chỉ xem"></span><div class="t"><b>${esc(e.title)}</b><small>${evTime(e)} · ${esc(e.calName)}</small></div></div>`).join("") + items.map(x => x[2]).join("") || `<div class="empty" style="padding:24px 0">Chưa có việc nào trong ngày này.</div>`}</div>
       <div class="ev-foot"><div class="spacer"></div><button class="btn primary" data-act="addOn" data-ds="${ds}">+ Thêm việc</button></div>`;
   }
   function dayModal(ds) {
@@ -533,7 +556,7 @@
   function renderPlan() {
     const m = UI.month;
     main.innerHTML = `
-      <div class="page-head"><h1>Kế hoạch</h1><div class="sub">${WD[new Date().getDay()]}, ${vnDate(today())}</div><div class="spacer"></div><button class="btn" data-act="aiOpen" title="Gõ một câu, AI tách thành các việc (Ctrl+J)">✨ AI</button><button class="btn primary" data-act="addOn" data-ds="${today()}">+ Thêm việc <span style="opacity:.55;font-weight:500">(N)</span></button></div>
+      <div class="page-head plan-head"><h1>Planner</h1><div class="sub">${WD[new Date().getDay()]}, ${vnDate(today())}</div><div class="spacer"></div><button class="btn" data-act="aiOpen" title="Gõ một câu, AI tách thành các việc (Ctrl+J)">✨ AI</button><button class="btn primary" data-act="addOn" data-ds="${today()}">+ Thêm ${UI.planMode === "timeline" ? "sự kiện" : "việc"} <span style="opacity:.55;font-weight:500">(N)</span></button></div>
       <div class="plan ${UI.planMode === "month" ? "mode-month" : ""}">
         <div class="panel left">
           <div class="seg"><button class="${UI.planTab === "inbox" ? "on" : ""}" data-act="planTab" data-v="inbox">Kho công việc</button><button class="${UI.planTab === "reminder" ? "on" : ""}" data-act="planTab" data-v="reminder">Nhắc nhở</button></div>
@@ -541,17 +564,16 @@
         </div>
         <div class="right">
           <div class="toolbar">
-            <h2 style="margin:0 12px 0 0;font-size:30px;letter-spacing:-1px">Tháng ${m.getMonth() + 1}, ${m.getFullYear()}</h2>
-            <div class="seg"><button class="${UI.planMode === "timeline" ? "on" : ""}" data-act="planMode" data-v="timeline">Dòng thời gian</button><button class="${UI.planMode === "month" ? "on" : ""}" data-act="planMode" data-v="month">Lịch tháng</button></div>
-            <div class="spacer"></div>
-            <button class="icon-btn" data-act="month" data-v="-1" title="Tháng trước">‹</button>
-            <div class="month-pill">Tháng ${m.getMonth() + 1}</div>
-            <button class="icon-btn" data-act="month" data-v="1" title="Tháng sau">›</button>
+            <div class="mnav"><button class="icon-btn" data-act="month" data-v="-1" title="Tháng trước">‹</button>
+              <h2>Tháng ${m.getMonth() + 1}, ${m.getFullYear()}</h2>
+              <button class="icon-btn" data-act="month" data-v="1" title="Tháng sau">›</button></div>
             <button class="btn" data-act="goToday">Hôm nay</button>
+            <div class="spacer"></div>
+            <div class="seg"><button class="${UI.planMode === "timeline" ? "on" : ""}" data-act="planMode" data-v="timeline">Dòng thời gian</button><button class="${UI.planMode === "month" ? "on" : ""}" data-act="planMode" data-v="month">Lịch tháng</button></div>
             ${S.google.accounts.length ? `<button class="btn" data-act="gSync" data-short="1" title="Đồng bộ Google Calendar">${syncBtnLabel()}</button>` : ""}
           </div>
           <form class="quickadd" id="quickAdd">
-            <input class="input" name="title" placeholder="Thêm nhanh: gõ việc cần làm rồi Enter…" autocomplete="off"/>
+            <input class="input" name="title" placeholder="Thêm nhanh: gõ ${UI.planMode === "timeline" ? "sự kiện" : "việc cần làm"} rồi Enter…" autocomplete="off"/>
             <input class="input" type="date" name="date" value="${today()}"/>
             <input class="input" type="time" name="time" title="Giờ bắt đầu"/>
             <span class="qa-dash">–</span>
@@ -574,10 +596,12 @@
     });
     const ib = $("#inboxInput");
     if (ib) ib.addEventListener("keydown", e => {
-      if (e.key === "Enter" && ib.value.trim()) { S.tasks.push(dirty(newTask({ title: ib.value.trim(), date: null }))); save(); render(); $("#inboxInput").focus(); }
+      if (e.key === "Enter" && ib.value.trim()) { S.tasks.push(dirty(newTask({ title: ib.value.trim(), date: null, kind: "task" }))); save(); render(); $("#inboxInput").focus(); }
     });
   }
-  const newTask = o => ({ id: uid(), title: "", note: "", date: today(), time: "", repeat: "none", star: false, done: false, doneDates: [], skipDates: [], cat: "work", createdAt: Date.now(), updatedAt: Date.now(), ...o });
+  // Tạo ở Dòng thời gian là sự kiện; tạo ở Lịch tháng và nơi khác là việc (lên Google Tasks)
+  const newKind = () => UI.view === "plan" && UI.planMode === "timeline" ? "event" : "task";
+  const newTask = o => ({ kind: newKind(), id: uid(), title: "", note: "", date: today(), time: "", repeat: "none", star: false, done: false, doneDates: [], skipDates: [], cat: "work", createdAt: Date.now(), updatedAt: Date.now(), ...o });
 
   Object.assign(actions, {
     planTab: el => { UI.planTab = el.dataset.v; render(); },
@@ -677,6 +701,7 @@
     const pc = acc && (acc.calendars || []).find(c => c.primary);
     const cal = acc ? calLabel(pc ? pc.color : "var(--accent)", pc ? pc.summary : acc.email, acc.email) : calLabel("var(--accent)", "Wind (trên máy này)");
     const allDay = !t.time;
+    const dest = acc && Core.wantsGTask(t) ? calLabel("var(--accent)", "Google Tasks", acc.email) : cal;
     openModal(evShell({
       id: "taskForm", title: t.title, canDelete: !isNew, saveLabel: isNew ? "Lưu" : "Lưu",
       headExtra: `<button type="button" class="icon-btn star ${t.star ? "on" : ""}" data-ev="star" data-tip="${t.star ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${t.star ? I.starOn : I.star}</button>`,
@@ -687,7 +712,7 @@
           <div class="muted ev-hint" data-alert-hint></div>`, "ev-alert") +
         evRow(I.text, `<textarea class="in" name="note" placeholder="Thêm mô tả">${esc(t.note)}</textarea>`) +
         evRow(I.tag, `<select class="in" name="cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${t.cat === k ? "selected" : ""}>${v}</option>`).join("")}</select>`) +
-        evRow(I.cal, cal, "ev-cal"),
+        evRow(I.cal, dest, "ev-cal"),
     }), m => {
       let star = !!t.star;
       const f = wireShell(m, { onDelete: () => { closeModal(); removeTask(t); }, defMin: 30 });
@@ -734,7 +759,7 @@
     if (!UI.noteId || !S.notes.find(n => n.id === UI.noteId)) UI.noteId = notes[0] && notes[0].id;
     const cur = S.notes.find(n => n.id === UI.noteId);
     main.innerHTML = `
-      <div class="page-head"><h1>Ghi chú</h1><div class="sub">${S.notes.length} ghi chú</div><div class="spacer"></div><button class="btn primary" data-act="newNote">+ Ghi chú mới</button></div>
+      <div class="page-head"><h1>Notes</h1><div class="sub">${S.notes.length} ghi chú</div><div class="spacer"></div><button class="btn primary" data-act="newNote">+ Ghi chú mới</button></div>
       <div class="notes">
         <div class="panel note-list">
           <input class="input" id="noteSearch" placeholder="Tìm ghi chú…" value="${esc(UI.noteQuery)}" style="margin-bottom:10px"/>
@@ -780,54 +805,121 @@
   });
 
   // ---------- THÓI QUEN ----------
-  function weekDays() {
-    const d = new Date(); const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    return [...Array(7)].map((_, i) => { const x = new Date(mon); x.setDate(mon.getDate() + i); return ymd(x); });
-  }
+  // Tuần bắt đầu từ thứ Hai
+  const weekStart = ds => { const d = parse(ds); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+  const weekOf = mon => [...Array(7)].map((_, i) => addDays(mon, i));
+  const monthDays = ym => { const [y, m] = ym.split("-").map(Number); return [...Array(new Date(y, m, 0).getDate())].map((_, i) => `${ym}-${pad(i + 1)}`); };
+  const hFreq = h => h.freq === "weekly" ? "weekly" : "daily";
+  const hGroups = () => [["daily", "Hằng ngày"], ["weekly", "Theo tuần"]].map(([k, name]) => [name, S.habits.filter(h => hFreq(h) === k)]).filter(g => g[1].length);
   function streak(h) {
     let n = 0, ds = today();
     if (!h.log[ds]) ds = addDays(ds, -1);
     while (h.log[ds]) { n++; ds = addDays(ds, -1); }
     return n;
   }
-  const rate30 = h => { let c = 0; for (let i = 0; i < 30; i++) if (h.log[addDays(today(), -i)]) c++; return Math.round(c / 30 * 100); };
+  // Tỷ lệ đạt trong tháng, chỉ tính tới hôm nay: thói quen hằng ngày tính theo ngày, theo tuần thì tuần nào có ít nhất 1 lần là đạt
+  function hMonthStat(h, ym) {
+    const td = today();
+    // Bắt đầu tính từ ngày tạo thói quen, hoặc ngày tick sớm nhất nếu có tick trước đó
+    const born = [h.createdAt ? ymd(new Date(h.createdAt)) : "", ...Object.keys(h.log)].filter(Boolean).sort()[0] || "";
+    const days = monthDays(ym).filter(d => d <= td && (!born || d >= born));
+    if (hFreq(h) === "daily") return { done: days.filter(d => h.log[d]).length, total: days.length };
+    const weeks = [...new Set(days.map(weekStart))];
+    return { done: weeks.filter(w => weekOf(w).some(d => h.log[d])).length, total: weeks.length };
+  }
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   function renderHabits() {
-    const wk = weekDays(), td = today();
+    const td = today();
+    UI.hTab ||= "week"; UI.hWeek ||= weekStart(td); UI.hMonth ||= td.slice(0, 7);
+    const isWeek = UI.hTab === "week";
+    const days = isWeek ? weekOf(UI.hWeek) : monthDays(UI.hMonth);
+    const ym = isWeek ? UI.hWeek.slice(0, 7) : UI.hMonth;
+    const [yy, mm] = ym.split("-").map(Number);
     const doneToday = S.habits.filter(h => h.log[td]).length;
+    const short = ds => { const d = parse(ds); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)}`; };
+    const range = isWeek ? `${short(days[0])} — ${short(days[6])}` : `Tháng ${mm} · ${yy}`;
+    const cell = (h, d) => `<button class="hc ${h.log[d] ? "on" : ""} ${d === td ? "today" : ""}" data-act="hTick" data-id="${h.id}" data-ds="${d}" ${d > td ? "disabled" : ""} title="${vnDate(d)}"></button>`;
+    const reach = h => {
+      if (!isWeek) { const s = hMonthStat(h, UI.hMonth); return `${pct(s.done, s.total)}%`; }
+      const k = days.filter(d => h.log[d]).length;
+      return hFreq(h) === "daily" ? `${k}/7` : `${Math.min(k, 1)}/1`;
+    };
+    const table = !S.habits.length ? `<div class="empty">Chưa có thói quen nào. Bắt đầu với một thói quen thật nhỏ.</div>` : `
+      <div class="htable-wrap"><table class="htable ${isWeek ? "wk" : "mo"}">
+        <thead><tr><th class="nm">Thói quen</th>${days.map(d => { const x = parse(d); return `<th class="${d === td ? "today" : ""}">${isWeek ? WD_SHORT[(x.getDay() + 6) % 7] + "<br>" : ""}${x.getDate()}</th>`; }).join("")}<th class="reach">Đạt</th></tr></thead>
+        <tbody>${hGroups().map(([name, list]) => `
+          <tr class="grp"><td colspan="${days.length + 2}"><span>${name}</span></td></tr>
+          ${list.map(h => `<tr>
+            <td class="nm"><button class="hname" data-act="editHabit" data-id="${h.id}" title="Sửa hoặc xoá"><span class="emo">${esc(h.icon || "🌱")}</span><span class="t">${esc(h.name)}</span>${streak(h) > 1 ? `<span class="fire" title="Chuỗi ngày liên tục">🔥${streak(h)}</span>` : ""}</button></td>
+            ${days.map(d => `<td>${cell(h, d)}</td>`).join("")}
+            <td class="reach">${reach(h)}</td></tr>`).join("")}`).join("")}
+        </tbody></table></div>
+      <div class="hint">Bấm vào tên thói quen để sửa hoặc xoá.</div>`;
+    // Thống kê tháng
+    const stats = S.habits.map(h => [h, hMonthStat(h, ym)]);
+    const sumD = stats.reduce((a, [, s]) => a + s.done, 0), sumT = stats.reduce((a, [, s]) => a + s.total, 0);
+    const mDays = monthDays(ym), maxN = Math.max(1, S.habits.length);
     main.innerHTML = `
-      <div class="page-head"><h1>Thói quen</h1><div class="sub">Hôm nay: ${doneToday}/${S.habits.length} hoàn thành</div><div class="spacer"></div><button class="btn primary" data-act="newHabit">+ Thói quen mới</button></div>
-      <div class="scroll" style="flex:1">
-        <div class="hhead"><span></span><span style="text-align:left">Tuần này</span>${wk.map((d, i) => `<span style="${d === td ? "color:var(--accent)" : ""}">${WD_SHORT[i]}<br>${parse(d).getDate()}</span>`).join("")}<span>Chuỗi · 30 ngày</span><span></span></div>
-        <div class="habits" style="margin-top:8px">
-        ${S.habits.map(h => `
-          <div class="panel habit">
-            <div class="emo">${esc(h.icon || "🌱")}</div>
-            <div class="nm"><b>${esc(h.name)}</b><small>${h.log[td] ? "Đã xong hôm nay ✓" : "Chưa làm hôm nay"}</small></div>
-            ${wk.map(d => `<button class="hcell ${h.log[d] ? "on" : ""} ${d > td ? "future" : ""}" data-act="hTick" data-id="${h.id}" data-ds="${d}">✓</button>`).join("")}
-            <div class="streak">🔥 ${streak(h)} ngày<small>${rate30(h)}% / 30 ngày</small></div>
-            <button class="icon-btn del" data-act="delHabit" data-id="${h.id}" title="Xoá">${I.trash}</button>
-          </div>`).join("") || `<div class="empty">Chưa có thói quen nào. Bắt đầu với một thói quen thật nhỏ.</div>`}
+      <div class="page-head"><h1>Habits</h1><div class="sub">${dayLabel(td)}, ${short(td)} · hôm nay ${doneToday}/${S.habits.length} xong · mỗi ngày tiến một chút là đủ rồi</div><div class="spacer"></div><button class="btn primary" data-act="newHabit">+ Thói quen mới</button></div>
+      <div class="scroll hpage" style="flex:1">
+        <div class="panel hmain">
+          <div class="hbar">
+            <div class="seg"><button class="${isWeek ? "on" : ""}" data-act="hTab" data-v="week">Theo tuần</button><button class="${isWeek ? "" : "on"}" data-act="hTab" data-v="month">Theo tháng</button></div>
+            <div class="hnav"><button class="icon-btn" data-act="hNav" data-v="-1" title="Trước">‹</button><span>${range}</span><button class="icon-btn" data-act="hNav" data-v="1" title="Sau">›</button>
+              ${(isWeek ? UI.hWeek !== weekStart(td) : UI.hMonth !== td.slice(0, 7)) ? `<button class="btn tiny" data-act="hNav" data-v="0">Hôm nay</button>` : ""}</div>
+          </div>
+          ${table}
         </div>
+        ${S.habits.length ? `<div class="hstats">
+          <div class="panel hpanel"><h3>⭐ Tháng ${mm}: ${pct(sumD, sumT)}%</h3>
+            ${stats.map(([h, s]) => `<div class="hrate"><span class="t">${esc(h.icon || "🌱")} ${esc(h.name)}</span><div class="bar"><i style="width:${pct(s.done, s.total)}%"></i></div><b>${pct(s.done, s.total)}%</b></div>`).join("")}
+          </div>
+          <div class="panel hpanel"><h3>🌱 Số thói quen xong mỗi ngày</h3>
+            <div class="hchart">${mDays.map(d => { const n = S.habits.filter(h => h.log[d]).length; return `<div class="col ${d === td ? "today" : ""} ${d > td ? "future" : ""}" title="${vnDate(d)}: ${n}/${S.habits.length}"><i style="height:${n / maxN * 100}%"></i><small>${parse(d).getDate() % 5 === 0 || d.endsWith("-01") ? parse(d).getDate() : ""}</small></div>`; }).join("")}</div>
+          </div>
+        </div>` : ""}
       </div>`;
+  }
+  function habitModal(h) {
+    const isNew = !h;
+    openModal(`<h2>${isNew ? "Thói quen mới" : "Sửa thói quen"}</h2><form class="stack" id="hf">
+        <div class="row"><div class="field" style="width:90px"><label>Biểu tượng</label><input class="input" name="icon" value="${esc(h ? h.icon || "🌱" : "🌱")}" maxlength="4"/></div>
+        <div class="field" style="flex:1"><label>Tên thói quen</label><input class="input" name="name" placeholder="VD: Thiền 5 phút" value="${h ? esc(h.name) : ""}" required/></div></div>
+        <div class="field"><label>Tần suất</label><select class="input" name="freq"><option value="daily" ${!h || hFreq(h) === "daily" ? "selected" : ""}>Hằng ngày</option><option value="weekly" ${h && hFreq(h) === "weekly" ? "selected" : ""}>Theo tuần (ít nhất 1 lần/tuần)</option></select></div>
+        <div class="foot">${isNew ? "" : `<button type="button" class="btn danger" id="hd" style="margin-right:auto">Xoá</button>`}<button type="button" class="btn" id="hc">Huỷ</button><button class="btn primary">${isNew ? "Thêm" : "Lưu"}</button></div></form>`, m => {
+      $("#hc", m).onclick = closeModal;
+      const del = $("#hd", m);
+      if (del) del.onclick = () => { closeModal(); removeWithUndo("habits", h, "Đã xoá thói quen", h.name); };
+      $("#hf", m).addEventListener("submit", e => {
+        e.preventDefault(); const f = new FormData(e.target);
+        const o = { name: f.get("name").trim(), icon: f.get("icon") || "🌱", freq: f.get("freq") };
+        if (isNew) S.habits.push({ id: uid(), ...o, log: {}, logAt: {}, createdAt: Date.now(), updatedAt: Date.now() });
+        else { Object.assign(h, o); Core.touch(h); }
+        save(); closeModal(); render();
+      });
+      setTimeout(() => $("[name=name]", m).focus());
+    });
   }
   Object.assign(actions, {
     // Ghi cả giờ tick / bỏ tick của từng ngày (logAt) để sau này gộp dữ liệu giữa các máy theo từng ngày.
-    // Không đổi updatedAt của thói quen: updatedAt chỉ dành cho tên và biểu tượng.
+    // Không đổi updatedAt của thói quen: updatedAt chỉ dành cho tên, biểu tượng và tần suất.
     hTick: el => {
       const h = S.habits.find(x => x.id === el.dataset.id); const d = el.dataset.ds;
+      if (!h || d > today()) return;
       h.log[d] ? delete h.log[d] : (h.log[d] = true);
       (h.logAt ||= {})[d] = Date.now();
       save(); render();
     },
-    delHabit: el => { const h = S.habits.find(x => x.id === el.dataset.id); removeWithUndo("habits", h, "Đã xoá thói quen", h && h.name); },
-    newHabit: () => openModal(`<h2>Thói quen mới</h2><form class="stack" id="hf">
-        <div class="row"><div class="field" style="width:90px"><label>Biểu tượng</label><input class="input" name="icon" value="🌱" maxlength="4"/></div>
-        <div class="field" style="flex:1"><label>Tên thói quen</label><input class="input" name="name" placeholder="VD: Thiền 5 phút" required/></div></div>
-        <div class="foot"><button type="button" class="btn" id="hc">Huỷ</button><button class="btn primary">Thêm</button></div></form>`, m => {
-      $("#hc", m).onclick = closeModal;
-      $("#hf", m).addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target); S.habits.push({ id: uid(), name: f.get("name").trim(), icon: f.get("icon") || "🌱", log: {}, logAt: {}, createdAt: Date.now(), updatedAt: Date.now() }); save(); closeModal(); render(); });
-      setTimeout(() => $("[name=name]", m).focus());
-    }),
+    hTab: el => { UI.hTab = el.dataset.v; render(); },
+    hNav: el => {
+      const n = +el.dataset.v, td = today();
+      if (UI.hTab === "week") UI.hWeek = n ? addDays(UI.hWeek, 7 * n) : weekStart(td);
+      else if (!n) UI.hMonth = td.slice(0, 7);
+      else { const [y, m] = UI.hMonth.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); UI.hMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+      render();
+    },
+    editHabit: el => habitModal(S.habits.find(x => x.id === el.dataset.id)),
+    newHabit: () => habitModal(null),
   });
 
   // ---------- HỌC TẬP: môn học → nhiệm vụ → buổi học ----------
@@ -906,7 +998,7 @@
         const id = "st-" + s.id;
         t = findTask(id);
         if (t) t.sessionId = s.id;
-        else { t = newTask({ id, cat: "study", sessionId: s.id }); S.tasks.push(t); S.removed.tasks = (S.removed.tasks || []).filter(x => x.id !== id); }
+        else { t = newTask({ id, cat: "study", sessionId: s.id, kind: "event" }); S.tasks.push(t); S.removed.tasks = (S.removed.tasks || []).filter(x => x.id !== id); }
         s.taskId = t.id;
       }
       const v = { title: sessTitle(s), date: s.date || t.date, time: s.time || "", endTime: s.time ? addMin(s.time, Number(cfg.minutes) || 50) : "", done: !!s.done };
@@ -1032,7 +1124,7 @@
     const sub = tab === "goals" ? `${S.goals.length} mục tiêu` : `${S.courses.length} môn · ${active} đang học · ${left ? `${left} buổi hôm nay` : "hôm nay xong rồi"}`;
     const tabs = [["today", "Hôm nay"], ["courses", "Môn học"], ["goals", "Mục tiêu"]];
     main.innerHTML = `
-      <div class="page-head"><h1>Học tập</h1><div class="sub">${sub}</div><div class="spacer"></div>
+      <div class="page-head"><h1>Study &amp; Goals</h1><div class="sub">${sub}</div><div class="spacer"></div>
         <div class="seg">${tabs.map(([k, v]) => `<button class="${tab === k ? "on" : ""}" data-act="studyTab" data-v="${k}">${v}</button>`).join("")}</div>
         ${tab === "goals" ? `<button class="btn primary" data-act="newGoal">+ Mục tiêu</button>` : `<div class="row" style="gap:10px"><button class="btn" data-act="studyCfg">Lịch học</button><button class="btn primary" data-act="newCourse">+ Môn học</button></div>`}</div>
       <div class="scroll" style="flex:1" data-keep-scroll="study-${tab}">
@@ -1391,6 +1483,8 @@
   function focusItem(id) {
     if (!id) return null;
     if (id.startsWith("s:")) { const s = sessionOf(id.slice(2)); return s ? { id, title: sessTitle(s), time: s.time || "", done: !!s.done, repeat: "none", session: s } : null; }
+    // Sự kiện đồng bộ từ Google Calendar ("g:<email|eventId>")
+    if (id.startsWith("g:")) { const e = gFind(id.slice(2)); return e ? { id, title: e.title, time: e.allDay ? "" : e.time || "", done: !!e.done, repeat: "none", gEvent: e } : null; }
     return findTask(id);
   }
   function focusFmt(s) { s = Math.max(0, Math.round(s)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; }
@@ -1403,11 +1497,13 @@
     const mins = todays.reduce((a, s) => a + s.minutes, 0);
     const open = S.tasks.filter(t => (t.date === td || (t.date && occursOn(t, td))) && !isDone(t, td))
       .sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : (a.time || "99") > (b.time || "99") ? 1 : (b.star - a.star));
+    const openEv = eventsOn(td).filter(e => !e.done).map(e => focusItem("g:" + e.id));
+    open.push(...openEv); open.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
     const cur = focusItem(Focus.taskId);
     const curMins = cur ? S.focus.sessions.filter(s => s.taskId === cur.id).reduce((a, s) => a + s.minutes, 0) : 0;
     main.classList.add(Focus.mode === "work" ? "fm-work" : "fm-break");
     main.innerHTML = `
-      <div class="page-head">${backBtn()}<h1>Tập trung</h1><div class="sub">Pomodoro ${Focus.len.work}/${Focus.len.break} phút · nghỉ dài ${Focus.len.long} phút sau ${Focus.every} phiên</div></div>
+      <div class="page-head">${backBtn()}<h1>Focus</h1><div class="sub">Pomodoro ${Focus.len.work}/${Focus.len.break} phút · nghỉ dài ${Focus.len.long} phút sau ${Focus.every} phiên</div></div>
       <div class="focus">
         <div class="panel timer">
           ${cur ? `<div class="focus-task ${isDone(cur, td) ? "done" : ""} ${Focus.running && Focus.mode === "work" ? "live" : ""}">
@@ -1429,7 +1525,7 @@
             <div class="txt"><div><b id="fTime">${focusFmt(remain)}</b><small>${Focus.mode === "work" ? "Thời gian tập trung" : Focus.mode === "long" ? "Nghỉ dài, thư giãn hẳn" : "Nghỉ ngơi một chút"}</small>
               <div class="cycle" title="Phiên trong chu kỳ, đủ ${Focus.every} phiên thì nghỉ dài">${[...Array(Focus.every)].map((_, i) => `<i class="${i < Focus.cycle ? "on" : ""}"></i>`).join("")}</div></div></div></div>
           <select class="input" id="fTask" style="max-width:380px"><option value="">— Chọn việc đang làm (không bắt buộc) —</option>
-            ${open.concat(cur && !open.includes(cur) ? [cur] : []).map(t => `<option value="${t.id}" ${t.id === Focus.taskId ? "selected" : ""}>${esc(fTaskLabel(t))}</option>`).join("")}</select>
+            ${open.concat(cur && !open.some(t => t.id === cur.id) ? [cur] : []).map(t => `<option value="${esc(t.id)}" ${t.id === Focus.taskId ? "selected" : ""}>${esc(fTaskLabel(t))}</option>`).join("")}</select>
           <div class="row">
             <button class="btn primary" data-act="fToggle" style="padding:12px 34px;font-size:16px">${Focus.running ? "Tạm dừng" : "Bắt đầu"}</button>
             <button class="btn" data-act="fReset">Đặt lại</button>
@@ -1479,7 +1575,7 @@
       else { Focus.endAt = Date.now() + Focus.remain * 1000; Focus.running = true; Focus.tick = setInterval(focusLoop, 500); }
       render();
     },
-    fDone: () => { const t = focusItem(Focus.taskId); if (!t) return; if (t.session) toggleSession(t.session); else toggleDone(t, today()); },
+    fDone: () => { const t = focusItem(Focus.taskId); if (!t) return; if (t.session) toggleSession(t.session); else if (t.gEvent) { if (t.gEvent.canEdit === false) toast("Lịch này chỉ cho xem", t.gEvent.calName); else actions.gDone({ dataset: { id: t.gEvent.id } }); } else toggleDone(t, today()); },
     fClear: () => { Focus.taskId = null; render(); },
     fReset: () => { Focus.running = false; clearInterval(Focus.tick); Focus.remain = Focus.len[Focus.mode] * 60; document.title = "Wind Planner"; render(); },
   });
@@ -1516,7 +1612,7 @@
     const [y, m] = mo.split("-").map(Number);
     const filterCats = UI.moneyType === "all" ? ["out", "in"].flatMap(t => catsOf(t).map(c => [c, `${TYPES[t]} · ${c.name}`])) : catsOf(UI.moneyType).map(c => [c, c.name]);
     main.innerHTML = `
-      <div class="page-head"><h1>Chi tiêu</h1><div class="sub">Tháng ${m}/${y}</div><div class="spacer"></div>
+      <div class="page-head"><h1>Expenses</h1><div class="sub">Tháng ${m}/${y}</div><div class="spacer"></div>
         <button class="btn" data-act="mCats">Nhóm</button><button class="btn" data-act="mCsv">Nhập / xuất CSV</button>
         <div class="mnav"><button class="icon-btn" data-act="mMonth" data-v="-1" title="Tháng trước">‹</button><input class="input" type="month" id="mMonth" value="${mo}" style="width:auto"/><button class="icon-btn" data-act="mMonth" data-v="1" title="Tháng sau">›</button></div></div>
       <div class="money">
@@ -1736,7 +1832,7 @@
   function renderArchive() {
     const done = S.tasks.filter(t => t.repeat === "none" && t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
     main.innerHTML = `
-      <div class="page-head"><h1>Lưu trữ</h1><div class="sub">${done.length} việc đã hoàn thành</div><div class="spacer"></div>${done.length ? `<button class="btn danger" data-act="clearDone">Xoá tất cả</button>` : ""}</div>
+      <div class="page-head"><h1>Archive</h1><div class="sub">${done.length} việc đã hoàn thành</div><div class="spacer"></div>${done.length ? `<button class="btn danger" data-act="clearDone">Xoá tất cả</button>` : ""}</div>
       <div class="scroll" style="flex:1;max-width:900px"><div class="cards">
         ${done.map(t => `<div class="card is-done"><button class="check done" data-act="done" data-id="${t.id}" data-ds="${t.date || ""}" title="Khôi phục">✓</button>
           <div class="body"><h3>${esc(t.title)}</h3><div class="meta">${esc(metaLine(t, t.date))}${t.doneAt ? " · xong lúc " + new Date(t.doneAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : ""}</div></div>
@@ -1857,11 +1953,10 @@
   function renderSettings() {
     const tab = setTab();
     main.innerHTML = `
-      <div class="page-head"><h1>Cài đặt</h1></div>
+      <div class="page-head"><h1>Settings</h1></div>
       <div class="set-wrap">
         <nav class="panel set-nav">${SET_GROUPS.map(([k, v]) => `<button class="${k === tab ? "on" : ""}" data-act="setTab" data-v="${k}">${v}</button>`).join("")}</nav>
         <div class="scroll" data-keep-scroll="set-${tab}"><div class="settings">
-          <div class="set-h">${SET_GROUPS.find(g => g[0] === tab)[1]}</div>
           ${SET_BODY[tab]().join("")}
         </div></div>
       </div>`;
@@ -2025,7 +2120,9 @@
         ${e.note ? `<p>${esc(e.note)}</p>` : ""}
         <div class="meta">${gBadge(e)}${calChip(e)}<span>${vnDate(e.date)} · ${evTime(e)}${e.location ? " · " + esc(e.location) : ""}</span></div>
       </div>
-      <div class="actions">${e.canEdit === false ? "" : `
+      <div class="actions">
+        <button class="icon-btn star ${gStarred(e) ? "on" : ""}" data-act="gStar" data-id="${esc(e.id)}" data-tip="${gStarred(e) ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${gStarred(e) ? I.starOn : I.star}</button>
+        <button class="icon-btn" data-act="focusTask" data-id="${esc("g:" + e.id)}" title="Bắt đầu tập trung">${I.tomato}</button>${e.canEdit === false ? "" : `
         ${e.recurring ? "" : laterBtn("gLater", esc(e.id), "Dời sang ngày mai · chuột phải để chọn ngày", S.gPostponed[e.id])}
         <button class="icon-btn del" data-act="gDel" data-id="${esc(e.id)}" title="Xoá">${I.trash}</button>`}
       </div>
@@ -2037,6 +2134,8 @@
       <div class="t"><b>${esc(e.title)}</b><small>${evTime(e)} · ${esc(e.calName)}</small></div></div>`;
   }
   const gFind = id => S.gEvents.find(x => x.id === id);
+  // Đánh dấu quan trọng cho sự kiện Google: lưu riêng theo id vì mỗi lần đồng bộ sự kiện được tạo lại
+  function gStarred(e) { return !!(S.gStarred && S.gStarred[e.id]); }
   const gPath = e => {
     const acc = accByEmail(e.email);
     const calId = e.calId || (acc && acc.calendars && (acc.calendars.find(c => c.summary === e.calName) || {}).id) || "primary";
@@ -2053,6 +2152,11 @@
     } catch (err) { toast("Không lưu được", String(err.message || err)); render(); }
   }
   Object.assign(actions, {
+    gStar: el => {
+      const e = gFind(el.dataset.id); if (!e) return;
+      if (S.gStarred[e.id]) delete S.gStarred[e.id]; else S.gStarred[e.id] = true;
+      save(); render();
+    },
     gDone: el => {
       const e = gFind(el.dataset.id); if (!e) return;
       e.done = !e.done; render(); // cập nhật ngay trên màn hình
@@ -2146,7 +2250,15 @@
     catch (e) { acc.needsLogin = true; throw new Error(`${acc.email}: cần đăng nhập lại (${e})`); }
     const r = await invoke("google_api", { method, url: path.startsWith("http") ? path : CAL + path, token, body: body ?? null });
     if (r.status === 401 && !retried) { acc.expiresAt = 0; return gApi(acc, method, path, body, true); }
-    if (r.status >= 400) { const err = new Error(`Google ${r.status}: ${(r.body && r.body.error && r.body.error.message) || JSON.stringify(r.body)}`); err.status = r.status; throw err; }
+    if (r.status >= 400) {
+      const ge = (r.body && r.body.error) || {};
+      const err = new Error(`Google ${r.status}: ${ge.message || JSON.stringify(r.body)}`); err.status = r.status;
+      // Lý do chi tiết (vd. accessNotConfigured, insufficientPermissions, SERVICE_DISABLED) để báo lỗi đúng
+      err.reasons = [...(ge.errors || []).map(x => x.reason), ...(ge.details || []).map(x => x.reason), ge.status].filter(Boolean).join(" ");
+      const act = (ge.details || []).map(x => x.metadata && x.metadata.activationUrl).find(Boolean);
+      if (act) err.activationUrl = act;
+      throw err;
+    }
     return r.body;
   }
   async function loadCalendars(acc) {
@@ -2177,8 +2289,84 @@
     }
     return body;
   }
+  // Việc lấy từ sự kiện Google: chỉ sửa đúng sự kiện gốc, không bao giờ tạo sự kiện mới
+  async function pushImported(t, acc) {
+    if (!acc) { t.gDirty = false; return; }
+    const path = `/calendars/${enc(t.gCalId || "primary")}/events/${enc(t.gEventId)}`;
+    if (t.repeat !== "none") { t.repeat = "none"; toast("Việc lấy từ Google chưa đặt lặp được", t.title); }
+    try {
+      if (!t.date) { // bỏ ngày -> xoá khỏi Google, thành việc thường trong kho
+        await gApi(acc, "DELETE", path);
+        t.gEventId = null; t.gImported = null;
+      } else {
+        const { extendedProperties, recurrence, ...body } = eventBody(t);
+        t.gUpdated = (await gApi(acc, "PATCH", path, body)).updated;
+      }
+    } catch (e) {
+      if (![400, 403, 404, 410].includes(e.status)) throw e;
+      // Google từ chối (vd. được mời nên không sửa được): lấy lại bản trên Google ở bước kéo về
+      if (e.status === 400 || e.status === 403) { t.gUpdated = ""; toast("Google không cho sửa sự kiện này", t.title); }
+    }
+    t.gDirty = false;
+  }
+  const TASKS = "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks";
+  const hasTasks = acc => !!acc && /\/auth\/tasks(\s|$)/.test(acc.scope || "");
+  // Thiếu quyền hoặc chưa bật API: báo ở trạng thái đồng bộ, không làm hỏng phần lịch. Việc vẫn chờ đẩy
+  const tasksBlocked = (acc, e) => { G.tasksError = e ? `Google Tasks: ${e.message || e}` : `${acc.email}: đăng nhập lại Google để đẩy việc lên Google Tasks`; };
+  async function pushGTask(t) {
+    const acc = t.gTaskId ? accByEmail(t.gEmail) : pushAcc();
+    if (!acc) { t.gDirty = false; return; }
+    if (t.date && !S.google.push) { t.gDirty = false; return; }
+    if (!t.date && !t.gTaskId && !t.gEventId) { t.gDirty = false; return; }
+    if (!hasTasks(acc)) return tasksBlocked(acc);
+    try {
+      if (t.gEventId) { // trước đó là sự kiện (vd. việc lặp vừa bỏ lặp)
+        const old = accByEmail(t.gEmail);
+        if (old) { try { await gApi(old, "DELETE", `/calendars/${enc(t.gCalId || "primary")}/events/${enc(t.gEventId)}`); } catch (e) { if (![404, 410].includes(e.status)) throw e; } }
+        t.gEventId = null;
+      }
+      if (!t.date) { // bỏ ngày -> xoá khỏi Google Tasks
+        if (t.gTaskId) { try { await gApi(acc, "DELETE", `${TASKS}/${enc(t.gTaskId)}`); } catch (e) { if (![404, 410].includes(e.status)) throw e; } }
+        t.gTaskId = null; t.gDirty = false; return;
+      }
+      let r;
+      if (t.gTaskId) { try { r = await gApi(acc, "PATCH", `${TASKS}/${enc(t.gTaskId)}`, Core.gTaskBody(t)); } catch (e) { if (![404, 410].includes(e.status)) throw e; } }
+      if (!r) r = await gApi(acc, "POST", TASKS, Core.gTaskBody(t));
+      Object.assign(t, { gTaskId: r.id, gEmail: acc.email, gTaskUpdated: r.updated, gDirty: false });
+    } catch (e) { if (e.status !== 403) throw e; tasksBlocked(acc, e); }
+  }
+  // Kéo thay đổi (tick, sửa, xoá) của các việc đang nằm trên Google Tasks
+  async function pullGTasks(acc) {
+    const mine = S.tasks.filter(t => t.gTaskId && t.gEmail === acc.email);
+    let updated = 0, removed = 0;
+    if (!mine.length) return { updated, removed };
+    if (!hasTasks(acc)) { tasksBlocked(acc); return { updated, removed }; }
+    const remote = new Map();
+    let pageToken = "";
+    try {
+      do {
+        const r = await gApi(acc, "GET", `${TASKS}?maxResults=100&showCompleted=true&showHidden=true&showDeleted=true${pageToken ? "&pageToken=" + enc(pageToken) : ""}`);
+        for (const x of r.items || []) remote.set(x.id, x);
+        pageToken = r.nextPageToken || "";
+      } while (pageToken);
+    } catch (e) { if (e.status !== 403) throw e; tasksBlocked(acc, e); return { updated, removed }; }
+    for (const t of mine) {
+      const r = remote.get(t.gTaskId);
+      if (!r || t.gDirty) continue;
+      if (r.deleted) { Core.removeItem(S, "tasks", t.id); removed++; }
+      else if (r.updated > (t.gTaskUpdated || "") && Core.applyGTask(r, t)) { t.updatedAt = Date.now(); updated++; }
+    }
+    return { updated, removed };
+  }
   async function pushTask(t) {
     const linkedAcc = t.gEventId ? accByEmail(t.gEmail) : null;
+    if (t.gImported) return pushImported(t, linkedAcc);
+    if (Core.wantsGTask(t)) return pushGTask(t);
+    if (t.gTaskId) { // việc vừa chuyển sang lặp lại: rời Google Tasks, thành sự kiện
+      const acc = accByEmail(t.gEmail);
+      if (acc) { try { await gApi(acc, "DELETE", `${TASKS}/${enc(t.gTaskId)}`); } catch (e) { if (![404, 410].includes(e.status)) throw e; } }
+      t.gTaskId = null;
+    }
     if (!t.date) { // bỏ ngày -> xoá khỏi Google
       if (linkedAcc) { try { await gApi(linkedAcc, "DELETE", `/calendars/${enc(t.gCalId || "primary")}/events/${enc(t.gEventId)}`); } catch (e) { if (![404, 410].includes(e.status)) throw e; } }
       t.gEventId = null; t.gDirty = false; return;
@@ -2224,7 +2412,7 @@
   async function syncGoogle(manual) {
     if (!isTauri() || !S.google.accounts.length || G.busy) return;
     if (!gCid() || !gSec()) return;
-    G.busy = true; G.error = null; updateSyncUI();
+    G.busy = true; G.error = null; G.tasksError = null; updateSyncUI();
     let removed = 0, updated = 0, changed = false;
     const evKey = e => JSON.stringify(e);
     const before = new Map((S.gEvents || []).map(e => [e.id, evKey(e)]));
@@ -2232,7 +2420,8 @@
       // 1) Xoá trên Google những việc đã xoá trong Wind
       for (const d of [...S.google.deleted]) {
         const acc = accByEmail(d.email);
-        if (acc) { try { await gApi(acc, "DELETE", `/calendars/${enc(d.calId)}/events/${enc(d.eventId)}`); } catch (e) { if (![404, 410].includes(e.status)) throw e; } }
+        if (acc) { try { await gApi(acc, "DELETE", d.gTaskId ? `${TASKS}/${enc(d.gTaskId)}` : `/calendars/${enc(d.calId)}/events/${enc(d.eventId)}`); }
+          catch (e) { if (d.gTaskId && e.status === 403) { tasksBlocked(acc, e); continue; } if (![404, 410].includes(e.status)) throw e; } }
         S.google.deleted = S.google.deleted.filter(x => x !== d);
       }
       // 2) Đẩy việc mới/đã sửa lên Google
@@ -2242,6 +2431,7 @@
       const from = addDays(today(), -60), to = addDays(today(), 180);
       const timeMin = parse(from).toISOString(), timeMax = parse(to).toISOString();
       const events = [], seen = new Set(), fullyFetched = new Set();
+      const imports = new Map(), fetchedCals = new Set(), seenImported = new Set();
       for (const acc of S.google.accounts) {
         if (!acc.calendars || !acc.calendars.length) await loadCalendars(acc);
         for (const cal of acc.calendars.filter(c => c.enabled)) {
@@ -2250,6 +2440,15 @@
             const r = await gApi(acc, "GET", `/calendars/${enc(cal.id)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${enc(timeMin)}&timeMax=${enc(timeMax)}${pageToken ? "&pageToken=" + enc(pageToken) : ""}`);
             for (const ev of r.items || []) {
               if (ev.status === "cancelled" || !ev.start) continue;
+              const linked = S.tasks.find(x => x.gImported && x.gEventId === ev.id && x.gEmail === acc.email);
+              if (linked) { // đã chuyển thành việc -> cập nhật ngược vào việc
+                seenImported.add(linked.id);
+                before.delete(acc.email + "|" + ev.id);
+                if (!linked.gDirty && ev.updated > (linked.gUpdated || "")) {
+                  applyEventToTask(ev, linked); linked.updatedAt = Date.parse(ev.updated) || Date.now(); updated++;
+                }
+                continue;
+              }
               const wid = ev.extendedProperties && ev.extendedProperties.private && ev.extendedProperties.private.windTaskId;
               const t = wid && findTask(wid);
               if (t) { // sự kiện do Wind tạo, máy này có việc tương ứng -> cập nhật ngược vào việc
@@ -2261,30 +2460,44 @@
                 continue;
               }
               // Sự kiện thường, hoặc do Wind ở máy khác tạo mà máy này không có việc -> hiện như sự kiện Google
-              events.push(mapEvent(ev, acc, cal));
+              const e = mapEvent(ev, acc, cal);
+              if (!Core.eventImportable(e, ev)) { events.push(e); continue; }
+              const task = Core.importedTask(e, ev, today());
+              if (S.gStarred[e.id]) task.star = true;
+              if (!imports.has(task.id) && !findTask(task.id)) imports.set(task.id, task); // cùng sự kiện ở hai lịch: lấy một
+              before.delete(e.id);
             }
             pageToken = r.nextPageToken || "";
           } while (pageToken);
           if (cal.primary) fullyFetched.add(acc.email);
+          fetchedCals.add(acc.email + "|" + cal.id);
         }
       }
       // 4) Việc đã bị xoá trên Google -> xoá trong Wind
-      const goneOnGoogle = S.tasks.filter(t => t.gEventId && !t.gDirty && fullyFetched.has(t.gEmail) && !seen.has(t.id) && t.date && t.date >= from && t.date <= to);
+      // Việc lấy từ lịch vừa bị bỏ chọn: chỉ ẩn, không ghi dấu đã xoá để bật lại còn hiện
+      S.tasks = S.tasks.filter(t => !t.gImported || t.gDirty || !accByEmail(t.gEmail) || fetchedCals.has(t.gEmail + "|" + t.gCalId));
+      const goneImported = S.tasks.filter(t => t.gImported && t.gEventId && !t.gDirty && fetchedCals.has(t.gEmail + "|" + t.gCalId) && !seenImported.has(t.id) && t.date >= from && t.date <= to);
+      const goneOnGoogle = S.tasks.filter(t => !t.gImported && t.gEventId && !t.gDirty && fullyFetched.has(t.gEmail) && !seen.has(t.id) && t.date && t.date >= from && t.date <= to);
+      goneOnGoogle.push(...goneImported);
       goneOnGoogle.forEach(t => Core.removeItem(S, "tasks", t.id)); // việc của buổi học: buổi học về "chưa xếp lịch" (reconcileStudy khi lưu)
       const goneStudy = goneOnGoogle.filter(t => t.sessionId).length;
       removed = goneOnGoogle.length;
+      for (const acc of S.google.accounts) { const r = await pullGTasks(acc); updated += r.updated; removed += r.removed; }
       // So sánh với lần trước: chỉ khi có thay đổi mới vẽ lại và báo
       let added = 0, edited = 0;
       for (const e of events) { const b = before.get(e.id); if (b == null) added++; else if (b !== evKey(e)) edited++; before.delete(e.id); }
       const gone = before.size;
-      changed = !!(added || edited || gone || updated || removed);
+      changed = !!(added || edited || gone || updated || removed || imports.size);
+      S.tasks.push(...imports.values());
       S.gEvents = events; S.google.lastSync = Date.now();
       save();
       if (changed) {
-        const parts = [added && `${added} sự kiện mới`, edited && `${edited} sự kiện đã sửa`, gone && `${gone} sự kiện đã xoá`,
+        const parts = [imports.size && `${imports.size} việc mới từ Google`, added && `${added} sự kiện mới`, edited && `${edited} sự kiện đã sửa`, gone && `${gone} sự kiện đã xoá`,
           updated && `${updated} việc cập nhật từ Google`, removed && `${removed} việc đã xoá trên Google${goneStudy ? ` (${goneStudy} buổi học về "chưa xếp lịch")` : ""}`].filter(Boolean);
         toast("Google Calendar có thay đổi", parts.join(" · "));
-      } else if (manual) toast("Đã đồng bộ Google Calendar", "Không có thay đổi mới");
+      } else if (manual && !G.tasksError) toast("Đã đồng bộ Google Calendar", "Không có thay đổi mới");
+      G.error = G.tasksError;
+      if (manual && G.tasksError) toast("Chưa đồng bộ được Google Tasks", G.tasksError);
     } catch (e) {
       G.error = String(e.message || e); console.error(e);
       if (manual) toast("Đồng bộ thất bại", G.error);
@@ -2371,8 +2584,22 @@
   }
   function driveError(e) {
     const m = String((e && e.message) || e);
-    if (e && e.status === 403 && /quota|storage/i.test(m)) return "Google Drive đã đầy. Hãy dọn bớt dung lượng rồi đồng bộ lại.";
-    if (e && e.status === 403) return "Wind Planner chưa có quyền Google Drive. Bấm “Cấp quyền Drive”.";
+    const why = (e && e.reasons) || "";
+    Drive.fixUrl = "";
+    if (e && e.status === 403 && /accessNotConfigured|SERVICE_DISABLED/.test(why + " " + m) || /has not been used in project|is disabled/i.test(m)) {
+      // Link thẳng tới nút Enable của đúng project (số project = phần đầu Client ID)
+      const proj = ((m.match(/project (\d+)/) || [])[1]) || String(gCid() || "").split("-")[0];
+      Drive.fixUrl = e.activationUrl || `https://console.cloud.google.com/apis/library/drive.googleapis.com?project=${proj}`;
+      return "Project Google của app chưa bật Google Drive API. Chủ project chỉ cần làm một lần: bấm nút bên dưới, đăng nhập tài khoản đã tạo Client ID, bấm “Enable”, đợi 1–2 phút rồi bấm “Đồng bộ ngay”.";
+    }
+    if (e && e.status === 403 && /storageQuotaExceeded|quotaExceeded/.test(why) || /storage quota/i.test(m)) return "Google Drive đã đầy. Hãy dọn bớt dung lượng rồi đồng bộ lại.";
+    if (e && e.status === 403 && /rateLimitExceeded|userRateLimitExceeded/.test(why)) return null; // giới hạn tạm thời: lần sau tự thử lại
+    if (e && e.status === 403 && /insufficient/i.test(why + " " + m)) {
+      // Token không có quyền Drive: bỏ quyền đã lưu để hiện lại nút “Cấp quyền Drive”
+      const a = accByEmail(driveCfg().email); if (a) a.scope = (a.scope || "").replace(/\S*\/auth\/drive\.file\b/g, "").trim();
+      return "Wind Planner chưa có quyền Google Drive. Bấm “Cấp quyền Drive” và tick ô cho phép Drive.";
+    }
+    if (e && e.status === 403) return "Google từ chối truy cập Drive: " + m.replace(/^Google 403:\s*/, "");
     if (/cần đăng nhập lại/.test(m)) return m;
     if (e && e.status) return m;
     return null; // lỗi mạng
@@ -2434,6 +2661,7 @@
       const msg = driveError(e);
       if (e && e.status === 404) { d.fileId = ""; d.lastHash = ""; } // file hoặc thư mục vừa bị xoá: lần sau tạo lại
       Drive.state = msg ? "error" : "offline"; Drive.error = msg || "";
+      if (!driveAcc()) { save(); if (!$("#modalRoot").children.length) render(); } // mất quyền Drive: hiện lại nút “Cấp quyền Drive”
       if (manual) toast(msg ? "Đồng bộ Drive thất bại" : "Không có mạng", msg || "Sẽ tự đồng bộ khi có mạng lại");
     } finally { Drive.busy = false; updateDriveUI(); }
   }
@@ -2443,7 +2671,8 @@
     if (!driveAcc()) return "Cần cấp quyền Google Drive cho " + esc(d.email);
     if (Drive.state === "syncing") return "Đang đồng bộ…";
     if (Drive.state === "offline") return "Không có mạng: sẽ tự đồng bộ khi có mạng lại";
-    if (Drive.state === "error") return `<span style="color:var(--warn)">${esc(Drive.error)}</span>`;
+    if (Drive.state === "error") return `<span style="color:var(--warn)">${esc(Drive.error)}</span>`
+      + (Drive.fixUrl ? `<br><button class="btn tiny" style="margin-top:8px" data-act="driveFixOpen">Mở trang bật Drive API ↗</button>` : "");
     const at = d.lastSync ? `Lần cuối ${hm(new Date(d.lastSync))}${new Date(d.lastSync).toDateString() !== new Date().toDateString() ? " " + vnDate(ymd(new Date(d.lastSync))) : ""}` : "Chưa đồng bộ lần nào";
     const others = Drive.others.length ? ` · ${Drive.others.length} máy khác (${Drive.others.map(o => esc(o.host)).join(", ")})` : "";
     return at + others;
@@ -2469,6 +2698,7 @@
     goAccounts: () => switchView("accounts"),
     driveGrant: () => connectGoogle({ drive: true }),
     driveNow: () => syncDrive(true),
+    driveFixOpen: () => { if (Drive.fixUrl) openExternal(Drive.fixUrl); },
     driveToggle: () => {
       const d = driveCfg(), acc = accByEmail(d.email) || S.google.accounts[0];
       d.on = !d.on; if (d.on) { d.email = acc.email; d.seen = {}; d.lastHash = ""; }
@@ -2655,10 +2885,12 @@
   function renderAccounts() {
     const g = S.google, ready = !!(gCid() && gSec());
     main.innerHTML = `
-      <div class="page-head"><h1>Tài khoản</h1><div class="sub">Kết nối Google để đồng bộ hai chiều với Google Calendar</div><div class="spacer"></div>
+      <div class="page-head"><h1>Account</h1><div class="sub">Kết nối Google để đồng bộ hai chiều với Google Calendar</div><div class="spacer"></div>
         ${g.accounts.length ? `<button class="btn" data-act="gSync" ${G.busy ? "disabled" : ""}>${G.busy ? "⟳ Đang đồng bộ…" : "↻ Đồng bộ ngay"}</button>` : ""}
         <button class="btn primary" data-act="gConnect" ${!isTauri() || !ready || G.connecting ? "disabled" : ""}>${G.connecting ? "Đang chờ đăng nhập…" : g.accounts.length ? "+ Thêm tài khoản Google" : "Đăng nhập bằng Google"}</button></div>
       <div class="scroll" style="flex:1"><div class="settings" style="max-width:860px">
+        <div class="panel setting"><div class="t"><b>Tên hiển thị</b><small>Hiện ở góc dưới thanh bên. Để trống thì dùng tên tài khoản Google.</small></div>
+          <input class="in" id="displayName" maxlength="40" style="max-width:240px" placeholder="${esc(googleName() || "Tên của bạn")}" value="${esc(S.settings.displayName || "")}"/></div>
         ${!isTauri() ? `<div class="panel setting"><div class="t"><b>Chỉ có trong bản app .exe</b><small>Đồng bộ Google cần chạy Wind Planner bằng Tauri (run.bat).</small></div></div>` : ""}
         ${g.accounts.length ? `<div class="panel setting"><div class="t"><b>Trạng thái đồng bộ</b><small id="syncStatus">${syncStatusText()}</small></div></div>
         <div class="panel setting"><div class="t"><b>Đẩy việc của Wind lên Google</b><small>Việc có ngày sẽ được tạo thành sự kiện trong lịch chính của tài khoản mặc định; sửa/xoá/hoàn thành (✓) đều cập nhật hai chiều</small></div><button class="switch ${g.push ? "on" : ""}" data-act="gPushToggle"></button></div>` : ""}
@@ -2696,6 +2928,10 @@
         ${g.accounts.length ? "" : `<div class="panel setting"><div class="t"><b>Lần đầu đăng nhập</b><small>Nếu Google báo "Google chưa xác minh ứng dụng này": bấm <b>Nâng cao</b> → <b>Đi tới Wind Planner</b>. App chỉ truy cập lịch của bạn và lưu dữ liệu trên máy bạn.</small></div></div>`}
         <div class="muted" style="font-size:12px;padding:0 4px">Mã truy cập Google được lưu trong file data.json trên máy bạn, không gửi đi đâu khác ngoài Google.</div>
       </div></div>`;
+    const dn = $("#displayName");
+    dn.addEventListener("input", () => { S.settings.displayName = dn.value.trim(); updateUserChip(); });
+    dn.addEventListener("change", () => save());
+    dn.addEventListener("keydown", e => { if (e.key === "Enter") dn.blur(); });
   }
   Object.assign(actions, {
     gSync: () => syncGoogle(true),
@@ -2712,7 +2948,8 @@
       dropSecret(a.email);
       if (S.google.drive.email === a.email) S.google.drive.on = false;
       S.gEvents = S.gEvents.filter(e => e.email !== a.email);
-      S.tasks.forEach(t => { if (t.gEmail === a.email) { t.gEventId = null; t.gEmail = null; } });
+      S.tasks = S.tasks.filter(t => !(t.gImported && t.gEmail === a.email)); // việc lấy từ tài khoản này đi theo nó
+      S.tasks.forEach(t => { if (t.gEmail === a.email) { t.gEventId = null; t.gTaskId = null; t.gEmail = null; } });
       if (S.google.pushAccount === a.email) S.google.pushAccount = (S.google.accounts[0] || {}).email || "";
       save(); render(); toast("Đã ngắt kết nối", a.email);
     },
@@ -2796,6 +3033,7 @@
       if (has && !dot) { dot = document.createElement("span"); dot.className = "upd-dot"; dot.title = "Có bản mới"; nav.appendChild(dot); }
       if (!has && dot) dot.remove();
     }
+    $("#userChip").classList.toggle("has-upd", has);
     main.querySelectorAll('.set-nav [data-v="general"]').forEach(b => b.classList.toggle("has-upd", has));
     const st = $("#updStatus"); if (st) st.innerHTML = updStatusText();
     const bt = $("#updBtn");
@@ -2810,11 +3048,43 @@
   actions.checkUpdate = () => Upd.update ? updateDialog(Upd.update) : checkUpdate(true);
 
   // ---------- Thông báo & nhắc việc ----------
-  function toast(title, body = "", undo) {
-    const el = document.createElement("div"); el.className = "toast";
-    el.innerHTML = `<b>${esc(title)}</b>${body ? `<span>${esc(body)}</span>` : ""}${undo ? ` <button class="btn tiny" style="margin-left:8px">Hoàn tác</button>` : ""}`;
-    if (undo) el.querySelector("button").onclick = () => { undo(); el.remove(); };
-    $("#toasts").appendChild(el); setTimeout(() => el.remove(), undo ? 6000 : 3500);
+  // Loại thông báo đoán theo tiêu đề (đỡ phải sửa từng chỗ gọi); truyền type để chỉ định rõ
+  const TOAST_ICON = {
+    ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    err: '<path d="M7 7l10 10M17 7L7 17"/>',
+    warn: '<path d="M12 7v6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
+    info: '<path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/>',
+    remind: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  };
+  function toastType(title) {
+    if (/^(Không có |Chưa |Chỉ |Lịch này chỉ|Việc lặp lại chỉ|Đã có |Dữ liệu được tạo|File không có|Bản dev)|không hợp lệ|quá lớn/.test(title)) return "warn";
+    if (/^(Không |Lỗi|Cập nhật không thành công|AI chưa)|thất bại|chưa dùng được/.test(title)) return "err";
+    if (/^(Đã |Key dùng được|Học xong|Học tiếp|Bạn đang dùng bản mới nhất|Wind Planner sẽ|Sẽ )/.test(title)) return "ok";
+    return "info";
+  }
+  function toast(title, body = "", undo, type) {
+    type = type || toastType(title);
+    const ms = undo ? 6000 : type === "err" ? 6000 : type === "remind" ? 8000 : 3500;
+    const el = document.createElement("div"); el.className = "toast t-" + type;
+    el.setAttribute("role", type === "err" || type === "warn" ? "alert" : "status");
+    el.innerHTML = `<span class="toast-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${TOAST_ICON[type]}</svg></span>
+      <div class="toast-txt"><b>${esc(title)}</b>${body ? `<span>${esc(body)}</span>` : ""}</div>
+      ${undo ? `<button class="toast-undo">Hoàn tác</button>` : ""}
+      <button class="toast-x" title="Đóng" aria-label="Đóng">×</button><i class="toast-bar" style="animation-duration:${ms}ms"></i>`;
+    let timer;
+    const close = () => { clearTimeout(timer); el.classList.add("out"); setTimeout(() => el.remove(), 180); };
+    const arm = left => { timer = setTimeout(close, left); };
+    if (undo) el.querySelector(".toast-undo").onclick = () => { undo(); close(); };
+    el.querySelector(".toast-x").onclick = close;
+    // Rê chuột vào thì giữ thông báo lại để kịp đọc
+    el.onmouseenter = () => { clearTimeout(timer); el.classList.add("hold"); };
+    el.onmouseleave = () => {
+      el.classList.remove("hold"); arm(1500);
+      const bar = el.querySelector(".toast-bar"); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "toastBar 1500ms linear forwards";
+    };
+    const box = $("#toasts"); box.appendChild(el);
+    while (box.children.length > 4) box.firstElementChild.remove();
+    arm(ms);
   }
   // ---------- Âm thanh báo thức ----------
   // Giai điệu tổng hợp bằng WebAudio (không cần file) + tuỳ chọn file nhạc riêng của người dùng
@@ -2910,7 +3180,7 @@
       else if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body });
     } catch (e) { /* */ }
   }
-  function notify(title, body) { toast(title, body); Sound.play(); nativeNotify(title, body); }
+  function notify(title, body) { toast(title, body, null, "remind"); Sound.play(); nativeNotify(title, body); }
 
   // ---------- Báo thức khi đến giờ ----------
   const ALERTS = { once: "Thông báo 1 lần", repeat: "Lặp lại đến khi tắt", off: "Không thông báo" };
@@ -3017,8 +3287,12 @@
   }
 
   // ---------- Sidebar & phím tắt ----------
-  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
-  $("#themeToggle").addEventListener("click", () => { S.settings.theme = S.settings.theme === "dark" ? "light" : "dark"; save(); render(); });
+  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => { closeUserMenu(); switchView(b.dataset.view); }));
+  const userMenu = $("#userMenu"), userChip = $("#userChip");
+  function closeUserMenu() { userMenu.hidden = true; userChip.setAttribute("aria-expanded", "false"); }
+  userChip.addEventListener("click", () => { userMenu.hidden = !userMenu.hidden; userChip.setAttribute("aria-expanded", String(!userMenu.hidden)); });
+  document.addEventListener("mousedown", e => { if (!userMenu.hidden && !$("#userBox").contains(e.target)) closeUserMenu(); }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !userMenu.hidden) { closeUserMenu(); e.stopPropagation(); } }, true);
   const qn = $("#quickNote");
   const saveQuick = () => {
     const v = qn.value.trim(); if (!v) return;
@@ -3060,6 +3334,7 @@
     Core.pruneRemoved(S);
     reconcileStudy();
     restoreUIState();
+    await moveTasksToEvents();
     const cleaned = cleanSamples();
     if (cleaned) setTimeout(() => toast("Đã dọn việc mẫu", `${cleaned} việc mẫu đã được xoá (cả bản trên Google Calendar)`), 800);
     if (isTauri()) persist();

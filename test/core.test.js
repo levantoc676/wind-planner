@@ -529,3 +529,31 @@ test("aiServerErrorText: lỗi của máy chủ AI dùng chung", () => {
   assert.match(C.aiServerErrorText(429, "rate"), /quá nhanh/);
   assert.match(C.aiServerErrorText(503, "not_configured"), /key Gemini riêng/);
 });
+
+test("sự kiện Google thành việc: chỉ sự kiện sửa được và gọn trong một ngày", () => {
+  const ev = { updated: "2026-12-01T00:00:00Z" };
+  const e = { canEdit: true, allDay: true, date: "2026-12-17", endDate: "2026-12-18", time: "", endTime: "", evId: "abc", email: "a@b.c", calId: "c", title: "Phơi quần áo", note: "", done: false };
+  assert.ok(C.eventImportable(e, ev));
+  assert.ok(!C.eventImportable({ ...e, canEdit: false }, ev));
+  assert.ok(!C.eventImportable({ ...e, endDate: "2026-12-20" }, ev));
+  assert.ok(!C.eventImportable(e, { ...ev, eventType: "birthday" }));
+  const t = C.importedTask(e, ev, "2026-12-17");
+  assert.equal(t.kind, "event");
+  assert.equal(t.id, "gi-abc");
+  assert.equal(t.gEventId, "abc");
+  assert.equal(t.gDirty, false);
+  assert.equal(t.updatedAt, Date.parse(ev.updated));
+});
+
+test("Google Tasks: chỉ việc tạo ngoài Lịch tháng, không lặp; nội dung đi về hai chiều", () => {
+  const t = { kind: "task", repeat: "none", title: "Phơi quần áo", note: "", date: "2026-12-17", time: "08:00", done: false };
+  assert.ok(C.wantsGTask(t));
+  assert.ok(!C.wantsGTask({ ...t, kind: "event" }));
+  assert.ok(!C.wantsGTask({ ...t, kind: undefined }));
+  assert.ok(!C.wantsGTask({ ...t, repeat: "daily" }));
+  assert.equal(C.gTaskBody(t).due, "2026-12-17T00:00:00.000Z");
+  assert.ok(C.applyGTask({ title: "Phơi quần áo", status: "completed", due: "2026-12-18T00:00:00.000Z", updated: "2026-12-18T01:00:00Z" }, t));
+  assert.equal(t.done, true);
+  assert.equal(t.date, "2026-12-18");
+  assert.equal(t.time, "08:00");
+});

@@ -369,7 +369,7 @@
   const LOCAL_ONLY = ["google", "device", "notified", "gEvents", "gPostponed"];
   const TASK_LOCAL = ["gDirty"];
   // Liên kết với sự kiện Google: giữ lại kể cả khi bản kia thắng nhưng chưa có liên kết
-  const TASK_GOOGLE = ["gEventId", "gEmail", "gCalId", "gUpdated"];
+  const TASK_GOOGLE = ["gEventId", "gEmail", "gCalId", "gUpdated", "gTaskId", "gTaskUpdated"];
   const MERGE_LISTS = KINDS;
 
   /** Bản đưa lên Drive: bỏ mọi thứ chỉ thuộc về máy này (G6) */
@@ -488,6 +488,45 @@
     let hex = "";
     for (const b of new TextEncoder().encode("wind" + taskId)) hex += b.toString(16).padStart(2, "0");
     return hex.slice(0, 1024);
+  }
+
+  // ---------- Sự kiện Google thành việc ----------
+  /** Chỉ chuyển sự kiện sửa được và gọn trong một ngày (việc chỉ có một ngày).
+   *  Lịch chỉ xem, sự kiện nhiều ngày hoặc qua đêm, sinh nhật, sự kiện từ Gmail… vẫn là sự kiện.
+   *  `e` là sự kiện đã qua mapEvent, `ev` là bản gốc của Google */
+  function eventImportable(e, ev) {
+    if (!e.canEdit) return false;
+    if (ev.eventType && ev.eventType !== "default") return false;
+    // Lần lặp của một việc lặp lại do Wind ở máy khác tạo: chờ việc gốc đồng bộ qua Drive
+    if (ev.recurringEventId && ev.extendedProperties && ev.extendedProperties.private && ev.extendedProperties.private.windTaskId) return false;
+    return e.allDay ? e.endDate === plusDays(e.date, 1) : e.endDate === e.date;
+  }
+  /** Việc tạo từ sự kiện Google. Id cố định theo sự kiện để hai máy không tạo trùng;
+   *  updatedAt theo giờ sửa trên Google để dấu đã xoá mới hơn vẫn thắng */
+  function importedTask(e, ev, today) {
+    const wid = ev.extendedProperties && ev.extendedProperties.private && ev.extendedProperties.private.windTaskId;
+    const at = Date.parse(ev.updated) || 0;
+    return { kind: "event", id: wid || "gi-" + e.evId, title: e.title, note: e.note, date: e.date, time: e.time, endTime: e.allDay ? "" : e.endTime,
+      repeat: "none", star: false, done: e.done, doneAt: e.done ? at : null, doneDates: [], skipDates: [], cat: "work", createdAt: at, updatedAt: at,
+      gEventId: e.evId, gEmail: e.email, gCalId: e.calId, gUpdated: ev.updated, gImported: today, gDirty: false };
+  }
+
+  // ---------- Google Tasks ----------
+  /** Việc đẩy lên Google Tasks: tạo ngoài Dòng thời gian, không lặp (Tasks API không có lặp), không phải buổi học */
+  const wantsGTask = t => t.kind === "task" && (t.repeat || "none") === "none" && !t.sessionId && !t.gImported;
+  /** Tasks API chỉ lưu ngày hạn; giờ vẫn giữ trong Wind */
+  function gTaskBody(t) {
+    return { title: t.title, notes: t.note || "", due: t.date + "T00:00:00.000Z", status: t.done ? "completed" : "needsAction", ...(t.done ? {} : { completed: null }) };
+  }
+  /** Cập nhật việc theo bản trên Google Tasks. Trả về true nếu nội dung đổi */
+  function applyGTask(r, t) {
+    const look = () => JSON.stringify([t.title, t.note || "", t.date, !!t.done]);
+    const old = look();
+    t.title = r.title || t.title; t.note = r.notes || "";
+    if (r.due) t.date = r.due.slice(0, 10);
+    t.done = r.status === "completed"; t.doneAt = t.done ? (t.doneAt || Date.parse(r.completed) || Date.now()) : null;
+    t.gTaskUpdated = r.updated;
+    return look() !== old;
   }
 
   // ---------- CSV thu chi ----------
@@ -724,7 +763,7 @@
     return "AI báo lỗi: " + m.slice(0, 200);
   }
 
-  return { AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, aiServerErrorText, forDrive, mergeData, gEventIdFor, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+  return { AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, aiServerErrorText, forDrive, mergeData, gEventIdFor, eventImportable, importedTask, wantsGTask, gTaskBody, applyGTask, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
     toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
     parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });

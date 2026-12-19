@@ -234,8 +234,8 @@ fn open_data_dir(app: AppHandle) -> Result<(), String> {
 
 // ---------------- Google OAuth (Desktop app, PKCE + loopback) ----------------
 
-// Quyền tối thiểu: quản lý sự kiện + xem danh sách lịch (không xoá/chia sẻ được cả cuốn lịch)
-const SCOPES: &str = "openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+// Quyền tối thiểu: quản lý sự kiện và việc (Google Tasks) + xem danh sách lịch (không xoá/chia sẻ được cả cuốn lịch)
+const SCOPES: &str = "openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/tasks";
 /// Quyền Drive chỉ cho các file do app tạo (đồng bộ dữ liệu giữa các máy)
 const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
 
@@ -368,7 +368,7 @@ async fn google_refresh(client_id: String, client_secret: String, refresh_token:
 async fn google_api(method: String, url: String, token: String, body: Option<Value>) -> Result<Value, String> {
     let parsed = url::Url::parse(&url).map_err(err)?;
     let host = parsed.host_str().unwrap_or_default();
-    if parsed.scheme() != "https" || !(host == "www.googleapis.com" || host == "oauth2.googleapis.com") {
+    if parsed.scheme() != "https" || !(host == "www.googleapis.com" || host == "oauth2.googleapis.com" || host == "tasks.googleapis.com") {
         return Err("URL không được phép".into());
     }
     let m = reqwest::Method::from_bytes(method.to_uppercase().as_bytes()).map_err(err)?;
