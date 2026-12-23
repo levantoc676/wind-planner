@@ -62,7 +62,7 @@ Mở **Kế hoạch → ✨ AI** (hoặc Ctrl+J), lần lượt thử các câu 
 | 2 | `thứ 6 tuần sau nộp báo cáo quan trọng` | thứ sáu của tuần sau, đánh dấu Quan trọng |
 | 3 | `mỗi sáng thứ 2 chạy bộ` | lặp Hằng tuần, thứ hai gần nhất, 08:00, nhóm Cuộc sống |
 | 4 | `tối nay 8h học tiếng Anh 1 tiếng` | hôm nay 20:00–21:00, nhóm Học tập |
-| 5 | `mua sữa, gọi cho mẹ, đóng tiền điện` | 3 việc, không ngày (vào Kho công việc) |
+| 5 | `mua sữa, gọi cho mẹ, đóng tiền điện` | 3 việc, không ngày (xem ở nút “việc chưa có ngày”) |
 | 6 | `9h sáng mai họp ở phòng 2 với anh Nam` | ghi chú có "phòng 2", "anh Nam"; tên việc không chứa giờ |
 | 7 | `ngày 5 hằng tháng trả tiền nhà` | lặp Hằng tháng, ngày 5 |
 | 8 | `mốt đi khám răng lúc 14h30` | ngày kia, 14:30 |

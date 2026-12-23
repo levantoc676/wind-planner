@@ -242,11 +242,11 @@
   // ---------- Màu nền ----------
   // 12 màu có sẵn. Chỉ lấy sắc độ của màu gốc; độ sáng do app đặt theo giao diện sáng/tối nên chữ luôn dễ đọc.
   const BG_PRESETS = [
-    ["tho", "Thổ (mặc định)", "#c8a27a"], ["cat", "Cát vàng", "#d6b45a"], ["datnung", "Đất nung", "#c46d4e"], ["dao", "Hồng đào", "#e39a7c"],
+    ["co", "Cỏ (mặc định)", "#7dba80"], ["tho", "Thổ", "#c8a27a"], ["cat", "Cát vàng", "#d6b45a"], ["datnung", "Đất nung", "#c46d4e"], ["dao", "Hồng đào", "#e39a7c"],
     ["anhdao", "Anh đào", "#e08aa3"], ["oaihuong", "Oải hương", "#9b8ac9"], ["bien", "Xanh biển", "#4f86b5"], ["troi", "Xanh trời", "#79b4d8"],
     ["bacha", "Bạc hà", "#6fbfa6"], ["reu", "Rêu", "#8a9a5b"], ["tro", "Xám tro", "#9a958f"], ["than", "Than chì", "#5d6670"],
   ];
-  const BG_DEFAULT = "tho";
+  const BG_DEFAULT = "co";
   const HEX_RE = /^#[0-9a-f]{6}$/i;
 
   function hexToHsl(hex) {
@@ -263,14 +263,14 @@
     const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
     return "#" + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, "0")).join("");
   }
-  /** settings.bg ("tho", khoá màu có sẵn, hoặc "#rrggbb") → màu gốc hex, hoặc null nếu không hợp lệ */
+  /** settings.bg ("co", khoá màu có sẵn, hoặc "#rrggbb") → màu gốc hex, hoặc null nếu không hợp lệ */
   function bgBase(bg) {
     if (bg == null || bg === "") bg = BG_DEFAULT;
     const p = BG_PRESETS.find(x => x[0] === bg);
     if (p) return p[2];
     return HEX_RE.test(bg) ? bg.toLowerCase() : null;
   }
-  /** Biến CSS cho nền: --bg và màu rừng cây. null = dùng màu mặc định trong styles.css (nền Thổ) */
+  /** Biến CSS cho nền: --bg và màu rừng cây. null = dùng màu mặc định trong styles.css (nền Cỏ) */
   function bgVars(bg, dark) {
     if (bg == null || bg === "" || bg === BG_DEFAULT) return null;
     const base = bgBase(bg);
@@ -300,6 +300,7 @@
    *  - Chỉ xếp vào các thứ trong study.days (0 = Chủ nhật … 6 = Thứ bảy), mỗi ngày tối đa study.perDay buổi
    *  - Môn ưu tiên cao (priority nhỏ) trước; tối đa study.maxActive môn học xen kẽ, môn xong thì môn chờ tiếp theo vào
    *  - Buổi đã xong và buổi tự dời tay (pin, từ hôm nay trở đi) giữ ngày và chiếm chỗ; buổi "hold" (chưa xếp lịch) và môn tạm dừng không xếp
+   *  - Buổi có ngày cố định (fixed, lấy từ wind-interview) luôn giữ ngày đó, kể cả khi đã qua
    *  - Buổi lỡ (ngày đã qua, chưa xong) được xếp lại từ hôm nay, kéo các buổi sau lùi theo
    *  Trả về { dates: {id: ngày|null}, times: {id: "HH:MM"}, state: {courseId: "active"|"waiting"|"paused"|"done"|"empty"} } */
   function scheduleStudy({ courses = [], quests = [], sessions = [], study = {}, today, horizon = 366 }) {
@@ -312,13 +313,14 @@
     // Buổi đã xong / tự dời: giữ ngày, chiếm chỗ trong ngày đó
     for (const s of sessions) {
       if (s.done) { dates[s.id] = s.date || null; if (s.date && s.date >= today) take(s.date); }
+      else if (s.fixed) { if (!s.hold) { dates[s.id] = s.fixed; take(s.fixed); times[s.id] = s.pinTime || s.fixedTime || slotTime(s.slot || 0); } }
       else if (s.pin && s.pin >= today && !s.hold) { dates[s.id] = s.pin; const i = take(s.pin); times[s.id] = s.pinTime || slotTime(i); }
     }
     const order = courses.slice().sort((a, b) => (a.priority || 2) - (b.priority || 2) || (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0));
     const queues = [];
     for (const c of order) {
       const list = courseSessions(c, quests, sessions);
-      const queue = list.filter(s => !s.done && !s.hold && !(s.pin && s.pin >= today));
+      const queue = list.filter(s => !s.done && !s.hold && !s.fixed && !(s.pin && s.pin >= today));
       list.filter(s => !s.done && !(s.id in dates)).forEach(s => { dates[s.id] = null; });
       if (!list.length) state[c.id] = "empty";
       else if (list.every(s => s.done)) state[c.id] = "done";
@@ -346,6 +348,92 @@
       }
     }
     return { dates, times, state };
+  }
+
+  // ---------- Đọc giờ gõ tay ----------
+  // 9 · 09 · 930 · 0930 · 9:30 · 9.30 · 9h · 9h30 · 9 rưỡi · 3h chiều · 0 hoặc 24 (= 00:00) → "HH:MM"
+  const DAY_PART = "sáng|trưa|chiều|tối|đêm|am|pm";
+  const TIME_RE = new RegExp(`^(\\d{1,4})\\s*(?:(?:giờ|h|g|:|\\.)\\s*(\\d{1,2}|rưỡi)?(?:\\s*(?:phút|p|'))?|\\s(\\d{2}|rưỡi))?\\s*(${DAY_PART})?$`);
+  /** Trả về "HH:MM", "" nếu để trống, null nếu không hiểu */
+  function parseTime(input) {
+    const t = String(input == null ? "" : input).toLowerCase().normalize("NFC").trim();
+    if (!t) return "";
+    const x = TIME_RE.exec(t);
+    if (!x) return null;
+    let h = x[1], m = x[2] || x[3] || "";
+    if (h.length > 2) { if (m) return null; m = h.slice(-2); h = h.slice(0, -2); }
+    h = Number(h); m = m === "rưỡi" ? 30 : m.length === 1 && Number(m) < 6 ? Number(m) * 10 : Number(m || 0);
+    const part = x[4];
+    if (part && h <= 12) {
+      if (/sáng|am/.test(part)) h = h === 12 ? 0 : h;
+      else if (part === "đêm") h = h === 12 ? 0 : h >= 6 ? h + 12 : h;
+      else if (part === "trưa") h = h <= 3 ? h + 12 : h;
+      else h = h === 12 ? 12 : h + 12;
+    }
+    if (h === 24 && m === 0) h = 0;
+    return h < 24 && m < 60 ? `${pad2(h)}:${pad2(m)}` : null;
+  }
+  /** Giờ gõ ở đầu câu: "15h họp nhóm", "9:30-11h họp" → { time, endTime, title }; không có giờ thì trả nguyên câu.
+   *  Phải có h, g hoặc dấu : để không nhầm với số trong tên ("3 quyển sách") */
+  function splitTime(text) {
+    const title = String(text || "").trim();
+    const one = `\\d{1,2}\\s?(?:h|g|giờ|:)(?:\\d{1,2})?(?:\\s?(?:${DAY_PART})(?=\\s|-|–))?`;
+    const x = new RegExp(`^(${one})(?:\\s*(?:-|–|đến)\\s*(${one}))?\\s+(\\S.*)$`, "i").exec(title.normalize("NFC"));
+    const a = x && parseTime(x[1]), b = x && x[2] ? parseTime(x[2]) : "";
+    return a && b !== null ? { time: a, endTime: b, title: x[3] } : { time: "", endTime: "", title };
+  }
+
+  // ---------- Lịch học chung với wind-interview ----------
+  // wind-interview ghi lich-hoc.json, Wind ghi lich-hoc-planner.json, cùng một folder; mỗi bên chỉ ghi file của mình.
+  const IV_COURSE = "iv-course";
+
+  /** Đọc và kiểm tra lich-hoc.json. Trả về { title, topics } hoặc null nếu không đúng định dạng */
+  function parseInterview(text) {
+    let o; try { o = JSON.parse(text); } catch (e) { return null; }
+    if (!o || o.app !== "wind-interview" || o.loai !== "lich-hoc" || o.v !== 1 || !Array.isArray(o.topics)) return null;
+    const seen = new Set();
+    const topics = o.topics.filter(t => t && /^[\w-]{1,40}$/.test(t.k) && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && typeof t.name === "string" && t.total > 0 && !seen.has(t.k) && seen.add(t.k))
+      .map(t => ({ k: t.k, date: t.date, name: t.name.trim(), n: Number(t.n) || 0, total: Number(t.total), p: Number(t.p) || 0, done: Number(t.n) >= Number(t.total) }));
+    return topics.length ? { title: String(o.ten || "Ôn phỏng vấn"), topics } : null;
+  }
+
+  /** Gộp lịch của wind-interview vào S (sửa trực tiếp): 1 môn, mỗi ngày 1 nhiệm vụ, mỗi chủ đề 1 buổi có ngày cố định.
+   *  - s.ivDone: trạng thái hai bên đã thống nhất lần trước; s.done khác đi nghĩa là vừa tick ở Wind -> ghi lệnh (ivCmd, ivAt)
+   *  - Chỉ nhận trạng thái từ wind-interview khi bên đó đã xử lý lệnh mới nhất của Wind (p >= ivAt)
+   *  - Mục đã xoá ở Wind thì không tạo lại
+   *  Trả về { changed, ticks } — ticks: nội dung cho lich-hoc-planner.json */
+  function applyInterview(S, iv, now = Date.now()) {
+    const gone = (kind, id) => ((S.removed || {})[kind] || []).some(t => t.id === id);
+    let changed = false;
+    const ticks = {};
+    if (gone("courses", IV_COURSE)) return { changed, ticks };
+    const set = (x, v) => { if (Object.keys(v).some(k => x[k] !== v[k])) { Object.assign(x, v); touch(x, now); changed = true; } };
+    const add = (kind, x) => { S[kind].push(Object.assign(x, { createdAt: now, updatedAt: now })); changed = true; return x; };
+    if (!S.courses.some(c => c.id === IV_COURSE)) add("courses", { id: IV_COURSE, title: iv.title, desc: "Lịch lấy từ wind-interview", priority: 1, paused: false, order: 0 });
+    const perDay = {};
+    for (const w of iv.topics) {
+      const slot = perDay[w.date] = (perDay[w.date] ?? -1) + 1;
+      const qid = "iv-q-" + w.date, sid = "iv-s-" + w.k;
+      if (gone("sessions", sid) || gone("quests", qid)) continue;
+      const day = "Ngày " + w.date.slice(8) + "/" + w.date.slice(5, 7);
+      if (!S.quests.some(q => q.id === qid)) add("quests", { id: qid, courseId: IV_COURSE, title: day, evidence: "", order: Number(w.date.replace(/-/g, "")) });
+      const plan = { questId: qid, what: w.name, order: slot, slot, fixed: w.date, fixedTime: /^Sáng/.test(w.name) ? "08:00" : /^Chiều/.test(w.name) ? "14:00" : "" };
+      let s = S.sessions.find(x => x.id === sid);
+      if (!s) {
+        s = add("sessions", Object.assign({ id: sid, courseId: IV_COURSE, done: w.done, doneAt: w.done ? now : null, date: w.date, time: "", pin: null, pinTime: "", hold: false, taskId: null, link: null,
+          ivDone: w.done, ivAt: 0, ivCmd: false, ivPrev: 0 }, plan));
+        continue;
+      }
+      set(s, plan);
+      if (!!s.done !== s.ivDone) set(s, { ivDone: !!s.done, ivCmd: !!s.done, ivPrev: s.done ? 0 : (s.ivCmd ? s.ivAt : 0), ivAt: Math.max(now, (s.ivAt || 0) + 1) });
+      if (w.p >= (s.ivAt || 0) && w.done !== !!s.done) set(s, { done: w.done, ivDone: w.done, doneAt: w.done ? now : null, date: w.date, hold: w.done ? false : !!s.hold });
+      if (s.ivAt) ticks[w.k] = { done: s.ivCmd, at: s.ivAt, prev: s.ivPrev || 0 };
+    }
+    // Lịch vừa được dời: bỏ các ngày cũ không còn buổi nào
+    const used = new Set(S.sessions.map(s => s.questId));
+    const left = S.quests.filter(q => !q.id.startsWith("iv-q-") || used.has(q.id));
+    if (left.length !== S.quests.length) { S.quests = left; changed = true; }
+    return { changed, ticks };
   }
 
   /** Dán danh sách để tạo nhanh. Dòng thường = nhiệm vụ; dòng bắt đầu bằng "-", "*", "+" hoặc thụt lề = buổi học của nhiệm vụ phía trên.
@@ -763,7 +851,7 @@
     return "AI báo lỗi: " + m.slice(0, 200);
   }
 
-  return { AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, aiServerErrorText, forDrive, mergeData, gEventIdFor, eventImportable, importedTask, wantsGTask, gTaskBody, applyGTask, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+  return { parseTime, splitTime, IV_COURSE, parseInterview, applyInterview, AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, aiServerErrorText, forDrive, mergeData, gEventIdFor, eventImportable, importedTask, wantsGTask, gTaskBody, applyGTask, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
     toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
     parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });

@@ -439,6 +439,44 @@ fn save_bg_image(app: AppHandle, name: String, data: String) -> Result<String, S
     Ok(path.to_string_lossy().to_string())
 }
 
+// ---------------- Lịch học chung với wind-interview ----------------
+// Chỉ đọc và ghi đúng hai tên file cố định trong folder người dùng đã nhập.
+const IV_IN: &str = "lich-hoc.json";
+const IV_OUT: &str = "lich-hoc-planner.json";
+const IV_MAX: u64 = 1024 * 1024;
+
+fn interview_dir(dir: &str) -> Result<PathBuf, String> {
+    let p = PathBuf::from(dir.trim().trim_matches('"'));
+    if p.is_absolute() && p.is_dir() {
+        Ok(p)
+    } else {
+        Err(format!("Không thấy folder: {}", p.display()))
+    }
+}
+
+/// Lịch do wind-interview ghi; None nếu chưa có file
+#[tauri::command]
+fn interview_read(dir: String) -> Result<Option<String>, String> {
+    let p = interview_dir(&dir)?.join(IV_IN);
+    match std::fs::metadata(&p) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(err(e)),
+        Ok(m) if m.len() > IV_MAX => return Err(format!("{IV_IN} quá lớn")),
+        Ok(_) => {}
+    }
+    std::fs::read_to_string(&p).map(Some).map_err(err)
+}
+
+/// Các lần tick ở Wind Planner (ghi file tạm rồi đổi tên)
+#[tauri::command]
+fn interview_write(dir: String, data: String) -> Result<(), String> {
+    serde_json::from_str::<Value>(&data).map_err(err)?;
+    let p = interview_dir(&dir)?.join(IV_OUT);
+    let tmp = p.with_extension("json.tmp");
+    std::fs::write(&tmp, data.as_bytes()).map_err(err)?;
+    std::fs::rename(&tmp, &p).map_err(err)
+}
+
 // ---------------- Khoá bí mật: Windows Credential Manager ----------------
 // Token Google (refresh token) không nằm trong data.json; mỗi bản (cài / dev) có kho riêng theo identifier.
 
@@ -517,7 +555,9 @@ pub fn run() {
             secret_set,
             secret_delete,
             load_bg_image,
-            save_bg_image
+            save_bg_image,
+            interview_read,
+            interview_write
         ])
         .run(tauri::generate_context!())
         .expect("không khởi động được Wind Planner");

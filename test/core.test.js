@@ -282,10 +282,10 @@ const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 test("màu nền: 12 màu, mặc định Thổ dùng màu gốc trong CSS", () => {
-  assert.equal(C.BG_PRESETS.length, 12);
-  assert.equal(new Set(C.BG_PRESETS.map(p => p[0])).size, 12);
+  assert.equal(C.BG_PRESETS.length, 13);
+  assert.equal(new Set(C.BG_PRESETS.map(p => p[0])).size, 13);
   assert.equal(C.bgVars(undefined, false), null);
-  assert.equal(C.bgVars("tho", true), null);
+  assert.equal(C.bgVars("co", true), null);
   assert.equal(C.bgVars("khong-co", false), null);
   assert.equal(C.bgVars("#12345", false), null);
   assert.equal(C.bgBase("bien"), "#4f86b5");
@@ -294,7 +294,7 @@ test("màu nền: 12 màu, mặc định Thổ dùng màu gốc trong CSS", () =
 
 test("màu nền: mọi màu (kể cả màu tự chọn rất đậm/nhạt) vẫn đủ tương phản với chữ", () => {
   const INK_LIGHT = "#3a2f26", INK3_LIGHT = "#a09284", INK_DARK = "#ece3d8";
-  const all = [...C.BG_PRESETS.map(p => p[0]).filter(k => k !== "tho"), "#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00"];
+  const all = [...C.BG_PRESETS.map(p => p[0]).filter(k => k !== "co"), "#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00"];
   for (const bg of all) {
     const L = C.bgVars(bg, false), D = C.bgVars(bg, true);
     for (const v of [...Object.values(L), ...Object.values(D)]) assert.match(v, /^#[0-9a-f]{6}$/, bg);

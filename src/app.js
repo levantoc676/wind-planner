@@ -105,6 +105,8 @@
     S.google ||= {};
     Object.assign(S.google, { clientId: "", clientSecret: "", accounts: [], deleted: [], push: true, pushAccount: "", lastSync: null, ...S.google });
     S.moneyCats ||= []; S.courses ||= []; S.quests ||= []; S.sessions ||= [];
+    // Giao diện màu cỏ: lần đầu đưa màu nền về mặc định mới; sau đó vẫn đổi được trong Cài đặt
+    if (S.settings.look !== "co") { S.settings.look = "co"; delete S.settings.bg; }
     S.settings.study = { ...Core.STUDY_DEFAULT, ...(S.settings.study || {}) };
     S.gEvents ||= []; S.gPostponed ||= {}; S.gStarred ||= {};
     // Sửa tại chỗ (không tạo object mới): syncDrive đang giữ tham chiếu tới S.google.drive
@@ -140,7 +142,7 @@
     return r.data;
   }
   let saveTimer;
-  function save() { reconcileStudy(); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); driveSoon(); }
+  function save() { reconcileStudy(); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); driveSoon(); ivSoon(); }
   // Trả về true nếu đã lưu xong
   let settingsJSON = null;
   async function persist() {
@@ -167,7 +169,7 @@
 
   // ---------- Trạng thái giao diện ----------
   const UI = {
-    view: "plan", planTab: "reminder", planMode: "timeline",
+    view: "plan",
     month: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
     noteId: null, noteQuery: "", moneyMonth: today().slice(0, 7),
     history: [], // ngăn xếp để quay lại đúng chỗ trước khi vào
@@ -178,7 +180,7 @@
   let renderedView = null;
   // Mở một màn hình con, ghi nhớ trạng thái hiện tại để quay lại
   function goTo(view) {
-    UI.history.push({ view: UI.view, planTab: UI.planTab, planMode: UI.planMode, month: UI.month });
+    UI.history.push({ view: UI.view, month: UI.month });
     UI.view = view; render();
   }
   // Chuyển màn hình từ thanh bên / phím tắt: không có lịch sử quay lại
@@ -270,14 +272,6 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     if (ds === addDays(t, -1)) return "Hôm qua";
     return WD[parse(ds).getDay()];
   }
-  function badgeFor(t, ds) {
-    const td = today();
-    if (!isDone(t, ds) && ds < td) return `<span class="badge overdue">Quá hạn</span>`;
-    if (ds === td) return `<span class="badge today">Hôm nay</span>`;
-    if (ds === addDays(td, 1)) return `<span class="badge tomorrow">Ngày mai</span>`;
-    if (ds === addDays(td, 2)) return `<span class="badge later">Ngày mốt</span>`;
-    return "";
-  }
   const metaLine = (t, ds) => [ds ? vnDate(ds) : "Chưa lên lịch", t.repeat !== "none" ? REPEAT[t.repeat] : "", t.time ? (t.endTime ? `${t.time} – ${t.endTime}` : t.time) : ""].filter(Boolean).join(" · ");
 
   // ---------- Tooltip (nút icon: hover hiện chú thích) ----------
@@ -332,7 +326,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const firstPlan = UI.view === "plan" && (UI.focusToday || (!viewScroll.plan && renderedView !== "plan"));
     UI.focusToday = false;
     // Vẽ lại Dòng thời gian (đồng bộ, mỗi phút…): giữ đúng ngày đang xem ở đầu khung
-    const anchor = !firstPlan && UI.view === "plan" && UI.planMode === "timeline" ? UI.planAnchor : null;
+    const anchor = !firstPlan && UI.view === "plan" ? UI.planAnchor : null;
     renderedView = UI.view;
     main.classList.remove("fm-work", "fm-break");
     ({ plan: renderPlan, notes: renderNotes, habits: renderHabits, study: renderStudy, focus: renderFocus, money: renderMoney, archive: renderArchive, settings: renderSettings, accounts: renderAccounts })[UI.view]();
@@ -347,7 +341,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     if (UI.view === "plan") trackPlanScroll();
     saveUIState();
     // Popup ngày đang mở → cập nhật theo dữ liệu mới
-    const dp = $("#dayPop"); if (dp) dp.innerHTML = dayPopBody(dp.dataset.ds);
+    const dp = $("#dayPop"); if (dp) dp.innerHTML = dp.dataset.ds ? dayPopBody(dp.dataset.ds) : undatedBody();
   }
   // Ghi lại ngày đang ở đầu khung Dòng thời gian mỗi khi người dùng cuộn
   function readAnchor(sc) {
@@ -357,22 +351,22 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
   function trackPlanScroll() {
     const sc = $("#planScroll"); if (!sc) return;
-    if (UI.planMode === "timeline") UI.planAnchor = readAnchor(sc) || UI.planAnchor;
+    UI.planAnchor = readAnchor(sc) || UI.planAnchor;
     let raf = 0;
     sc.addEventListener("scroll", () => {
       if (raf) return;
-      raf = requestAnimationFrame(() => { raf = 0; if (UI.planMode === "timeline" && sc.isConnected) { UI.planAnchor = readAnchor(sc) || UI.planAnchor; saveUIState(); } });
+      raf = requestAnimationFrame(() => { raf = 0; if (sc.isConnected) { UI.planAnchor = readAnchor(sc) || UI.planAnchor; saveUIState(); } });
     }, { passive: true });
   }
   // Giữ màn hình đang xem qua lần tải lại trang (reload); mở app mới thì vẫn về hôm nay
   const UIKEY = "wind-ui";
   function saveUIState() {
-    try { sessionStorage.setItem(UIKEY, JSON.stringify({ view: UI.view, planTab: UI.planTab, planMode: UI.planMode, month: +UI.month, planAnchor: UI.planAnchor })); } catch (e) { /* bỏ qua */ }
+    try { sessionStorage.setItem(UIKEY, JSON.stringify({ view: UI.view, month: +UI.month, planAnchor: UI.planAnchor })); } catch (e) { /* bỏ qua */ }
   }
   function restoreUIState() {
     try {
       const u = JSON.parse(sessionStorage.getItem(UIKEY) || "null"); if (!u) return;
-      Object.assign(UI, { view: u.view || "plan", planTab: u.planTab || UI.planTab, planMode: u.planMode || UI.planMode, month: new Date(u.month || UI.month), planAnchor: u.planAnchor || null });
+      Object.assign(UI, { view: u.view || "plan", month: new Date(u.month || UI.month), planAnchor: u.planAnchor || null });
       if (u.view === "plan" && u.planAnchor) viewScroll.plan = {}; // không tự nhảy về hôm nay
     } catch (e) { /* bỏ qua */ }
   }
@@ -429,48 +423,24 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   // ---------- KẾ HOẠCH ----------
   function miniItem(t, ds) {
     const done = isDone(t, ds);
-    return `<div class="mini ${done ? "is-done" : ""} ${ds && taskState(t, ds) === "now" ? "is-now" : ""}" data-act="edit" data-id="${t.id}">
+    return `<div class="mini ${done ? "is-done" : ""} ${t.star ? "is-star" : ""} ${ds && taskState(t, ds) === "now" ? "is-now" : ""}" data-act="edit" data-id="${t.id}">
       <button class="check sm ${done ? "done" : ""}" data-act="done" data-id="${t.id}" data-ds="${ds || ""}" title="Hoàn thành">✓</button>
       <div class="t"><b>${esc(t.title)}</b><small>${esc(metaLine(t, ds))}</small></div>
       <button class="icon-btn star ${t.star ? "on" : ""}" data-act="star" data-id="${t.id}" data-tip="${t.star ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${t.star ? I.starOn : I.star}</button>
     </div>`;
   }
-  function reminderGroups() {
-    const td = today();
-    const overdue = S.tasks.filter(t => t.repeat === "none" && t.date && t.date < td && !t.done && !(t.gImported && t.date < t.gImported)).map(t => [t, t.date]);
-    const todayList = [...eventsOn(td).map(e => [e, "g"]), ...tasksOn(td).map(t => [t, td])]
-      .sort((a, b) => ((a[1] === "g" ? (a[0].allDay ? "" : a[0].time) : a[0].time || "99")).localeCompare(b[1] === "g" ? (b[0].allDay ? "" : b[0].time) : b[0].time || "99"));
-    const upcoming = [];
-    for (let i = 1; i <= 7; i++) { const ds = addDays(td, i); eventsOn(ds).forEach(e => upcoming.push([e, "g"])); tasksOn(ds).forEach(t => upcoming.push([t, ds])); }
-    const important = [...overdue, ...todayList, ...upcoming].filter(([t, ds]) => ds === "g" ? gStarred(t) && !t.done : t.star && !isDone(t, ds))
-      .filter(([t], i, arr) => arr.findIndex(([x]) => x.id === t.id) === i);
-    return [
-      ["Quá hạn", "var(--warn)", overdue],
-      ["Hôm nay", "var(--today)", todayList],
-      ["Quan trọng", "var(--star)", important],
-      ["Sắp tới (7 ngày)", "var(--tomorrow)", upcoming],
-    ];
-  }
-  function renderLeft() {
-    if (UI.planTab === "inbox") {
-      const inbox = S.tasks.filter(t => !t.date && !t.done);
-      return `<div class="inbox-add"><input class="input" id="inboxInput" placeholder="Thêm vào kho công việc… (Enter)"/></div>
-        <div class="muted" style="font-size:12px;padding:0 6px 8px">Việc chưa có ngày. Mở việc để lên lịch.</div>
-        ${inbox.map(t => miniItem(t, null)).join("") || `<div class="empty">Kho trống — tuyệt vời!</div>`}`;
-    }
-    return reminderGroups().map(([name, color, list]) => `
-      <div class="group-title"><span class="dot" style="background:${color}"></span>${name}<span class="n">• ${list.length}</span></div>
-      ${list.map(([t, ds]) => ds === "g" ? gMini(t) : miniItem(t, ds)).join("") || `<div class="muted" style="padding:0 8px 6px;font-size:13px">Không có</div>`}`).join("");
-  }
+  // Việc chưa có ngày: không nằm trên Dòng thời gian hay Lịch tháng, nên có nút riêng (chỉ hiện khi có việc)
+  const undated = () => S.tasks.filter(t => !t.date && !t.done);
+  const undatedBody = () => `<div class="ev-head"><div class="dp-title"><b>Việc chưa có ngày</b><span>Bấm vào việc để chọn ngày</span></div>
+      <button type="button" class="icon-btn" data-act="dpClose" title="Đóng (Esc)">${I.x}</button></div>
+    <div class="dp-list">${undated().map(t => miniItem(t, null)).join("") || `<div class="empty" style="padding:24px 0">Không còn việc nào.</div>`}</div>`;
+  // Một dòng trên Dòng thời gian: giờ (cả ngày thì bỏ trống) và tên; ghi chú xem khi rê chuột
+  const lineBody = (title, time, note) => `<div class="body" title="${esc(title + (note ? "\n" + note : ""))}">${time ? `<span class="tm">${esc(time)}</span>` : ""}<h3>${esc(title)}</h3></div>`;
   function card(t, ds) {
     const done = isDone(t, ds);
-    return `<div class="card ${done ? "is-done" : ""} ${taskState(t, ds) === "todo" ? "is-late" : ""} ${taskState(t, ds) === "now" ? "is-now" : ""}" data-act="edit" data-id="${t.id}">
+    return `<div class="card ${done ? "is-done" : ""} ${t.star ? "is-star" : ""} ${taskState(t, ds) === "todo" ? "is-late" : ""} ${taskState(t, ds) === "now" ? "is-now" : ""}" data-act="edit" data-id="${t.id}">
       <button class="check ${done ? "done" : ""}" data-act="done" data-id="${t.id}" data-ds="${ds}" title="Hoàn thành">✓</button>
-      <div class="body">
-        <h3>${esc(t.title)}</h3>
-        ${t.note ? `<p>${esc(t.note)}</p>` : ""}
-        <div class="meta">${badgeFor(t, ds)}<span class="badge cat">${CATS[t.cat] || "Khác"}</span><span>${esc(metaLine(t, ds))}</span></div>
-      </div>
+      ${lineBody(t.title, t.time ? (t.endTime ? `${t.time} – ${t.endTime}` : t.time) : "", t.note)}
       <div class="actions">
         <button class="icon-btn star ${t.star ? "on" : ""}" data-act="star" data-id="${t.id}" data-tip="${t.star ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${t.star ? I.starOn : I.star}</button>
         <button class="icon-btn" data-act="focusTask" data-id="${t.id}" title="Bắt đầu tập trung">${I.tomato}</button>
@@ -494,12 +464,11 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       const total = list.length + evs.length, doneN = list.filter(t => isDone(t, ds)).length + evs.filter(e => e.done).length;
       html += `<section class="day ${ds === td ? "is-today" : ""}" id="day-${ds}">
         <div class="day-head ${ds === td ? "is-today" : ""}">
-          <div class="lbl">${ds === td ? `<span class="today-pill">Hôm nay</span>` : dayLabel(ds)}</div>
-          <div class="dh-date"><span class="num">${pad(d)}</span><span class="mo"><b>Tháng ${mo + 1}</b>${y}</span></div>
-          ${total ? `<div class="dh-prog" title="${doneN}/${total} đã xong"><div class="bar"><i style="width:${Math.round(doneN / total * 100)}%"></i></div><span>${doneN}/${total} xong</span></div>` : ""}
-          <button class="dh-add" data-act="addOn" data-ds="${ds}" title="Thêm sự kiện vào ngày này">+ Thêm</button>
+          <b class="lbl">${dayLabel(ds)}</b><span class="dt">${pad(d)}/${pad(mo + 1)}</span>
+          ${total ? `<span class="dn" title="${doneN}/${total} đã xong">${doneN}/${total}</span>` : ""}
+          <button class="dh-add" data-act="addOn" data-kind="event" data-ds="${ds}" title="Thêm sự kiện vào ngày này">+ Thêm</button>
         </div>
-        <div class="cards">${items.map(x => x[1]).join("") || `<div class="muted" style="padding:18px">Chưa có sự kiện nào cho hôm nay.</div>`}</div>
+        <div class="cards">${items.map(x => x[1]).join("") || `<div class="muted none">Chưa có sự kiện nào cho hôm nay.</div>`}</div>
       </section>`;
     }
     return html || `<div class="empty">Tháng này chưa có sự kiện nào.</div>`;
@@ -514,8 +483,8 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       const d = new Date(start); d.setDate(start.getDate() + i);
       const ds = ymd(d);
       // Ô lịch tháng hiện ngày lễ (lịch chỉ xem) và việc; sự kiện khác nằm ở Dòng thời gian
-      const chips = [...holidaysOn(ds).map(e => `<div class="chip g" style="--gc:${esc(e.color)}" data-act="gOpen" data-id="${esc(e.id)}">${e.allDay ? "" : e.time + " "}${esc(e.title)}</div>`),
-        ...tasksOn(ds).filter(t => !isEvent(t)).map(t => `<div class="chip ${t.star ? "star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">${t.time ? t.time + " " : ""}${esc(t.title)}</div>`)];
+      const chips = [...holidaysOn(ds).map(e => `<div class="chip g ${gStarred(e) ? "is-star" : ""}" style="--gc:${esc(e.color)}" data-act="gOpen" data-id="${esc(e.id)}">${e.allDay ? "" : e.time + " "}${esc(e.title)}</div>`),
+        ...tasksOn(ds).filter(t => !isEvent(t)).map(t => `<div class="chip ${t.star ? "is-star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">${t.time ? t.time + " " : ""}${esc(t.title)}</div>`)];
       html += `<div class="cell ${d.getMonth() !== mo ? "out" : ""} ${ds === td ? "today" : ""}" data-act="dayPop" data-ds="${ds}">
         <div class="d">${d.getDate()}</div>
         ${chips.slice(0, 3).join("")}
@@ -528,7 +497,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   // Popup danh sách việc của một ngày (bấm vào ô trong Lịch tháng)
   function dayPopBody(ds) {
     const items = tasksOn(ds).filter(t => !isEvent(t)).map(t => { const done = isDone(t, ds); return [t.time || "99", done, `
-      <div class="dp-item ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">
+      <div class="dp-item ${t.star ? "is-star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">
         <button class="check sm ${done ? "done" : ""}" data-act="done" data-id="${t.id}" data-ds="${ds}" title="${done ? "Bỏ hoàn thành" : "Hoàn thành"}">✓</button>
         <div class="t"><b>${esc(t.title)}</b><small>${esc([t.time ? (t.endTime ? `${t.time} – ${t.endTime}` : t.time) : "Không giờ", t.repeat !== "none" ? REPEAT[t.repeat] : "", CATS[t.cat] || ""].filter(Boolean).join(" · "))}</small></div>
         <button class="icon-btn star ${t.star ? "on" : ""}" data-act="star" data-id="${t.id}" data-tip="${t.star ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${t.star ? I.starOn : I.star}</button>
@@ -539,10 +508,10 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       ${items.length ? `<div class="dp-sum">Đã xong <b>${nDone}</b>/${items.length}</div>` : ""}
       <div class="dp-list">${holidaysOn(ds).map(e => `<div class="dp-item" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
         <span class="check sm ro" title="Lịch chỉ xem"></span><div class="t"><b>${esc(e.title)}</b><small>${evTime(e)} · ${esc(e.calName)}</small></div></div>`).join("") + items.map(x => x[2]).join("") || `<div class="empty" style="padding:24px 0">Chưa có việc nào trong ngày này.</div>`}</div>
-      <div class="ev-foot"><div class="spacer"></div><button class="btn primary" data-act="addOn" data-ds="${ds}">+ Thêm việc</button></div>`;
+      <div class="ev-foot"><div class="spacer"></div><button class="btn primary" data-act="addOn" data-kind="task" data-ds="${ds}">+ Thêm việc</button></div>`;
   }
-  function dayModal(ds) {
-    openModal(`<div class="daypop" id="dayPop" data-ds="${ds}">${dayPopBody(ds)}</div>`, m => {
+  function popModal(html) {
+    openModal(html, m => {
       m.addEventListener("click", e => {
         const el = e.target.closest("[data-act]");
         if (!el) return;
@@ -553,59 +522,58 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       });
     });
   }
+  const dayModal = ds => popModal(`<div class="daypop" id="dayPop" data-ds="${ds}">${dayPopBody(ds)}</div>`);
+  // Planner chia đôi: Dòng thời gian (sự kiện) bên trái, Lịch tháng (việc, ngày lễ) bên phải, dùng chung một tháng
   function renderPlan() {
-    const m = UI.month;
+    const m = UI.month, nu = undated().length;
     main.innerHTML = `
-      <div class="page-head plan-head"><h1>Planner</h1><div class="sub">${WD[new Date().getDay()]}, ${vnDate(today())}</div><div class="spacer"></div><button class="btn" data-act="aiOpen" title="Gõ một câu, AI tách thành các việc (Ctrl+J)">✨ AI</button><button class="btn primary" data-act="addOn" data-ds="${today()}">+ Thêm ${UI.planMode === "timeline" ? "sự kiện" : "việc"} <span style="opacity:.55;font-weight:500">(N)</span></button></div>
-      <div class="plan ${UI.planMode === "month" ? "mode-month" : ""}">
-        <div class="panel left">
-          <div class="seg"><button class="${UI.planTab === "inbox" ? "on" : ""}" data-act="planTab" data-v="inbox">Kho công việc</button><button class="${UI.planTab === "reminder" ? "on" : ""}" data-act="planTab" data-v="reminder">Nhắc nhở</button></div>
-          <div class="scroll" data-keep-scroll="left" style="flex:1;padding-right:4px">${renderLeft()}</div>
-        </div>
-        <div class="right">
-          <div class="toolbar">
-            <div class="mnav"><button class="icon-btn" data-act="month" data-v="-1" title="Tháng trước">‹</button>
-              <h2>Tháng ${m.getMonth() + 1}, ${m.getFullYear()}</h2>
-              <button class="icon-btn" data-act="month" data-v="1" title="Tháng sau">›</button></div>
-            <button class="btn" data-act="goToday">Hôm nay</button>
-            <div class="spacer"></div>
-            <div class="seg"><button class="${UI.planMode === "timeline" ? "on" : ""}" data-act="planMode" data-v="timeline">Dòng thời gian</button><button class="${UI.planMode === "month" ? "on" : ""}" data-act="planMode" data-v="month">Lịch tháng</button></div>
-            ${S.google.accounts.length ? `<button class="btn" data-act="gSync" data-short="1" title="Đồng bộ Google Calendar">${syncBtnLabel()}</button>` : ""}
-          </div>
+      <div class="page-head plan-head"><h1>Planner</h1>
+        <div class="mnav"><button class="icon-btn" data-act="month" data-v="-1" title="Tháng trước">‹</button>
+          <h2>Tháng ${m.getMonth() + 1}, ${m.getFullYear()}</h2>
+          <button class="icon-btn" data-act="month" data-v="1" title="Tháng sau">›</button></div>
+        <button class="btn" data-act="goToday">Hôm nay</button>
+        <div class="spacer"></div>
+        ${nu ? `<button class="btn" data-act="undated" title="Việc chưa chọn ngày">${nu} việc chưa có ngày</button>` : ""}
+        ${S.google.accounts.length ? `<button class="btn" data-act="gSync" data-short="1" title="Đồng bộ Google Calendar">${syncBtnLabel()}</button>` : ""}
+        <button class="btn" data-act="aiOpen" title="Gõ một câu, AI tách thành các việc (Ctrl+J)">✨ AI</button></div>
+      <div class="plan">
+        <section class="panel pane">
+          <div class="pane-head"><h3>Dòng thời gian</h3><div class="spacer"></div><button class="btn primary" data-act="addOn" data-kind="event" data-ds="${today()}">+ Thêm sự kiện <span style="opacity:.7;font-weight:500">(N)</span></button></div>
           <form class="quickadd" id="quickAdd">
-            <input class="input" name="title" placeholder="Thêm nhanh: gõ ${UI.planMode === "timeline" ? "sự kiện" : "việc cần làm"} rồi Enter…" autocomplete="off"/>
+            <input class="input" name="title" placeholder="Thêm nhanh, ví dụ: 15h họp nhóm" autocomplete="off"/>
             <input class="input" type="date" name="date" value="${today()}"/>
-            <input class="input" type="time" name="time" title="Giờ bắt đầu"/>
+            ${timeInput("input", `name="time"`, "", "Giờ")}
             <span class="qa-dash">–</span>
-            <input class="input" type="time" name="endTime" title="Giờ kết thúc (mặc định +30 phút)"/>
-            <button class="btn primary" type="submit">+ Thêm</button>
+            ${timeInput("input", `name="endTime"`, "", "Đến")}
+            <button class="btn primary" type="submit" title="Thêm">+</button>
           </form>
-          <div class="scroll" data-keep-scroll="right" id="planScroll" style="flex:1">${UI.planMode === "timeline" ? renderTimeline() : renderMonthGrid()}</div>
-        </div>
+          <div class="scroll" data-keep-scroll="right" id="planScroll">${renderTimeline()}</div>
+        </section>
+        <section class="panel pane">
+          <div class="pane-head"><h3>Lịch tháng</h3><div class="spacer"></div><button class="btn" data-act="addOn" data-kind="task" data-ds="${today()}">+ Thêm việc</button></div>
+          <div class="scroll" data-keep-scroll="month">${renderMonthGrid()}</div>
+        </section>
       </div>`;
     const qa = $("#quickAdd");
     wireEndTime(qa, 30);
     qa.addEventListener("submit", e => {
       e.preventDefault();
       if (!qa.title.value.trim()) { qa.title.focus(); return; }
+      const typed = qa.time.value ? null : Core.splitTime(qa.title.value); // giờ gõ ở đầu tên
+      if (typed && typed.time) { qa.title.value = typed.title; qa.time.value = typed.time; qa.endTime.value = typed.endTime; }
       if (!checkEndTime(qa)) return;
       const time = qa.time.value || "";
       const endTime = time ? (qa.endTime.value || addMin(time, 30)) : "";
-      S.tasks.push(dirty(newTask({ title: qa.title.value.trim(), date: qa.date.value || null, time, endTime })));
+      S.tasks.push(dirty(newTask({ kind: "event", title: qa.title.value.trim(), date: qa.date.value || null, time, endTime })));
       save(); render(); $("#quickAdd input[name=title]").focus();
     });
-    const ib = $("#inboxInput");
-    if (ib) ib.addEventListener("keydown", e => {
-      if (e.key === "Enter" && ib.value.trim()) { S.tasks.push(dirty(newTask({ title: ib.value.trim(), date: null, kind: "task" }))); save(); render(); $("#inboxInput").focus(); }
-    });
   }
-  // Tạo ở Dòng thời gian là sự kiện; tạo ở Lịch tháng và nơi khác là việc (lên Google Tasks)
-  const newKind = () => UI.view === "plan" && UI.planMode === "timeline" ? "event" : "task";
+  // Mặc định trong Planner là sự kiện (Dòng thời gian); tạo từ Lịch tháng (data-kind="task") và nơi khác là việc (lên Google Tasks)
+  const newKind = () => UI.view === "plan" ? "event" : "task";
   const newTask = o => ({ kind: newKind(), id: uid(), title: "", note: "", date: today(), time: "", repeat: "none", star: false, done: false, doneDates: [], skipDates: [], cat: "work", createdAt: Date.now(), updatedAt: Date.now(), ...o });
 
   Object.assign(actions, {
-    planTab: el => { UI.planTab = el.dataset.v; render(); },
-    planMode: el => { if (UI.planMode !== el.dataset.v) { UI.planMode = el.dataset.v; UI.focusToday = el.dataset.v === "timeline"; } render(); },
+    undated: () => popModal(`<div class="daypop" id="dayPop">${undatedBody()}</div>`),
     month: el => { UI.month = new Date(UI.month.getFullYear(), UI.month.getMonth() + Number(el.dataset.v), 1); render(); },
     goToday: () => {
       const d = new Date(); UI.month = new Date(d.getFullYear(), d.getMonth(), 1); render();
@@ -616,7 +584,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     postpone: (el, ev, to) => { const t = findTask(el.dataset.id); if (t) postpone(t, el.dataset.ds, to); },
     del: el => { const t = findTask(el.dataset.id); if (t) removeTask(t); },
     edit: el => { const t = findTask(el.dataset.id); if (t) taskModal(t); },
-    addOn: el => taskModal(null, el.dataset.ds),
+    addOn: el => taskModal(null, el.dataset.ds, el.dataset.kind),
     dayPop: el => dayModal(el.dataset.ds),
     focusTask: el => { Focus.taskId = el.dataset.id; goTo("focus"); },
     back: () => goBack(),
@@ -654,10 +622,37 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   function timeRow(date, allDay, t1, t2, ro, allowEmptyDate) {
     return evRow(I.clock, `<div class="ev-time">
       <input class="in" type="date" name="date" value="${date || ""}" ${ro} ${allowEmptyDate ? "" : "required"}/>
-      <span class="tpart"><input class="in" type="time" name="time" value="${t1 || ""}" ${ro}/><span class="muted">–</span><input class="in" type="time" name="endTime" value="${t2 || ""}" ${ro}/></span>
+      <span class="tpart">${timeInput("in", `name="time" ${ro}`, t1, "Giờ")}<span class="muted">–</span>${timeInput("in", `name="endTime" ${ro}`, t2, "Đến")}</span>
       <label class="chk"><input type="checkbox" name="allDay" ${allDay ? "checked" : ""} ${ro}/> Cả ngày</label></div>
-      ${allowEmptyDate ? `<div class="muted ev-hint">Bỏ trống ngày → đưa vào Kho công việc</div>` : ""}`);
+      ${allowEmptyDate ? `<div class="muted ev-hint">Bỏ trống ngày → mở lại từ nút “việc chưa có ngày” ở đầu Planner</div>` : ""}`);
   }
+  // ---- Ô nhập giờ: gõ số rồi Tab hoặc Enter, tự thành HH:MM (Core.parseTime) ----
+  function timeInput(cls, attrs, value, ph) {
+    return `<input class="${cls} tin" type="text" inputmode="numeric" autocomplete="off" data-time ${attrs} value="${esc(value || "")}" placeholder="${ph}" aria-label="${ph === "Đến" ? "Giờ kết thúc" : "Giờ"}" title="Gõ số: 9 = 09:00, 930 = 09:30, 0 = 00:00. Phím ↑ ↓ chỉnh 15 phút"/>`;
+  }
+  const isTimeInput = el => !!(el && el.matches && el.matches("input[data-time]"));
+  // Chạy ở pha capture của document nên các xử lý "change" riêng của từng hộp luôn nhận giờ đã chuẩn
+  function fixTime(el) {
+    const v = Core.parseTime(el.value);
+    el.setCustomValidity(v === null ? "Chưa hiểu giờ này. Ví dụ: 9, 930, 15h30, 0 (= 00:00)" : "");
+    el.classList.toggle("invalid", v === null);
+    if (v !== null) el.value = v;
+    return v !== null;
+  }
+  document.addEventListener("change", e => { if (isTimeInput(e.target) && !fixTime(e.target)) e.stopPropagation(); }, true);
+  document.addEventListener("input", e => { if (isTimeInput(e.target)) { e.target.setCustomValidity(""); e.target.classList.remove("invalid"); } }, true);
+  document.addEventListener("focusin", e => { if (isTimeInput(e.target)) e.target.select(); });
+  document.addEventListener("keydown", e => {
+    const el = e.target; if (!isTimeInput(el)) return;
+    if (e.key === "Enter") { if (Core.parseTime(el.value) !== el.value) el.dispatchEvent(new Event("change", { bubbles: true })); return; }
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const cur = Core.parseTime(el.value), step = e.key === "ArrowUp" ? 15 : -15;
+    const v = cur ? toMin(cur) + step : Math.round(toMin(nowHM()) / 15) * 15; // ô trống: bắt đầu từ giờ hiện tại
+    const n = (v + 1440) % 1440;
+    el.value = `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+    el.dispatchEvent(new Event("change", { bubbles: true })); el.select();
+  }, true);
   // ---- Giờ bắt đầu / kết thúc ----
   const toMin = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
   const addMin = (s, n) => { const v = Math.max(0, Math.min(toMin(s) + n, 23 * 60 + 59)); return `${pad(Math.floor(v / 60))}:${pad(v % 60)}`; };
@@ -671,10 +666,11 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       const dur = prev && f.endTime.value && toMin(f.endTime.value) > toMin(prev) ? toMin(f.endTime.value) - toMin(prev) : defMin;
       f.endTime.value = addMin(f.time.value, dur); prev = f.time.value;
     });
-    f.endTime.addEventListener("input", () => { clear(); if (f.endTime.value && !f.time.value) { f.time.value = addMin(f.endTime.value, -defMin); prev = f.time.value; } });
+    f.endTime.addEventListener("change", () => { clear(); if (f.endTime.value === "00:00" && f.time.value) f.endTime.value = "23:59"; if (f.endTime.value && !f.time.value) { f.time.value = addMin(f.endTime.value, -defMin); prev = f.time.value; } });
   }
   // Giờ kết thúc phải sau giờ bắt đầu
   function checkEndTime(f) {
+    if (f.endTime.value === "00:00" && f.time.value) f.endTime.value = "23:59"; // đến nửa đêm
     const a = f.time.value, b = f.endTime.value;
     let msg = "";
     if (b && !a) msg = "Chọn giờ bắt đầu trước";
@@ -688,15 +684,22 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const f = m.querySelector("form.ev");
     m.querySelector('[data-ev="close"]').onclick = closeModal;
     const d = m.querySelector('[data-ev="del"]'); if (d && onDelete) d.onclick = onDelete;
-    const sync = () => m.querySelectorAll(".tpart").forEach(x => x.style.display = f.allDay.checked ? "none" : "");
-    if (f.allDay) { f.allDay.addEventListener("change", sync); sync(); }
     if (f.time && f.endTime) wireEndTime(f, defMin);
+    if (f.allDay) {
+      // Ô giờ luôn hiện: có giờ thì không phải cả ngày, để trống là cả ngày
+      const last = [f.time.value, f.endTime.value];
+      f.allDay.addEventListener("change", () => {
+        if (f.allDay.checked) { last[0] = f.time.value; last[1] = f.endTime.value; f.time.value = f.endTime.value = ""; }
+        else { f.time.value = last[0]; f.endTime.value = last[1]; f.time.focus(); }
+      });
+      [f.time, f.endTime].forEach(x => x.addEventListener("change", () => { f.allDay.checked = !f.time.value; }));
+    }
     setTimeout(() => { if (!f.title.value) f.title.focus(); }, 0);
     return f;
   }
-  function taskModal(t, presetDate) {
+  function taskModal(t, presetDate, kind) {
     const isNew = !t;
-    t = t || newTask({ date: presetDate || today() });
+    t = t || newTask({ date: presetDate || today(), ...(kind ? { kind } : {}) });
     const acc = t.gEmail ? accByEmail(t.gEmail) : (S.google.push ? pushAcc() : null);
     const pc = acc && (acc.calendars || []).find(c => c.primary);
     const cal = acc ? calLabel(pc ? pc.color : "var(--accent)", pc ? pc.summary : acc.email, acc.email) : calLabel("var(--accent)", "Wind (trên máy này)");
@@ -706,7 +709,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       id: "taskForm", title: t.title, canDelete: !isNew, saveLabel: isNew ? "Lưu" : "Lưu",
       headExtra: `<button type="button" class="icon-btn star ${t.star ? "on" : ""}" data-ev="star" data-tip="${t.star ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${t.star ? I.starOn : I.star}</button>`,
       rows:
-        timeRow(t.date, allDay, t.time || "09:00", t.endTime || "", "", true) +
+        timeRow(t.date, allDay, t.time, t.endTime, "", true) +
         evRow(I.repeat, `<select class="in" name="repeat">${Object.entries(REPEAT).map(([k, v]) => `<option value="${k}" ${t.repeat === k ? "selected" : ""}>${v}</option>`).join("")}</select>`) +
         evRow(I.bell, `<select class="in" name="alert">${Object.entries(ALERTS).map(([k, v]) => `<option value="${k}" ${alertOf(t) === k ? "selected" : ""}>${v}</option>`).join("")}</select>
           <div class="muted ev-hint" data-alert-hint></div>`, "ev-alert") +
@@ -724,7 +727,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       const syncAlert = () => {
         const timed = !f.allDay.checked && f.time.value;
         f.alert.disabled = !timed;
-        hint.textContent = !timed ? "Chọn giờ cụ thể để được báo khi đến giờ"
+        hint.textContent = !timed ? "Gõ giờ để được báo khi đến giờ"
           : f.alert.value === "repeat" ? `Phát nhạc + thông báo, nhắc lại mỗi ${repeatEvery()} phút đến khi bấm Tắt hoặc Xong`
           : f.alert.value === "once" ? "Phát nhạc + thông báo một lần khi đến giờ" : "";
       };
@@ -972,7 +975,11 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       if (!!t.done !== (done0 === "true")) { s.done = !!t.done; s.doneAt = t.done ? (t.doneAt || Date.now()) : null; }
       if (!t.date) { if (!s.done) { s.hold = true; s.pin = null; } }
       else if (t.date !== d0 || (t.time || "") !== t0) {
-        if (s.done) { s.date = t.date; s.time = t.time || ""; }
+        if (s.fixed) { // lịch của wind-interview: chỉ đổi được giờ
+          if (!s.done) s.pinTime = t.time || "";
+          if (t.date !== d0) setTimeout(() => toast("Buổi ôn giữ ngày gốc", "Ngày học theo lịch của wind-interview"), 400);
+        }
+        else if (s.done) { s.date = t.date; s.time = t.time || ""; }
         else { s.pin = t.date; s.pinTime = t.time || ""; s.hold = false; } // dời tay: giữ ngày này
       }
       s.link = linkKey(t); Core.touch(s);
@@ -991,7 +998,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const end = addDays(td, STUDY_WINDOW - 1);
     for (const s of S.sessions) {
       let t = s.taskId && findTask(s.taskId);
-      const want = cfg.toPlan && !s.done && !s.hold && s.date && s.date >= td && s.date <= end;
+      const want = cfg.toPlan && !s.done && !s.hold && s.date && (s.date >= td || s.fixed) && s.date <= end;
       if (!want && !t) continue;
       if (!want && !s.done) { if (!s.hold) unlinkSession(s); continue; }
       if (!t) {
@@ -1020,7 +1027,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
   function sessRow(s, { start } = {}) {
     const c = courseOf(s.courseId) || {}, q = questOf(s.questId) || {};
-    const sub = [c.title, s.what && q.title !== s.what ? q.title : "", s.time, s.pin && !s.done ? "đã dời" : ""].filter(Boolean).join(" · ");
+    const sub = [c.title, s.what && q.title !== s.what ? q.title : "", s.time, ivProg(s), s.pin && !s.done ? "đã dời" : ""].filter(Boolean).join(" · ");
     return `<div class="sess ${s.done ? "done" : ""} p${c.priority || 2}">
       <button class="check ${s.done ? "done" : ""}" data-act="sessDone" data-id="${s.id}" title="${s.done ? "Bỏ đánh dấu xong" : "Xong buổi này"}">✓</button>
       <div class="t"><b>${esc(sessWhat(s))}</b><small>${esc(sub)}</small></div>
@@ -1033,7 +1040,8 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       <p>Tạo một môn, chia thành các nhiệm vụ và buổi học. Wind tự xếp buổi học vào các ngày bạn chọn và đưa sang Kế hoạch.</p>
       <div class="row" style="justify-content:center"><button class="btn primary" data-act="newCourse">+ Môn học đầu tiên</button>${S.goals.length ? `<button class="btn" data-act="studyTab" data-v="goals">Chuyển từ mục tiêu cũ</button>` : ""}</div></div>`;
     const todays = S.sessions.filter(s => s.date === td).sort(bySlot);
-    const late = S.sessions.filter(s => !s.done && s.date && s.date < td);
+    const late = S.sessions.filter(s => !s.done && !s.fixed && s.date && s.date < td);
+    const behind = S.sessions.filter(s => !s.done && s.fixed && s.date && s.date < td).sort(bySlot);
     const next = S.sessions.filter(s => !s.done && s.date && s.date > td && s.date <= addDays(td, STUDY_WINDOW - 1)).sort(bySlot);
     const held = S.sessions.filter(s => !s.done && s.hold && courseOf(s.courseId));
     const days = [...new Set(next.map(s => s.date))];
@@ -1043,6 +1051,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       <div class="panel st-col">
         <h3>Hôm nay <span class="muted">${WD[parse(td).getDay()]}, ${vnDate(td)}</span></h3>
         ${todays.map(s => sessRow(s, { start: true })).join("") || `<div class="muted st-none">${cfg.days.includes(parse(td).getDay()) ? "Không còn buổi nào hôm nay 🎉" : "Hôm nay không phải ngày học."}</div>`}
+        ${behind.length ? `<h4>Quá ngày, cần học bù <span class="muted">${behind.length}</span></h4>${behind.map(s => sessRow(s, { start: true })).join("")}` : ""}
         ${late.length ? `<div class="muted">${late.length} buổi lỡ sẽ được dời sang ngày học tới.</div>` : ""}
         ${held.length ? `<h4>Chưa xếp lịch <span class="muted">${held.length}</span></h4>
           ${held.map(s => `<div class="sess hold"><div class="t"><b>${esc(sessWhat(s))}</b><small>${esc((courseOf(s.courseId) || {}).title || "")}</small></div>
@@ -1216,8 +1225,8 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const q = questOf(s.questId) || {}, c = courseOf(s.courseId) || {};
     openModal(`<h2>Buổi học</h2><div class="muted" style="margin:-10px 0 14px">${esc(c.title || "")} · ${esc(q.title || "")}</div><form class="stack" id="sf">
       <div class="field"><label>Làm gì trong buổi này</label><input class="input" name="what" value="${esc(s.what || "")}" placeholder="${esc(q.title || "VD: Làm bài tập chương 2")}"/></div>
-      <div class="row"><div class="field" style="flex:1"><label>Ngày học (bỏ trống để tự xếp)</label><input class="input" type="date" name="pin" value="${s.pin || ""}"/></div>
-        <div class="field" style="width:130px"><label>Giờ</label><input class="input" type="time" name="pinTime" value="${s.pinTime || ""}"/></div></div>
+      <div class="row"><div class="field" style="flex:1"><label>${s.fixed ? "Ngày học (theo wind-interview)" : "Ngày học (bỏ trống để tự xếp)"}</label><input class="input" type="date" name="pin" value="${s.fixed || s.pin || ""}" ${s.fixed ? "disabled" : ""}/></div>
+        <div class="field" style="width:130px"><label>Giờ</label>${timeInput("input", `name="pinTime"`, s.pinTime, "Giờ")}</div></div>
       <div class="muted">${s.done ? "Đã xong" : s.date ? "Đang xếp: " + esc(sessWhen(s)) : "Chưa có ngày"}</div>
       <label class="chk"><input type="checkbox" name="hold" ${s.hold ? "checked" : ""}/> Chưa xếp lịch (để dành, không tự xếp)</label>
       <div class="foot"><button type="button" class="btn danger left-btns" id="sd">Xoá buổi</button><button type="button" class="btn" id="sc">Huỷ</button><button class="btn primary">Lưu</button></div></form>`, m => {
@@ -1226,7 +1235,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       $("#sf", m).addEventListener("submit", e => {
         e.preventDefault(); const f = new FormData(e.target);
         s.what = f.get("what").trim(); s.hold = !!f.get("hold");
-        s.pin = s.hold ? null : (f.get("pin") || null); s.pinTime = s.pin ? (f.get("pinTime") || "") : "";
+        s.pin = s.hold ? null : (f.get("pin") || null); s.pinTime = s.pin || s.fixed ? (f.get("pinTime") || "") : "";
         Core.touch(s); save(); closeModal(); render();
       });
     });
@@ -1237,7 +1246,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       <div class="field"><label>Ngày học trong tuần</label><div class="row wd-pick">${WEEK_ORDER.map(d => `<label class="chk"><input type="checkbox" name="d${d}" ${cfg.days.includes(d) ? "checked" : ""}/> ${WD_SHORT[(d + 6) % 7]}</label>`).join("")}</div></div>
       <div class="row">
         <div class="field" style="flex:1"><label>Số buổi mỗi ngày</label><input class="input" type="number" name="perDay" min="1" max="6" value="${cfg.perDay}"/></div>
-        <div class="field" style="flex:1"><label>Bắt đầu lúc</label><input class="input" type="time" name="time" value="${cfg.time}" required/></div>
+        <div class="field" style="flex:1"><label>Bắt đầu lúc</label>${timeInput("input", `name="time" required`, cfg.time, "Giờ")}</div>
         <div class="field" style="flex:1"><label>Mỗi buổi (phút)</label><input class="input" type="number" name="minutes" min="10" max="240" step="5" value="${cfg.minutes}"/></div></div>
       <div class="field"><label>Số môn học xen kẽ cùng lúc</label><input class="input" type="number" name="maxActive" min="1" max="5" value="${cfg.maxActive}"/>
         <small class="muted">Môn ưu tiên cao được học trước. Học xong một môn thì môn đang chờ tiếp theo vào thay.</small></div>
@@ -1256,7 +1265,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   function toggleSession(s) {
     const td = today();
     s.done = !s.done; s.doneAt = s.done ? Date.now() : null;
-    if (s.done) { s.hold = false; if (!s.date || s.date > td) s.date = td; }
+    if (s.done) { s.hold = false; if (s.fixed) s.date = s.fixed; else if (!s.date || s.date > td) s.date = td; }
     else s.pin = null;
     Core.touch(s); save(); render();
     if (s.done && studyState[s.courseId] === "done") toast("Học xong môn 🎉", (courseOf(s.courseId) || {}).title);
@@ -1338,6 +1347,52 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     stepDel: el => { const [g, s] = step(el); g.steps = g.steps.filter(x => x !== s); Core.touch(g); save(); render(); },
     stepToTask: el => { const [g, s] = step(el); S.tasks.push(dirty(newTask({ title: s.text, note: "Mục tiêu: " + g.title, cat: "study" }))); save(); toast("Đã thêm vào kế hoạch hôm nay", s.text); },
   });
+
+  // ---------- Lịch học chung với wind-interview (chỉ bản .exe) ----------
+  // Đọc lich-hoc.json, ghi lich-hoc-planner.json trong folder mà wind-interview đang tự lưu vào. Phần gộp: Core.applyInterview.
+  const IV = { busy: false, again: false, timer: null, state: "", prog: {}, written: null };
+  const ivDir = () => isTauri() ? (S.device || {}).interviewDir || "" : "";
+  const ivProg = s => { const p = s.fixed && !s.done && IV.prog[s.id]; return p && p.n ? `${p.n}/${p.total} câu` : ""; };
+  function ivSoon(ms = 800) { if (!ivDir()) return; clearTimeout(IV.timer); IV.timer = setTimeout(syncInterview, ms); }
+  function ivSay(t) { IV.state = t; const el = $("#ivStatus"); if (el) el.textContent = t; }
+  async function syncInterview() {
+    const dir = ivDir(); if (!dir) return;
+    if (IV.busy) { IV.again = true; return; }
+    IV.busy = true;
+    try {
+      const raw = await invoke("interview_read", { dir });
+      if (raw == null) return ivSay("Chưa thấy lich-hoc.json trong folder. Hãy mở wind-interview và bấm “Lưu vào folder ngay”.");
+      const iv = Core.parseInterview(raw);
+      if (!iv) return ivSay("Không đọc được lich-hoc.json, sẽ thử lại.");
+      if (dir !== ivDir()) return;
+      const before = JSON.stringify(IV.prog);
+      iv.topics.forEach(t => { IV.prog["iv-s-" + t.k] = { n: t.n, total: t.total }; });
+      const r = Core.applyInterview(S, iv);
+      if (r.changed) save();
+      if ((r.changed || JSON.stringify(IV.prog) !== before) && !$("#modalRoot").children.length && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) render();
+      const out = JSON.stringify({ app: "wind-planner", v: 1, ticks: r.ticks });
+      if (out !== IV.written) { await invoke("interview_write", { dir, data: out }); IV.written = out; }
+      ivSay(S.courses.some(c => c.id === Core.IV_COURSE) ? `Đã đồng bộ lúc ${nowHM()}` : "Môn này đã bị xoá trong Wind. Bấm Kết nối để lấy lại.");
+    } catch (e) { ivSay("Chưa đồng bộ được: " + String(e.message || e)); }
+    finally { IV.busy = false; if (IV.again) { IV.again = false; ivSoon(); } }
+  }
+  function interviewPanel() {
+    if (!isTauri()) return row("Lịch học từ wind-interview", "Chỉ có trong bản app .exe");
+    return `<div class="panel setting"><div class="t"><b>Lịch học từ wind-interview</b><small id="ivStatus">${esc(IV.state || (ivDir() ? "Đang chờ đồng bộ" : "Dán đường dẫn folder mà wind-interview đang tự lưu vào"))}</small>
+      <input class="in" id="ivDir" placeholder="VD: G:\\My Drive\\wind-interview" value="${esc(ivDir())}" style="width:100%;margin-top:8px"/></div>
+      <button class="btn primary" data-act="ivConnect">${ivDir() ? "Đồng bộ ngay" : "Kết nối"}</button>${ivDir() ? `<button class="btn" data-act="ivOff">Ngắt</button>` : ""}</div>`;
+  }
+  Object.assign(actions, {
+    ivConnect: async () => {
+      const dir = $("#ivDir").value.trim().replace(/^"|"$/g, "");
+      if (!dir) return toast("Chưa nhập đường dẫn folder");
+      // Kết nối lại sau khi xoá môn: bỏ dấu đã xoá của môn, nhiệm vụ và buổi học
+      if (S.removed.courses.some(t => t.id === Core.IV_COURSE)) ["courses", "quests", "sessions"].forEach(k => { S.removed[k] = S.removed[k].filter(t => !t.id.startsWith("iv-")); });
+      S.device.interviewDir = dir; IV.written = null; IV.state = ""; save(); await syncInterview(); render();
+    },
+    ivOff: () => { clearTimeout(IV.timer); delete S.device.interviewDir; IV.state = ""; save(); render(); toast("Đã ngắt đồng bộ với wind-interview", "Các buổi học vẫn giữ trong Wind"); },
+  });
+  window.addEventListener("focus", () => { if (S) ivSoon(200); });
 
   // ---------- Bản đồ môn học (I1) và lộ trình giữa các môn (I2) ----------
   // Nhiệm vụ: đã xong / đang học / đang khoá — xong nhiệm vụ trước mới mở nhiệm vụ sau (đúng thứ tự bộ xếp lịch dùng)
@@ -1914,6 +1969,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     ],
     data: () => [
       drivePanel(),
+      interviewPanel(),
       row("Nơi lưu dữ liệu", `<span id="dataPath">${isTauri() ? "Đang lấy đường dẫn…" : "Bản web: lưu trong trình duyệt này (localStorage). Bản .exe lưu ra file data.json."}</span>`,
         isTauri() ? `<button class="btn" data-act="openDataDir">Mở thư mục</button>` : ""),
       row("Sao lưu dữ liệu", "Tải toàn bộ dữ liệu ra file JSON. File không chứa mã đăng nhập Google.", `<button class="btn" data-act="exportData">Xuất file</button>`),
@@ -1948,7 +2004,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     return `<div class="panel setting bg-set"><div class="t"><b>Nền</b><small>Một màu nền chung cho mọi trang. Độ sáng tự chỉnh theo giao diện sáng/tối để chữ luôn dễ đọc.</small></div>
       <div class="bg-grid">${Core.BG_PRESETS.map(([k, label, base]) => sw(k, label, base)).join("")}
         <label class="bg-sw custom ${custom ? "on" : ""}" title="Tự chọn màu" style="--sw:${custom ? Core.bgVars(custom, dark)["--bg"] : "transparent"};--dot:${custom || "conic-gradient(#e5484d, #f5a524, #46a758, #3e63dd, #8e4ec6, #e5484d)"}">
-          <i></i><span>Tự chọn</span><input type="color" id="bgPick" value="${custom || Core.bgBase(cur) || "#c8a27a"}"/></label></div></div>`;
+          <i></i><span>Tự chọn</span><input type="color" id="bgPick" value="${custom || Core.bgBase(cur) || "#7dba80"}"/></label></div></div>`;
   }
   function renderSettings() {
     const tab = setTab();
@@ -2101,25 +2157,13 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
   const evTime = e => e.allDay ? "Cả ngày" : `${e.time} – ${e.endTime}`;
   const evDay = e => e.date;
-  function gBadge(e) {
-    const td = today(), d = evDay(e);
-    if (d === td) return `<span class="badge today">Hôm nay</span>`;
-    if (d === addDays(td, 1)) return `<span class="badge tomorrow">Ngày mai</span>`;
-    if (d === addDays(td, 2)) return `<span class="badge later">Ngày mốt</span>`;
-    return "";
-  }
-  const calChip = e => `<span class="badge calb" style="--gc:${esc(e.color)}"><i></i>${esc(e.calName)}</span>`;
   // Nút "Dời": kèm số lần đã dời ở dưới icon
   const laterBtn = (act, id, tip, n, extra = "") =>
     `<button class="icon-btn postpone" data-act="${act}" data-id="${id}" ${extra} title="${tip}${n ? ` · đã dời ${n} lần` : ""}">${I.later}${n ? `<small class="pp-n">${n}</small>` : ""}</button>`;
   function gCard(e, ds) {
-    return `<div class="card ${e.done ? "is-done" : ""} ${evState(e, ds || e.date) === "todo" ? "is-late" : ""} ${evState(e, ds || e.date) === "now" ? "is-now" : ""}" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
+    return `<div class="card ${e.done ? "is-done" : ""} ${gStarred(e) ? "is-star" : ""} ${evState(e, ds || e.date) === "todo" ? "is-late" : ""} ${evState(e, ds || e.date) === "now" ? "is-now" : ""}" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
       ${e.canEdit === false ? `<span class="check ro" title="Lịch chỉ xem"></span>` : `<button class="check ${e.done ? "done" : ""}" data-act="gDone" data-id="${esc(e.id)}" title="${e.done ? "Bỏ hoàn thành" : "Hoàn thành"}">✓</button>`}
-      <div class="body">
-        <h3>${esc(e.title)}</h3>
-        ${e.note ? `<p>${esc(e.note)}</p>` : ""}
-        <div class="meta">${gBadge(e)}${calChip(e)}<span>${vnDate(e.date)} · ${evTime(e)}${e.location ? " · " + esc(e.location) : ""}</span></div>
-      </div>
+      ${lineBody(e.title, e.allDay ? "" : evTime(e), [e.note, e.location].filter(Boolean).join("\n"))}
       <div class="actions">
         <button class="icon-btn star ${gStarred(e) ? "on" : ""}" data-act="gStar" data-id="${esc(e.id)}" data-tip="${gStarred(e) ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${gStarred(e) ? I.starOn : I.star}</button>
         <button class="icon-btn" data-act="focusTask" data-id="${esc("g:" + e.id)}" title="Bắt đầu tập trung">${I.tomato}</button>${e.canEdit === false ? "" : `
@@ -2127,11 +2171,6 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
         <button class="icon-btn del" data-act="gDel" data-id="${esc(e.id)}" title="Xoá">${I.trash}</button>`}
       </div>
     </div>`;
-  }
-  function gMini(e) {
-    return `<div class="mini ${e.done ? "is-done" : ""} ${evState(e, e.date) === "now" ? "is-now" : ""}" data-act="gOpen" data-id="${esc(e.id)}">
-      <button class="check sm ${e.done ? "done" : ""}" data-act="gDone" data-id="${esc(e.id)}" title="Hoàn thành">✓</button>
-      <div class="t"><b>${esc(e.title)}</b><small>${evTime(e)} · ${esc(e.calName)}</small></div></div>`;
   }
   const gFind = id => S.gEvents.find(x => x.id === id);
   // Đánh dấu quan trọng cho sự kiện Google: lưu riêng theo id vì mỗi lần đồng bộ sự kiện được tạo lại
@@ -2194,7 +2233,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       id: "gef", title: e.title, readOnly: !editable, canDelete: editable,
       headExtra: e.link && isTauri() ? `<button type="button" class="icon-btn" data-ev="open" title="Mở trên Google Calendar">${I.ext}</button>` : "",
       rows:
-        timeRow(e.date, e.allDay, e.time || "09:00", e.endTime || "10:00", ro, false) +
+        timeRow(e.date, e.allDay, e.allDay ? "" : e.time, e.allDay ? "" : e.endTime, ro, false) +
         (e.recurring ? evRow(I.repeat, `<span class="muted">Sự kiện lặp lại · thay đổi chỉ áp dụng cho lần này</span>`) : "") +
         evRow(I.loc, `<input class="in" name="location" placeholder="Thêm vị trí" value="${esc(e.location)}" ${ro}/>`) +
         evRow(I.text, `<textarea class="in" name="note" placeholder="Thêm mô tả" ${ro}>${esc(e.note)}</textarea>`) +
@@ -2212,7 +2251,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       if (editable) f.addEventListener("submit", async ev => {
         ev.preventDefault();
         if (!f.allDay.checked && !checkEndTime(f)) return;
-        const date = f.date.value, allDay = f.allDay.checked;
+        const date = f.date.value, allDay = f.allDay.checked || !f.time.value;
         const body = { summary: f.title.value.trim(), description: f.note.value, location: f.location.value.trim() };
         if (allDay) {
           const span = e.allDay ? Math.max(1, Math.round((parse(e.endDate) - parse(e.date)) / 864e5)) : 1;
@@ -2802,11 +2841,11 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
         out.innerHTML = `<div class="ai-list">${items.map((t, i) => `<div class="ai-card" data-i="${i}">
           <input type="checkbox" data-f="on" ${t.on ? "checked" : ""} title="Thêm việc này"/>
           <div class="ai-f"><input class="input ai-title" data-f="title" value="${esc(t.title)}"/>
-            <div class="ai-row"><input class="input" type="date" data-f="date" value="${t.date}"/><input class="input" type="time" data-f="time" value="${t.time}"/><span class="muted">–</span><input class="input" type="time" data-f="endTime" value="${t.endTime}"/>
+            <div class="ai-row"><input class="input" type="date" data-f="date" value="${t.date}"/>${timeInput("input", `data-f="time"`, t.time, "Giờ")}<span class="muted">–</span>${timeInput("input", `data-f="endTime"`, t.endTime, "Đến")}
               <select class="input" data-f="cat">${opts(CATS, t.cat)}</select><select class="input" data-f="repeat">${opts(REPEAT, t.repeat)}</select>
               <label class="chk"><input type="checkbox" data-f="star" ${t.star ? "checked" : ""}/> Quan trọng</label></div>
             <input class="input" data-f="note" value="${esc(t.note)}" placeholder="Ghi chú (không bắt buộc)"/></div></div>`).join("")}</div>
-          <small class="muted">Không có ngày thì việc vào Kho công việc.</small>`;
+          <small class="muted">Việc không có ngày sẽ nằm ở nút “việc chưa có ngày” ở đầu Planner.</small>`;
         ready();
       };
       const edit = e => { const card = e.target.closest(".ai-card"), f = e.target.dataset.f; if (!card || !f) return; items[+card.dataset.i][f] = e.target.type === "checkbox" ? e.target.checked : e.target.value; ready(); };
@@ -3344,6 +3383,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     setupAutostart();
     if (isTauri() && S.google.accounts.length) { setTimeout(() => syncGoogle(), 1500); }
     setInterval(() => syncGoogle(), 10 * 60 * 1000);
+    ivSoon(1000); setInterval(() => ivSoon(0), 30000);
     if (isTauri()) { setTimeout(() => syncDrive(), 3000); setInterval(() => syncDrive(), 5 * 60 * 1000); }
     if (canUpdate()) {
       setTimeout(() => checkUpdate(), 8000);

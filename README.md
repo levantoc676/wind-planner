@@ -6,7 +6,7 @@ Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tậ
 
 | Trang | Chức năng |
 |---|---|
-| **Kế hoạch** | Dòng thời gian theo ngày + lịch tháng; kho công việc (việc chưa có ngày); nhắc nhở: Quá hạn / Hôm nay / Quan trọng / Sắp tới; việc lặp hằng ngày/tuần/tháng; dời sang mai, bỏ qua một lần |
+| **Kế hoạch** | Chia đôi màn hình: Dòng thời gian (sự kiện, mỗi mục một dòng: giờ và tên) và Lịch tháng (việc, ngày lễ); việc chưa có ngày mở từ nút ở đầu trang; việc lặp hằng ngày/tuần/tháng; dời sang mai, bỏ qua một lần |
 | **Ghi chú** | Ghi chú có tìm kiếm, ghim, tạo việc từ ghi chú; ô "Ghi nhanh" ở sidebar (Ctrl+Enter) |
 | **Thói quen** | Tick theo tuần, chuỗi ngày 🔥, tỉ lệ 30 ngày |
 | **Học tập** | Bản đồ từng môn (đã xong, đang học, đang khoá) và ngày dự kiến học xong; lộ trình giữa các môn kéo thả để đổi thứ tự. Môn học → nhiệm vụ → buổi học. Chọn ngày học trong tuần, Wind tự xếp buổi (môn ưu tiên cao trước, tối đa 2 môn xen kẽ, lỡ buổi thì dời). Buổi học 14 ngày tới hiện trong Kế hoạch và Google Calendar; tick hay dời ở đâu cũng cập nhật. Dán danh sách để tạo nhanh. Mục tiêu kiểu cũ vẫn dùng được và chuyển thành môn học bằng một nút |
@@ -14,6 +14,8 @@ Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tậ
 | **Chi tiêu** | Thu/chi theo tháng, nhập nhanh kiểu `45k`, `2tr`; chi theo nhóm |
 | **Tài khoản** | Kết nối một hoặc nhiều tài khoản Google, chọn lịch hiển thị, đồng bộ hai chiều với Google Calendar |
 | **Lưu trữ / Cài đặt** | Việc đã xong; giao diện tối, thông báo, mở khi bật máy tính, sao lưu/khôi phục JSON |
+
+Nhập giờ: gõ số rồi Tab hoặc Enter (`9` = 09:00, `930` = 09:30, `15h30`, `3h chiều`, `0` = 00:00), phím ↑ ↓ chỉnh 15 phút. Ở ô thêm nhanh có thể gõ luôn `15h họp nhóm` hoặc `9h-11h học Java`.
 
 Phím tắt: `N` thêm việc · `Ctrl+K` thêm nhanh · `1`–`6` chuyển trang · `Esc` đóng hộp thoại.
 
@@ -120,6 +122,14 @@ Chỉ có trong bản .exe, tuỳ chọn. Bật ở **Cài đặt → Dữ liệ
 - Đồng bộ khi mở app, vài giây sau khi sửa, khi có mạng lại và mỗi 5 phút. Lần đầu chụp một bản sao (`pre-drive-sync`) rồi mới gộp. Mất mạng vẫn dùng bình thường.
 - Code gộp nằm trong `Core.mergeData` (`src/core.js`), có test.
 
+## Lịch học chung với wind-interview (bản .exe)
+
+**Cài đặt → Dữ liệu → Lịch học từ wind-interview**: dán đường dẫn folder mà trang wind-interview đang tự lưu vào, bấm **Kết nối**. Wind tạo môn "Ôn phỏng vấn Java", mỗi chủ đề là một buổi học.
+
+- Ngày học luôn theo wind-interview. Buổi lỡ giữ ngày gốc và hiện là quá hạn; đổi giờ thì được.
+- Tick ở bên nào thì bên kia cũng xong. Wind kiểm tra mỗi 30 giây và khi mở lại cửa sổ; trang wind-interview phải đang mở để nhận.
+- Wind đọc `lich-hoc.json` và chỉ ghi `lich-hoc-planner.json`. Phần gộp nằm trong `Core.applyInterview` (`src/core.js`), có test.
+
 ## Ảnh nền (bản .exe)
 
 **Cài đặt → Chung → Ảnh nền**: chọn ảnh (app chép một bản vào thư mục dữ liệu, mục `backgrounds/`) hoặc dán đường dẫn ảnh JPG, PNG, WebP (tối đa 20 MB). Chỉnh độ phủ màu nền và độ nhoè để chữ dễ đọc. Không thấy ảnh thì app dùng màu nền, báo lỗi và giữ đường dẫn để thử lại. **Bỏ ảnh** không xoá file. Đường dẫn ảnh là của riêng từng máy, không đồng bộ.
@@ -131,6 +141,10 @@ Chỉ có trong bản .exe, tuỳ chọn. Bật ở **Cài đặt → Dữ liệ
 - Key lấy miễn phí ở [aistudio.google.com/apikey](https://aistudio.google.com/apikey), dán vào **Cài đặt → AI**. Bản .exe cất key trong Windows Credential Manager, bản web cất trong trình duyệt. Key không nằm trong file sao lưu hay Google Drive.
 - Bản .exe chưa có key riêng mà đã kết nối Google: dùng **lượt miễn phí chung** qua `api/parse-task.js` trên Vercel. Máy chủ kiểm tra ID token Google, đếm lượt trong Upstash Redis (mỗi người mỗi ngày, cả app mỗi ngày, mỗi người mỗi phút) rồi gọi Gemini bằng key chung. Cần đặt biến môi trường trên Vercel: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GOOGLE_CLIENT_ID`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`; tuỳ chọn `AI_USER_DAILY` (25), `AI_APP_DAILY` (300), `AI_USER_PER_MIN` (6). Chưa đặt thì máy chủ trả 503 và app nhắc thêm key riêng.
 - Lời nhắc, schema và bước kiểm tra kết quả nằm trong `src/core.js` (`aiTaskPrompt`, `AI_TASK_SCHEMA`, `validateAiTasks`), có test.
+
+## Giao diện
+
+Cùng kiểu với wind-interview, tông màu cỏ. Màu (sáng và tối) ở đầu `src/styles.css`; chữ, khung và nút ở `src/so-tay.css`. Font Mali và Pacifico nằm trong `src/fonts/` nên không cần mạng.
 
 ## Đổi icon
 
