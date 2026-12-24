@@ -32,7 +32,7 @@
   - Nhạc: 3 giai điệu có sẵn hoặc file nhạc riêng (lưu `alarm-sound.txt` cạnh `data.json`), chỉnh âm lượng
   - Link nhạc bên ngoài: link file (.mp3…) phát trong app; link YouTube/Spotify/Zing MP3 mở bằng trình duyệt khi đến giờ
 - ⬜ Báo thức cả khi đã đóng cửa sổ (cần chạy nền ở khay hệ thống)
-- ⬜ Kéo-thả việc để đổi ngày/giờ
+- 🟡 Kéo-thả việc để đổi ngày/giờ *(đã đổi được ngày; chưa đổi giờ)*
 - ⬜ Tìm kiếm chung (việc + sự kiện + ghi chú)
 
 ## 2. Giao diện

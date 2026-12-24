@@ -313,6 +313,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     $("#userChip").classList.toggle("active", ["accounts", "archive", "settings"].includes(UI.view));
   }
   function render() {
+    if (drag) { drag.stale = true; return; } // đang kéo thả: vẽ lại sau khi thả
     document.documentElement.dataset.theme = S.settings.theme;
     applyBg();
     document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === UI.view));
@@ -420,10 +421,61 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     ppMenu.querySelector("form").onsubmit = ev => { ev.preventDefault(); go(ev.target.d.value); };
   });
 
+  // ---------- Kéo thả giữa các ngày ----------
+  // Kéo được: thẻ ở Dòng thời gian, việc trong Lịch tháng và trong popup ngày. Thả vào một ngày ở Dòng thời gian hoặc một ô Lịch tháng.
+  // Bản .exe cần "dragDropEnabled": false trong tauri.conf.json, nếu không Windows chặn kéo thả của trang
+  const dragAttr = (kind, ds) => `draggable="true" data-drag="${kind}" data-ds="${ds || ""}"`;
+  let drag = null; // { kind: "t" (việc) | "g" (sự kiện Google), id, ds }
+  const dropDay = e => { const el = drag && e.target.closest && e.target.closest(".plan .day[data-ds], .plan .cell[data-ds]"); return el && el.dataset.ds !== drag.ds ? el : null; };
+  const clearDrop = () => document.querySelectorAll(".drop-day").forEach(x => x.classList.remove("drop-day"));
+  function endDrag() {
+    if (!drag) return;
+    const { el, popup, stale } = drag;
+    drag = null; clearDrop(); el.classList.remove("dragging"); document.body.classList.remove("drag-day", "drag-pop");
+    if (popup) closeModal();
+    if (stale) render();
+  }
+  function moveToDay(t, to) {
+    const s = t.sessionId && sessionOf(t.sessionId);
+    if (s && !s.done && to < today()) return toast("Không dời được buổi học về ngày đã qua", t.title);
+    const id = t.id, old = { date: t.date, postponed: t.postponed || 0 };
+    const set = (x, v) => { Object.assign(x, v); dirty(x); save(); render(); };
+    set(t, { date: to, postponed: old.postponed + (old.date ? 1 : 0) });
+    toast("Đã dời sang " + vnDate(to), t.title, () => { const x = findTask(id); if (x) set(x, old); });
+  }
+  document.addEventListener("dragstart", e => {
+    const el = e.target.closest && e.target.closest("[data-drag]"); if (!el) return;
+    const kind = el.dataset.drag, id = el.dataset.id, t = kind === "t" && findTask(id);
+    const s = t && t.sessionId && sessionOf(t.sessionId);
+    if (t && t.repeat && t.repeat !== "none") { e.preventDefault(); return toast("Việc lặp lại không kéo sang ngày khác được", "Mở việc để đổi ngày bắt đầu"); }
+    if (s && s.fixed && !s.done) { e.preventDefault(); return toast("Buổi ôn giữ ngày gốc", "Ngày học theo lịch của wind-interview"); }
+    hideTip(); closePP();
+    drag = { kind, id, ds: el.dataset.ds, el, popup: !!el.closest("#dayPop") };
+    e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", el.innerText.trim());
+    // Đổi giao diện sau khi trình duyệt đã chụp hình thẻ đang kéo; popup được làm ẩn để thả xuống lịch phía sau
+    setTimeout(() => { if (!drag) return; el.classList.add("dragging"); document.body.classList.add("drag-day"); if (drag.popup) document.body.classList.add("drag-pop"); });
+  });
+  document.addEventListener("dragover", e => {
+    const day = dropDay(e);
+    if (day) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }
+    if (drag && !(day && day.classList.contains("drop-day"))) { clearDrop(); if (day) day.classList.add("drop-day"); }
+  });
+  document.addEventListener("drop", e => {
+    const day = dropDay(e); if (!day) return;
+    e.preventDefault();
+    const { kind, id, ds } = drag, to = day.dataset.ds;
+    endDrag();
+    if (kind === "t") { const t = findTask(id); if (t) moveToDay(t, to); return; }
+    // Sự kiện nhiều ngày: dời theo số ngày đã kéo, tính từ ngày cầm thẻ lên
+    const g = gFind(id);
+    if (g) actions.gLater({ dataset: { id } }, null, addDays(g.date, Math.round((parse(to) - parse(ds)) / 864e5)));
+  });
+  document.addEventListener("dragend", endDrag);
+
   // ---------- KẾ HOẠCH ----------
   function miniItem(t, ds) {
     const done = isDone(t, ds);
-    return `<div class="mini ${done ? "is-done" : ""} ${t.star ? "is-star" : ""} ${ds && taskState(t, ds) === "now" ? "is-now" : ""}" data-act="edit" data-id="${t.id}">
+    return `<div class="mini ${done ? "is-done" : ""} ${t.star ? "is-star" : ""} ${ds && taskState(t, ds) === "now" ? "is-now" : ""}" data-act="edit" data-id="${t.id}" ${dragAttr("t", ds)}>
       <button class="check sm ${done ? "done" : ""}" data-act="done" data-id="${t.id}" data-ds="${ds || ""}" title="Hoàn thành">✓</button>
       <div class="t"><b>${esc(t.title)}</b><small>${esc(metaLine(t, ds))}</small></div>
       <button class="icon-btn star ${t.star ? "on" : ""}" data-act="star" data-id="${t.id}" data-tip="${t.star ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${t.star ? I.starOn : I.star}</button>
@@ -431,14 +483,14 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
   // Việc chưa có ngày: không nằm trên Dòng thời gian hay Lịch tháng, nên có nút riêng (chỉ hiện khi có việc)
   const undated = () => S.tasks.filter(t => !t.date && !t.done);
-  const undatedBody = () => `<div class="ev-head"><div class="dp-title"><b>Việc chưa có ngày</b><span>Bấm vào việc để chọn ngày</span></div>
+  const undatedBody = () => `<div class="ev-head"><div class="dp-title"><b>Việc chưa có ngày</b><span>Bấm vào việc để chọn ngày, hoặc kéo vào lịch</span></div>
       <button type="button" class="icon-btn" data-act="dpClose" title="Đóng (Esc)">${I.x}</button></div>
     <div class="dp-list">${undated().map(t => miniItem(t, null)).join("") || `<div class="empty" style="padding:24px 0">Không còn việc nào.</div>`}</div>`;
   // Một dòng trên Dòng thời gian: giờ (cả ngày thì bỏ trống) và tên; ghi chú xem khi rê chuột
   const lineBody = (title, time, note) => `<div class="body" title="${esc(title + (note ? "\n" + note : ""))}">${time ? `<span class="tm">${esc(time)}</span>` : ""}<h3>${esc(title)}</h3></div>`;
   function card(t, ds) {
     const done = isDone(t, ds);
-    return `<div class="card ${done ? "is-done" : ""} ${t.star ? "is-star" : ""} ${taskState(t, ds) === "todo" ? "is-late" : ""} ${taskState(t, ds) === "now" ? "is-now" : ""}" data-act="edit" data-id="${t.id}">
+    return `<div class="card ${done ? "is-done" : ""} ${t.star ? "is-star" : ""} ${taskState(t, ds) === "todo" ? "is-late" : ""} ${taskState(t, ds) === "now" ? "is-now" : ""}" data-act="edit" data-id="${t.id}" ${dragAttr("t", ds)}>
       <button class="check ${done ? "done" : ""}" data-act="done" data-id="${t.id}" data-ds="${ds}" title="Hoàn thành">✓</button>
       ${lineBody(t.title, t.time ? (t.endTime ? `${t.time} – ${t.endTime}` : t.time) : "", t.note)}
       <div class="actions">
@@ -462,7 +514,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       const items = [...evs.map(e => [e.allDay ? "" : e.time, gCard(e, ds)]), ...list.map(t => [t.time || "99", card(t, ds)])]
         .sort((a, b) => a[0].localeCompare(b[0]));
       const total = list.length + evs.length, doneN = list.filter(t => isDone(t, ds)).length + evs.filter(e => e.done).length;
-      html += `<section class="day ${ds === td ? "is-today" : ""}" id="day-${ds}">
+      html += `<section class="day ${ds === td ? "is-today" : ""}" id="day-${ds}" data-ds="${ds}">
         <div class="day-head ${ds === td ? "is-today" : ""}">
           <b class="lbl">${dayLabel(ds)}</b><span class="dt">${pad(d)}/${pad(mo + 1)}</span>
           ${total ? `<span class="dn" title="${doneN}/${total} đã xong">${doneN}/${total}</span>` : ""}
@@ -484,7 +536,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       const ds = ymd(d);
       // Ô lịch tháng hiện ngày lễ (lịch chỉ xem) và việc; sự kiện khác nằm ở Dòng thời gian
       const chips = [...holidaysOn(ds).map(e => `<div class="chip g ${gStarred(e) ? "is-star" : ""}" style="--gc:${esc(e.color)}" data-act="gOpen" data-id="${esc(e.id)}">${e.allDay ? "" : e.time + " "}${esc(e.title)}</div>`),
-        ...tasksOn(ds).filter(t => !isEvent(t)).map(t => `<div class="chip ${t.star ? "is-star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">${t.time ? t.time + " " : ""}${esc(t.title)}</div>`)];
+        ...tasksOn(ds).filter(t => !isEvent(t)).map(t => `<div class="chip ${t.star ? "is-star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}" ${dragAttr("t", ds)}>${t.time ? t.time + " " : ""}${esc(t.title)}</div>`)];
       html += `<div class="cell ${d.getMonth() !== mo ? "out" : ""} ${ds === td ? "today" : ""}" data-act="dayPop" data-ds="${ds}">
         <div class="d">${d.getDate()}</div>
         ${chips.slice(0, 3).join("")}
@@ -497,7 +549,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   // Popup danh sách việc của một ngày (bấm vào ô trong Lịch tháng)
   function dayPopBody(ds) {
     const items = tasksOn(ds).filter(t => !isEvent(t)).map(t => { const done = isDone(t, ds); return [t.time || "99", done, `
-      <div class="dp-item ${t.star ? "is-star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}">
+      <div class="dp-item ${t.star ? "is-star" : ""} ${taskState(t, ds)}" data-act="edit" data-id="${t.id}" ${dragAttr("t", ds)}>
         <button class="check sm ${done ? "done" : ""}" data-act="done" data-id="${t.id}" data-ds="${ds}" title="${done ? "Bỏ hoàn thành" : "Hoàn thành"}">✓</button>
         <div class="t"><b>${esc(t.title)}</b><small>${esc([t.time ? (t.endTime ? `${t.time} – ${t.endTime}` : t.time) : "Không giờ", t.repeat !== "none" ? REPEAT[t.repeat] : "", CATS[t.cat] || ""].filter(Boolean).join(" · "))}</small></div>
         <button class="icon-btn star ${t.star ? "on" : ""}" data-act="star" data-id="${t.id}" data-tip="${t.star ? "Bỏ đánh dấu quan trọng" : "Đánh dấu quan trọng"}">${t.star ? I.starOn : I.star}</button>
@@ -2161,7 +2213,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   const laterBtn = (act, id, tip, n, extra = "") =>
     `<button class="icon-btn postpone" data-act="${act}" data-id="${id}" ${extra} title="${tip}${n ? ` · đã dời ${n} lần` : ""}">${I.later}${n ? `<small class="pp-n">${n}</small>` : ""}</button>`;
   function gCard(e, ds) {
-    return `<div class="card ${e.done ? "is-done" : ""} ${gStarred(e) ? "is-star" : ""} ${evState(e, ds || e.date) === "todo" ? "is-late" : ""} ${evState(e, ds || e.date) === "now" ? "is-now" : ""}" data-act="gOpen" data-id="${esc(e.id)}" style="--gc:${esc(e.color)}">
+    return `<div class="card ${e.done ? "is-done" : ""} ${gStarred(e) ? "is-star" : ""} ${evState(e, ds || e.date) === "todo" ? "is-late" : ""} ${evState(e, ds || e.date) === "now" ? "is-now" : ""}" data-act="gOpen" data-id="${esc(e.id)}" ${e.canEdit === false || e.recurring ? "" : dragAttr("g", ds || e.date)} style="--gc:${esc(e.color)}">
       ${e.canEdit === false ? `<span class="check ro" title="Lịch chỉ xem"></span>` : `<button class="check ${e.done ? "done" : ""}" data-act="gDone" data-id="${esc(e.id)}" title="${e.done ? "Bỏ hoàn thành" : "Hoàn thành"}">✓</button>`}
       ${lineBody(e.title, e.allDay ? "" : evTime(e), [e.note, e.location].filter(Boolean).join("\n"))}
       <div class="actions">
@@ -2210,7 +2262,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       const body = e.allDay
         ? { start: { date: shift(e.date) }, end: { date: shift(e.endDate) } }
         : { start: { dateTime: `${shift(e.date)}T${e.time}:00`, timeZone: TZ }, end: { dateTime: `${shift(e.endDate || e.date)}T${e.endTime}:00`, timeZone: TZ } };
-      gPatch(e, body, "Đã dời sang " + (n === 1 ? "ngày mai" : vnDate(shift(e.date))));
+      gPatch(e, body, "Đã dời sang " + (shift(e.date) === addDays(today(), 1) ? "ngày mai" : vnDate(shift(e.date))));
     },
     gDel: async el => {
       const e = gFind(el.dataset.id); if (!e) return;

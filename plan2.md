@@ -225,7 +225,8 @@ Dựa trên code trong repo ngày 15/12/2026 và tài liệu của Google, Tauri
 **Còn lại từ PLAN.md cũ**
 - ⬜ Báo thức khi đã đóng cửa sổ (chạy nền ở khay hệ thống)
 - ⬜ Xem tuần/ngày dạng lưới giờ, bấm ô trống để tạo nhanh
-- ⬜ Kéo thả việc để đổi ngày giờ · Tìm kiếm chung · Giao diện màn hình nhỏ
+- ✅ Kéo thả việc sang ngày khác
+- ⬜ Kéo thả để đổi giờ · Tìm kiếm chung · Giao diện màn hình nhỏ
 - 🟡 Việc lặp: đẩy "bỏ qua một lần" (EXDATE) lên Google
 - ⬜ Tạo sự kiện vào lịch phụ · Đồng bộ nhanh bằng `syncToken`
 

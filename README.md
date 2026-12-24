@@ -6,7 +6,7 @@ Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tậ
 
 | Trang | Chức năng |
 |---|---|
-| **Kế hoạch** | Chia đôi màn hình: Dòng thời gian (sự kiện, mỗi mục một dòng: giờ và tên) và Lịch tháng (việc, ngày lễ); việc chưa có ngày mở từ nút ở đầu trang; việc lặp hằng ngày/tuần/tháng; dời sang mai, bỏ qua một lần |
+| **Kế hoạch** | Chia đôi màn hình: Dòng thời gian (sự kiện, mỗi mục một dòng: giờ và tên) và Lịch tháng (việc, ngày lễ); việc chưa có ngày mở từ nút ở đầu trang; việc lặp hằng ngày/tuần/tháng; kéo thả sang ngày khác, dời sang mai, bỏ qua một lần |
 | **Ghi chú** | Ghi chú có tìm kiếm, ghim, tạo việc từ ghi chú; ô "Ghi nhanh" ở sidebar (Ctrl+Enter) |
 | **Thói quen** | Tick theo tuần, chuỗi ngày 🔥, tỉ lệ 30 ngày |
 | **Học tập** | Bản đồ từng môn (đã xong, đang học, đang khoá) và ngày dự kiến học xong; lộ trình giữa các môn kéo thả để đổi thứ tự. Môn học → nhiệm vụ → buổi học. Chọn ngày học trong tuần, Wind tự xếp buổi (môn ưu tiên cao trước, tối đa 2 môn xen kẽ, lỡ buổi thì dời). Buổi học 14 ngày tới hiện trong Kế hoạch và Google Calendar; tick hay dời ở đâu cũng cập nhật. Dán danh sách để tạo nhanh. Mục tiêu kiểu cũ vẫn dùng được và chuyển thành môn học bằng một nút |
