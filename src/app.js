@@ -1174,9 +1174,10 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   const OUTLINE_HINT = "Ngữ pháp cơ bản&#10;- Thì hiện tại đơn&#10;- Thì quá khứ đơn&#10;Luyện nghe&#10;- Nghe podcast 20 phút&#10;Thi thử";
   const outlineHelp = `<small class="muted">Mỗi dòng là một nhiệm vụ. Dòng bắt đầu bằng dấu "-" (hoặc thụt lề) là một buổi học của nhiệm vụ phía trên. Nhiệm vụ không có buổi nào thì được 1 buổi.</small>`;
   function courseModal(c) {
-    const isNew = !c;
+    const isNew = !c, templates = window.WindTemplates || [];
     c = c || { id: uid(), title: "", desc: "", priority: 2, paused: false, order: S.courses.length, createdAt: Date.now() };
     openModal(`<h2>${isNew ? "Môn học mới" : "Sửa môn học"}</h2><form class="stack" id="cf">
+      ${isNew && templates.length ? `<div class="field"><label>Dùng lộ trình có sẵn (điền vào form để bạn xem và sửa)</label><div class="row" style="flex-wrap:wrap">${templates.map(t => `<button type="button" class="btn tiny" data-tpl="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div></div>` : ""}
       <div class="field"><label>Tên môn</label><input class="input" name="title" value="${esc(c.title)}" required placeholder="VD: Tiếng Anh giao tiếp"/></div>
       <div class="field"><label>Mô tả</label><textarea class="input" name="desc" placeholder="Mục tiêu, tài liệu…">${esc(c.desc)}</textarea></div>
       <div class="row" style="align-items:flex-end"><div class="field" style="flex:1"><label>Ưu tiên</label><select class="input" name="priority">${[1, 2, 3].map(p => `<option value="${p}" ${(c.priority || 2) === p ? "selected" : ""}>${PRIO[p]}${p === 1 ? " (học trước)" : ""}</option>`).join("")}</select></div>
@@ -1184,6 +1185,10 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       ${isNew ? `<div class="field"><label class="row" style="justify-content:space-between">Nhiệm vụ và buổi học (có thể bỏ trống)<button type="button" class="btn tiny" data-ai-outline>✨ AI gợi ý</button></label><textarea class="input" name="outline" rows="7" placeholder="${OUTLINE_HINT}"></textarea>${outlineHelp}</div>` : ""}
       <div class="foot"><button type="button" class="btn" id="cc">Huỷ</button><button class="btn primary">${isNew ? "Tạo môn" : "Lưu"}</button></div></form>`, m => {
       $("#cc", m).onclick = closeModal;
+      m.querySelectorAll("[data-tpl]").forEach(b => b.addEventListener("click", () => {
+        const t = templates.find(x => x.id === b.dataset.tpl), f = $("#cf", m).elements;
+        f.title.value = t.title; f.desc.value = t.desc; f.priority.value = String(t.priority); f.outline.value = t.outline;
+      }));
       wireAiOutline(m, () => $("input[name=title]", m).value.trim(), () => $("textarea[name=desc]", m).value.trim());
       $("#cf", m).addEventListener("submit", e => {
         e.preventDefault(); const f = new FormData(e.target);
