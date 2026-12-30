@@ -14,6 +14,7 @@
 
 Mở [Công cụ](#cong-cu), dán link, bấm **Lấy MP3**. Nghe thử, tải cả bài hoặc tách riêng từng tiếng rồi tải về. Dùng được trên điện thoại, không phải cài gì.
 
+- Có nhạc nền hoặc giọng nói đè lên: bấm **Bỏ nhạc nền** trước khi tách. AI chạy ngay trong trình duyệt, nên dùng máy tính.
 - Chỉ lấy được video **công khai**, dài tối đa 5 phút.
 - Facebook hay đổi cách chặn, nên có lúc web không lấy được. Khi đó dùng file `.bat` bên dưới.
 
@@ -58,7 +59,7 @@ Hai dòng này cài công cụ tải video và công cụ xử lý âm thanh, đ
 | Chỉ ra một đoạn dài | Reel có nhạc nền hoặc giọng nói liên tục. Nghe `goc.mp3`, chọn `3` rồi tự nhập mốc giờ, ví dụ `1.2-1.9, 0:03.5-0:04.1` |
 | Không tải được | Chọn `4` để cập nhật yt-dlp. Vẫn lỗi thì tải video bằng tay, rồi chọn `3` ở menu đầu và kéo thả file vào |
 
-Công cụ cắt theo **chỗ im lặng**. Tiếng bị nhạc hoặc giọng nói đè lên thì cắt ra vẫn còn lẫn, máy không bóc riêng được.
+Công cụ cắt theo **chỗ im lặng**. Tiếng bị nhạc hoặc giọng nói đè lên thì file `.bat` không bóc riêng được, hãy dùng nút **Bỏ nhạc nền** trên web.
 
 > Tiếng trong reel là của người đăng hoặc của thư viện họ dùng. Nghe để học và thử thì được. Video đăng lên kiếm tiền thì nên tìm tiếng tương tự ở các nguồn miễn phí bên dưới.
 

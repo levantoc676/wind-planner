@@ -129,8 +129,8 @@ const TAI_TIENG = (() => {
       kq.hidden = false;
       kq.innerHTML = `<h3></h3><audio controls></audio><div class="tt-hang"><button class="tai" data-a="goc">⬇ Tải MP3 cả bài</button></div>
         <h3>Bỏ nhạc nền bằng AI</h3>${co ? `<div class="tt-hang" role="group" aria-label="Chọn bản để nghe và cắt">${Object.keys(ban).map(k => `<button data-ban="${k}" aria-pressed="${k === b}">${TEN_BAN[k]}</button>`).join("")}</div>`
-          : `<p class="tt-goi">Reel có nhạc hoặc giọng nói đè lên thì bấm nút này trước khi tách. AI chạy ngay trên máy bạn, không gửi file đi đâu. Nên dùng máy tính, điện thoại dễ thiếu bộ nhớ.</p>
-        <div class="tt-hang"><button class="tai" data-ai="mrx">✨ Bỏ nhạc nền</button><button data-ai="tiger">Kỹ hơn, chậm hơn nhiều</button></div>`}
+          : `<p class="tt-ai">Reel có nhạc hoặc giọng nói đè lên thì bấm nút này trước khi tách. AI chạy ngay trên máy bạn, không gửi file đi đâu. Nên dùng máy tính, điện thoại dễ thiếu bộ nhớ.</p>`}
+        <div class="tt-hang">${co ? "" : `<button class="tai" data-ai="mrx">✨ Bỏ nhạc nền</button>`}<button data-ai="tiger">${co ? "Còn lẫn nhạc? Làm lại kỹ hơn" : "Kỹ hơn, chậm hơn nhiều"}</button></div>
         <h3>Tách từng tiếng</h3><canvas class="tt-song" height="72" aria-hidden="true"></canvas>
         <label class="tt-nhay">Độ nhạy <input type="range" min="-60" max="-10" step="1" value="${n}"><span></span></label>
         <p class="tt-goi">Tiếng dính vào nhau: kéo sang phải. Bị cắt vụn: kéo sang trái.</p>
