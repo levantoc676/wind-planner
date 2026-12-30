@@ -17,7 +17,7 @@ steps:[
 ['Mang lên GitHub',H,'Tới giờ mọi thứ vẫn chỉ ở trên máy bạn','Commit xong mà ổ cứng hỏng thì vẫn mất. `git push` gửi các commit lên GitHub, để có bản dự phòng và để người khác lấy về.','Git là công cụ chạy trên máy. GitHub là nơi để chung. Hai thứ khác nhau.','r:ok:3 commit;h:ok:Nhận 3 commit','r>h:ok:2',''],
 ['Bắt đầu',S,'Hai cách có một repo','Dự án mới thì `git init` trong thư mục. Dự án có sẵn thì `git clone` lấy cả code lẫn toàn bộ lịch sử về. Lần đầu dùng máy thì khai tên và email.','Tên và email nằm trong mọi commit. Máy công ty thì khai email công ty.','r:ok:Đủ lịch sử;h:ok;w:ok','h>r>i>w:ok:1.5','',{ma:'git config --global user.name  "Ten Ban"\ngit config --global user.email "ban@congty.vn"\n\ngit init                # du an moi\ngit clone <dia-chi>     # du an co san'}],
 [PV,T,'“Git và GitHub khác nhau thế nào?”','“Git là công cụ quản lý phiên bản chạy trên máy em, không cần mạng. GitHub là nơi lưu repo chung, thêm pull request, phân quyền, chạy CI. GitLab, Bitbucket cũng làm việc đó.”','Kể thêm được ba khu vực: thư mục làm việc, staging, repo.','w:ok;i:ok;r:ok;h:ok','w>i>r>h:ok:1.5','']
-],q:['git-0','git-1']},
+],q:['git-0','git-1','git-19']},
 
 {id:'git-commit',name:'Commit cho ra commit',phut:12,muc:'Cơ bản',desc:'Lịch sử đọc được là lịch sử cứu được bạn.',vi:'Ghi sổ chi tiêu: “mua đồ 2 triệu” thì sau này vô dụng, “lốp xe 2 triệu” thì có ích.',
 hoc:[['Xem lại trước khi lưu',2],['Chia nhỏ commit',3],['Viết lời nhắn có ích',4],['Những thứ không được commit',6]],
@@ -30,7 +30,7 @@ steps:[
 ['Sửa commit cuối',S,'Quên một file, gõ sai lời nhắn','`git commit --amend` thay commit cuối bằng một commit mới. Add thêm file còn thiếu rồi amend là xong.','Chỉ amend khi chưa push. Đã push thì commit đó có thể đang ở máy người khác.','w:ok;i:ok:File còn thiếu;r:ok:Commit thay thế','w>i>r:ok:1.2','',{ma:'git add CartTest.java\ngit commit --amend --no-edit'}],
 ['Đừng commit',V,'Mật khẩu, file build, thư viện','Mật khẩu và khóa thì lộ. `target/`, `node_modules/` thì nặng và máy nào cũng tự tạo lại được. File cấu hình riêng của IDE thì gây xung đột.','Khai trong `.gitignore` ngay từ commit đầu tiên.','w:warn:.env, target/;i:ok:Chỉ có code;r:ok','w>i:bad:.6;i>r:ok:1','',{ma:'# .gitignore\ntarget/\nnode_modules/\n.env\n*.log\n.idea/',them:['File đã lỡ commit rồi thì thêm vào `.gitignore` không có tác dụng. Phải gỡ nó khỏi Git: `git rm --cached .env`, file trên máy vẫn còn. Nếu trong đó có mật khẩu thì đổi mật khẩu ngay.']}],
 [PV,T,'“Một commit tốt là thế nào?”','“Mỗi commit một việc, code ở commit đó chạy được, lời nhắn nói rõ vì sao. Em xem diff trước khi commit, và dùng add -p khi một file có hai việc.”','Commit nhỏ và rõ thì review nhanh, hoàn tác dễ.','w:ok;i:ok;r:ok','w>i>r:ok:1.5','']
-],q:['git-2','git-3']},
+],q:['git-2','git-3','git-20']},
 
 {id:'git-nhanh',name:'Nhánh và cất tạm',phut:12,muc:'Cơ bản',desc:'Làm nhiều việc song song mà không giẫm lên nhau.',vi:'Viết nháp ra tờ khác. Ưng thì chép vào vở, không ưng thì bỏ tờ nháp.',
 hoc:[['Nhánh thật ra là gì',2],['Tạo, chuyển, đổi tên, xóa nhánh',5],['Cất tạm việc dở bằng stash',7],['HEAD rời là gì',6]],
@@ -44,7 +44,7 @@ steps:[
 ['HEAD rời',V,'“You are in detached HEAD state”','Bạn chuyển thẳng tới một commit cũ để xem, không qua nhánh nào. Commit ở đây thì không nhánh nào giữ, chuyển đi là khó tìm lại.','Muốn giữ thì tạo nhánh ngay tại đó.','a:warn:Bạn đứng ở đây;b:ok;c:ok:main','a>b>c:slow:.6','',{ma:'git switch --detach a1b2c3d   # chi xem\ngit switch -c cuu-lai         # muon giu\ngit switch main               # xem xong, ve'}],
 ['Cất tạm',S,'Đang dở mà phải chuyển nhánh','`git stash push` cất thay đổi vào ngăn riêng, thư mục sạch trở lại. Xử lý xong việc gấp thì `pop` lấy ra làm tiếp.','File mới tạo thì phải thêm `-u`, nếu không nó không được cất.','a:ok;b:ok:Việc gấp;d:warn:Đang cất tạm','a>b:ok:1;b>d:slow:.5','',{ma:'git stash push -u -m "thanh toan do dang"\ngit stash list\ngit stash pop     # lay ra va bo khoi ngan\ngit stash apply   # lay ra, van giu trong ngan',them:['Đừng để stash cả tuần. Việc kéo dài thì commit tạm lên nhánh riêng, dễ tìm hơn nhiều.']}],
 [PV,T,'“Đang code dở mà có lỗi gấp thì làm gì?”','“Em stash hoặc commit tạm trên nhánh của mình, chuyển về main, tạo nhánh sửa lỗi, sửa và gộp. Xong quay lại nhánh cũ lấy việc dở ra làm tiếp.”','Nói được “nhánh chỉ là con trỏ tới một commit” là ghi điểm.','b:ok;c:ok:main;d:ok;e:ok:tinh-nang','a>b>c:ok:1;b>d>e:amb:1','']
-],q:['git-4','git-5']},
+],q:['git-4','git-5','git-21']},
 
 {id:'git-remote',name:'Làm việc với GitHub',phut:13,muc:'Cơ bản đến trung cấp',desc:'fetch, pull, push, và vì sao push bị từ chối.',vi:'Sổ chung ở văn phòng: chép về, ghi thêm, mang lên. Có người ghi trước thì phải chép phần của họ đã.',
 hoc:[['fetch khác pull ở đâu',2],['Push bị từ chối thì làm gì',5],['Force push sao cho an toàn',6],['Đăng nhập bằng khóa SSH',7]],
@@ -59,7 +59,7 @@ steps:[
 ['Khóa SSH',S,'Khỏi gõ mật khẩu mỗi lần','Tạo một cặp khóa. Nửa công khai đưa lên GitHub, nửa bí mật ở lại máy. GitHub không nhận mật khẩu tài khoản qua dòng lệnh nữa, phải dùng khóa SSH hoặc token.','Không gửi file khóa bí mật (không có đuôi `.pub`) cho ai.','m:ok:Khóa bí mật;h:ok:Khóa công khai;r:ok','m>r>h:ok:1','',{ma:'ssh-keygen -t ed25519 -C "ban@congty.vn"\ncat ~/.ssh/id_ed25519.pub   # dan len GitHub\nssh -T git@github.com        # thu\n\n# hoac dung GitHub CLI\ngh auth login'}],
 ['Dọn nhãn cũ',S,'Nhánh đã xóa trên GitHub vẫn hiện ở máy bạn','Nhãn `origin/...` không tự mất khi nhánh trên GitHub bị xóa. Thêm `--prune` để dọn.','Lệnh này chỉ dọn nhãn origin, không xóa nhánh của bạn.','r:ok;h:ok;o:ok:Đã dọn','h>o:ok:1','',{ma:'git fetch --prune\ngit config --global fetch.prune true  # tu dong'}],
 [PV,T,'“fetch và pull khác gì nhau?”','“fetch chỉ tải về và cập nhật origin/main, code em đang mở không đổi. pull là fetch rồi gộp luôn. Em hay fetch trước để xem, và dùng pull --rebase cho lịch sử thẳng.”','Bị hỏi force push thì nhắc ngay `--force-with-lease`.','r:ok;h:ok;o:ok','h>o>r:ok:1.3','']
-],q:['git-6','git-7']},
+],q:['git-6','git-7','git-22']},
 
 {id:'git-merge',name:'Gộp nhánh: merge và rebase',phut:15,muc:'Trung cấp',desc:'Hai cách gộp, và xử lý xung đột mà không hoảng.',vi:'Hai người cùng sửa một công thức nấu ăn. Sửa khác dòng thì ghép được, cùng dòng thì phải ngồi chọn.',
 hoc:[['Fast-forward và merge commit',2],['Xử lý xung đột từng bước',4],['Rebase làm gì',6],['Khi nào không được rebase',7]],
@@ -88,7 +88,7 @@ steps:[
 ['Khóa main',S,'Đừng trông vào trí nhớ, hãy đặt luật','Cấm push thẳng, bắt buộc có người duyệt, bắt buộc test xanh. Đặt trong phần cài đặt nhánh của repo.','Luật áp dụng cho cả người giỏi nhất nhóm, vì ai cũng có lúc vội.','m:ok:Đã khóa;c:ok:Test xanh;h:ok:1 người duyệt;v:ok','u>h:ok:1;h>c|h:ok:1;v>h:ok:.8;h>m:ok:.6',''],
 ['CI đỏ',V,'Kiểm tra tự động báo lỗi','Mở PR là GitHub Actions tự chạy build và test. Đỏ thì đọc log ngay trên dòng lệnh, sửa, push lại, nó tự chạy lần nữa.','Đỏ thì chưa nhờ ai review vội.','c:bad:2 test hỏng;h:warn:Chưa gộp được;m:ok','u>h>c:amb:1;c>h:bad:.8','',{ma:'gh pr checks 128\ngh run list\ngh run view <ma> --log-failed'}],
 [PV,T,'“Nhóm em làm việc với Git thế nào?”','“Mỗi việc một nhánh ngắn, vài ngày là gộp. Mở PR, CI chạy test, ít nhất một người duyệt, rồi squash vào main. Main bị khóa, không ai push thẳng.”','Kể đúng cách nhóm mình đang làm. Đừng kể Git Flow nếu bạn chưa từng dùng.','h:ok;m:ok;c:ok;v:ok','u>h:ok:1;v>h:ok:.8;h>c|h:ok:.8;h>m:ok:.8','']
-],q:['git-11','git-12']},
+],q:['git-11','git-12','git-23']},
 
 {id:'git-undo',name:'Hoàn tác: chọn đúng lệnh',phut:13,muc:'Trung cấp',desc:'restore, revert, reset: cái nào an toàn, cái nào mất dữ liệu.',vi:'Viết sai: tẩy đi, ghi thêm dòng đính chính, hay xé cả trang.',
 hoc:[['Bỏ thay đổi chưa commit',2],['Ba kiểu reset',5],['Hoàn tác thứ đã push',6],['Bảng chọn lệnh',7]],
@@ -102,7 +102,7 @@ steps:[
 ['Đã push',S,'Đừng xóa, hãy ghi thêm một commit ngược lại','`git revert` tạo commit mới làm điều ngược lại với commit cũ. Lịch sử giữ nguyên, ai đã kéo về cũng không bị rối.','Nhánh chung thì dùng revert, không dùng reset.','r:ok:Commit đảo ngược;h:ok:Ai cũng nhận được;w:ok;i:ok','r>h:ok:1.5','',{ma:'git revert a1b2c3d\ngit push\n\n# commit gop (co hai cha) phai chi ro cha\ngit revert -m 1 <ma-commit-gop>',them:['Revert một commit gộp rồi, sau này gộp lại đúng nhánh đó thì Git cho là đã có rồi, và code không quay lại. Phải revert cái revert.']}],
 ['Bảng chọn',T,'Nhìn một lần là biết dùng gì','Chưa add: `restore`. Đã add: `restore --staged`. Đã commit, chưa push: `reset --soft` hoặc `commit --amend`. Đã push: `revert`.','Trước khi làm gì nguy hiểm: `git branch du-phong`. Một giây, và luôn có đường về.','w:ok:restore;i:ok:restore --staged;r:ok:reset --soft;h:ok:revert','w>i>r>h:ok:1','',{ma:'git branch du-phong     # danh dau cho dang dung\n# ... thu lenh nguy hiem ...\ngit reset --hard du-phong   # quay lai'}],
 [PV,T,'“reset và revert khác nhau thế nào?”','“reset lùi nhánh về commit cũ, viết lại lịch sử, chỉ dùng khi chưa push. revert tạo commit mới đảo ngược commit cũ, lịch sử còn nguyên, dùng cho nhánh chung.”','Nói thêm về `--hard` và cách cứu bằng reflog là trọn điểm.','r:ok:reset;h:ok:revert;w:ok;i:ok','r>i:amb:.8;r>h:ok:1','']
-],q:['git-13','git-14']},
+],q:['git-13','git-14','git-24']},
 
 {id:'git-cuu',name:'Tìm lại và điều tra',phut:14,muc:'Trung cấp',desc:'Cứu commit tưởng đã mất, tìm ra commit gây lỗi.',vi:'Camera an ninh của Git: xem lại ai đi đâu, lúc nào.',
 hoc:[['Đọc lịch sử nhanh',1],['Cứu commit bằng reflog',4],['Tìm commit gây lỗi bằng bisect',6],['Lộ mật khẩu thì làm gì',7]],
@@ -116,7 +116,7 @@ steps:[
 ['Bisect',S,'100 commit, commit nào gây lỗi?','Báo cho Git một chỗ còn tốt và một chỗ đã hỏng. Nó nhảy vào giữa, bạn thử, trả lời tốt hay hỏng. Mỗi lần trả lời loại đi một nửa.','100 commit thì khoảng 7 lần thử là ra.','a:ok:Tốt;b:ok:Tốt;c:bad:Thủ phạm;m:bad:Hỏng','a>b>c>m:amb:1','',{ma:'git bisect start\ngit bisect bad\ngit bisect good v1.4\n# thu, roi: git bisect good | bad\ngit bisect reset\n\n# co test thi cho chay tu dong\ngit bisect run mvn -q test'}],
 ['Lộ mật khẩu',V,'Mật khẩu đã lên GitHub','Việc đầu tiên là đổi hoặc hủy mật khẩu đó, làm ngay. Xóa file rồi commit lại không ích gì, vì lịch sử vẫn còn. Mật khẩu đã hết hiệu lực thì thường không cần viết lại lịch sử nữa.','Đổi khóa trước, dọn sau.','a:ok;b:bad:Có mật khẩu;c:warn:Đã xóa file;l:dim','a>b>c:bad:1','',{them:['Buộc phải xóa khỏi lịch sử thì dùng `git filter-repo`. Mọi mã commit phía sau đổi hết, cả nhóm phải clone lại, nên phải báo trước.']}],
 [PV,T,'“Lỡ xóa commit thì làm thế nào?”','“Em xem git reflog để tìm mã commit trước lúc lỡ, rồi tạo nhánh mới tại đó. Nếu chưa commit thì Git không cứu được, nên em có thói quen commit sớm.”','Kể được một lần cứu thật thì thuyết phục nhất.','b:ok;d:ok;e:ok;l:ok','l>b:ok:.6;b>d>e:ok:1','']
-],q:['git-15','git-16']},
+],q:['git-15','git-16','git-25']},
 
 {id:'git-release',name:'Tag, bản phát hành và sửa gấp',phut:11,muc:'Trung cấp',desc:'Đánh dấu phiên bản, phát hành, và sửa lỗi trên bản đang chạy.',vi:'Đóng gáy sách và in số ấn bản. Sau này nói “bản 1.4” là ai cũng cầm đúng cuốn.',
 hoc:[['Tag và cách đánh số',2],['Phát hành trên GitHub',4],['Sửa gấp bằng cherry-pick',5],['Chạy tự động khi có tag',6]],
@@ -129,7 +129,7 @@ steps:[
 ['Sửa gấp',S,'Chỉ lấy đúng một commit sang','Bản v1.4.0 có lỗi. Main đã có nhiều thứ chưa sẵn sàng. Tạo nhánh từ đúng tag đó, chép riêng commit sửa lỗi sang, gắn tag v1.4.1.','`cherry-pick` chép một commit sang nhánh đang đứng, thành commit mới.','b:ok:v1.4.0;c:ok:Bản sửa trên main;d:ok:Chép sang;e:ok:v1.4.1','a>b>c:ok:.8;b>d>e:ok:1.2','',{ma:'git switch -c hotfix/1.4.1 v1.4.0\ngit cherry-pick -x a1b2c3d\ngit tag -a v1.4.1 -m "Sua loi giam gia"\ngit push origin hotfix/1.4.1 v1.4.1',them:['Sửa trên nhánh gấp trước thì nhớ đưa về main. Quên bước này là lỗi cũ sống lại ở bản sau.']}],
 ['Tự động',S,'Gắn tag là máy tự build và phát hành','GitHub Actions nghe được sự kiện có tag mới. Mật khẩu để deploy thì cất trong Secrets, không ghi vào file cấu hình.','Người chỉ quyết định “phát hành bản này”. Phần còn lại để máy làm.','a:ok;b:ok;c:ok:v1.5.0;m:ok:Build, deploy','a>b>c>m:ok:1.3','',{ma:'on:\n  push:\n    tags: ["v*"]\n\n# cat mat khau, lenh se hoi gia tri\ngh secret set DEPLOY_KEY\ngh variable set MOI_TRUONG --body prod\ngh workflow run deploy.yml'}],
 [PV,T,'“Production có lỗi gấp, em xử lý trên Git thế nào?”','“Em tạo nhánh từ tag đang chạy, sửa hoặc cherry-pick commit sửa sang, test, gắn tag mới rồi deploy. Sau đó đưa bản sửa về main để không bị mất.”','Nếu quay lui về tag trước nhanh hơn thì quay lui trước, sửa sau.','b:ok:v1.4.0;c:ok:main;d:ok;e:ok:v1.4.1','a>b>c:ok:.8;b>d>e:ok:1.2','']
-],q:['git-17','git-18']}
+],q:['git-17','git-18','git-26']}
 );
 /* Câu hỏi: dòng "* câu hỏi" rồi "! đáp án", ¶ là xuống đoạn. Mã là git-0, git-1… theo thứ tự */
 window.BANK+='\n# git\n'+[
@@ -151,7 +151,15 @@ window.BANK+='\n# git\n'+[
 ['Lỡ git reset --hard mất commit, cứu được không?','Được, nếu đã commit. `git reflog` tìm mã trước lúc reset, rồi `git switch -c cuu-lai <mã>`. ¶ Thay đổi chưa commit thì Git không giữ. IDE như IntelliJ có Local History, thử xem ở đó.'],
 ['Tìm commit gây lỗi trong hàng trăm commit bằng cách nào?','`git bisect`: báo một commit tốt, một commit hỏng, Git chia đôi dần. 100 commit khoảng 7 lần thử. ¶ Có test tự động thì `git bisect run` làm hết.'],
 ['Tag và nhánh khác nhau thế nào?','Nhánh dời theo commit mới, tag đứng yên tại một commit. Tag dùng để đánh dấu bản phát hành. ¶ Tag phải push riêng: `git push origin v1.4.0`.'],
-['cherry-pick dùng khi nào?','Khi chỉ cần một commit sang nhánh khác, hay gặp nhất là đưa bản sửa lỗi sang nhánh đang chạy production. ¶ Nó tạo commit mới có mã khác. Thêm `-x` để ghi lại mã gốc. Cần cả nhánh thì merge, đừng cherry-pick từng cái.']
+['cherry-pick dùng khi nào?','Khi chỉ cần một commit sang nhánh khác, hay gặp nhất là đưa bản sửa lỗi sang nhánh đang chạy production. ¶ Nó tạo commit mới có mã khác. Thêm `-x` để ghi lại mã gốc. Cần cả nhánh thì merge, đừng cherry-pick từng cái.'],
+['Detached HEAD là gì, lỡ commit ở đó thì sao?','Là lúc bạn đứng thẳng ở một commit chứ không ở nhánh nào, hay gặp khi checkout một mã commit hoặc một tag. ¶ Commit ở đó vẫn được, nhưng không nhánh nào trỏ tới nên chuyển đi là dễ mất dấu. ¶ Giữ lại bằng `git switch -c ten-nhanh` trước khi rời đi. Đã rời rồi thì tìm trong `git reflog`.'],
+['git commit --amend làm gì, khi nào không nên dùng?','Nó thay commit cuối bằng một commit mới, dùng khi quên file hoặc gõ sai lời nhắn. Mã commit đổi theo. ¶ Đã push và người khác đang dùng nhánh đó thì đừng amend, hãy tạo thêm một commit sửa. ¶ Nhánh riêng thì amend rồi `git push --force-with-lease`.'],
+['git stash pop và git stash apply khác nhau thế nào?','Cả hai lấy phần đã cất ra. `pop` lấy xong thì xóa khỏi danh sách, `apply` vẫn giữ lại một bản. ¶ `pop` mà gặp xung đột thì Git không xóa, phần cất vẫn còn. ¶ Nhớ `-u` khi cất nếu có file mới, vì mặc định stash bỏ qua file Git chưa theo dõi.'],
+['git push bị từ chối vì “non-fast-forward”, xử lý thế nào?','Trên GitHub có commit mà máy bạn chưa có. Git từ chối để bạn không ghi đè lên việc của người khác. ¶ Chạy `git pull --rebase`, sửa xung đột nếu có, chạy test, rồi push lại. ¶ Đừng thêm `--force` cho xong: làm vậy là xóa commit của đồng nghiệp khỏi nhánh chung.'],
+['Một pull request tốt trông thế nào?','Nhỏ và làm một việc, để người khác đọc hết được trong một lần. ¶ Mô tả nói vì sao sửa, đã thử thế nào, có gì cần chú ý. Thay đổi giao diện thì kèm ảnh. ¶ Tự đọc lại diff một lượt và để CI xanh rồi mới mời người xem. ¶ Lỡ lớn quá thì tách: phần dọn code một PR, phần tính năng một PR.'],
+['Lỡ commit thẳng vào main trên máy, chưa push, sửa thế nào?','Tạo nhánh ngay tại chỗ để giữ commit: `git branch viec-cua-toi`. ¶ Vẫn đứng ở main, lùi main về đúng bản trên GitHub: `git reset --hard origin/main`. ¶ Rồi `git switch viec-cua-toi` và làm tiếp. ¶ Trước khi reset nhớ xem `git status`, vì phần chưa commit sẽ mất.'],
+['Muốn biết vì sao một dòng code được viết như vậy thì làm gì?','`git blame ten-file` cho biết commit cuối cùng đụng tới từng dòng, rồi `git show <mã>` để đọc lời nhắn và toàn bộ thay đổi. ¶ Dòng đó chỉ vừa bị thụt lề lại thì thêm `-w` để bỏ qua khoảng trắng. ¶ Tìm lúc một đoạn chữ xuất hiện hoặc biến mất: `git log -S "đoạn chữ"`. ¶ Mục đích là tìm lý do, không phải tìm người để trách.'],
+['Production đang lỗi nặng, main thì có tính năng chưa xong. Phát hành bản sửa thế nào?','Tạo nhánh từ đúng tag đang chạy: `git switch -c hotfix/1.4.1 v1.4.0`. Sửa, test, gắn tag `v1.4.1` rồi deploy. ¶ Sau đó đưa bản sửa về main bằng merge hoặc `git cherry-pick -x`. Quên bước này thì bản sau lỗi quay lại. ¶ Nếu quay về bản cũ nhanh hơn sửa thì quay về trước, sửa sau.']
 ].map(([a,b])=>'* '+a+'\n! '+b).join('\n')+'\n';
 /* Bảng tra: [nhóm, bài học, [[lệnh, làm gì, 1 nếu có thể mất dữ liệu]]] */
 window.LENH=[

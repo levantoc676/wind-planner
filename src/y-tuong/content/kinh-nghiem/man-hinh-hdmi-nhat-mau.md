@@ -68,3 +68,9 @@ xrandr --output HDMI-1 --set "Broadcast RGB" "Full"
 ## Kiểm tra nhanh
 
 Mở ảnh test **Lagom black level test**: thấy rõ các ô từ gần đen tới đen và nền đen thật sự đen (không xám) là đúng.
+
+---
+
+**Tài liệu tham khảo:** [NVIDIA: đổi dải màu RGB](https://www.nvidia.com/content/Control-Panel-Help/vLatest/en-us/mergedProjects/nvdsp/To_change_the_RGB_range.htm) · [Chỉnh màu HDMI trên NVIDIA và AMD](https://pcmonitors.info/articles/correcting-hdmi-colour-on-nvidia-and-amd-gpus/)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là để tra thêm.

@@ -76,3 +76,9 @@ C và D nằm trên **cùng một ổ cứng vật lý**. Ổ cứng hỏng thì
 2️⃣ | 2 loại thiết bị | Ổ trong máy và ổ ngoài
 1️⃣ | 1 bản ở nơi khác | Cloud, phòng khi cháy hoặc mất trộm
 ```
+
+---
+
+**Tài liệu tham khảo:** [Disk Management](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/disk-management-in-windows) · [Thu nhỏ một phân vùng](https://learn.microsoft.com/en-us/windows-server/storage/disk-management/shrink-a-basic-volume)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

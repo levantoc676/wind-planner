@@ -70,3 +70,7 @@ Nghe chung chung | Nghe như người làm thật
 ```
 
 Phần "Nên chuẩn bị gì trước" là gợi ý viết thêm từ ghi chép phía trên. Ôn câu hỏi ở mục **Java backend**, tập nói ở mục **Phỏng vấn thử** trên web này.
+
+---
+
+**Nguồn:** ghi chép riêng, không có bài gốc để dẫn link.

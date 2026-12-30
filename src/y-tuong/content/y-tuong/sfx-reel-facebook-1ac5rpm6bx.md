@@ -6,11 +6,50 @@
 🎧 | Nghe lại bằng loa điện thoại | Người xem nghe bằng loa này
 ```
 
-## Reel đã lưu
+## Tải reel và tách từng tiếng
 
-[Mở reel trên Facebook](https://www.facebook.com/share/r/1AC5rpm6BX/)
+Có công cụ riêng cho việc này: **tai-va-tach-sfx.bat**, nút tải ở phần file đính kèm của bài. Dán link reel, máy tự tải tiếng rồi cắt thành từng file.
 
-> Facebook không cho đọc nội dung từ bên ngoài, nên bài này chưa ghi được reel nói gì. Khi xem lại, chép tên các nguồn SFX trong reel vào cuối bài.
+```luong
+🔗 | Dán link reel | Facebook, TikTok hoặc YouTube
+⬇️ | Tải MP3 | yt-dlp
+✂️ | Cắt chỗ im lặng | FFmpeg
+🎧 | Trang nghe thử | Bấm nghe từng tiếng
+```
+
+**Cài một lần**, trong PowerShell:
+
+```powershell
+winget install yt-dlp.yt-dlp
+winget install Gyan.FFmpeg
+```
+
+Hai dòng này cài công cụ tải video và công cụ xử lý âm thanh, đều miễn phí. Windows có thể hỏi lại khi mở file tải từ mạng, bấm *More info* rồi *Run anyway*. Cài xong **đóng cửa sổ rồi mới mở** file `.bat`.
+
+**Dùng:** bấm đúp file `.bat`, chọn `1`, dán link ([reel đã lưu](https://www.facebook.com/share/r/1AC5rpm6BX/)). Kết quả nằm ở `Downloads\SFX`:
+
+```manhinh
+= Downloads › SFX › reel_20261230-133634
+- goc.mp3 | cả đoạn tiếng của reel
+- sfx-01.mp3 | bắt đầu 0,48 giây, dài 0,37 giây
+- sfx-02.mp3 | bắt đầu 1,98 giây, dài 0,23 giây
+- nghe-thu.html | mở ra nghe từng tiếng
+- danh-sach.csv | mốc giờ của từng tiếng
+- NGUON.txt | link reel
+```
+
+### Khi cắt chưa đúng
+
+| Thấy | Làm |
+|---|---|
+| Hai tiếng dính vào nhau | Chọn `2`, nhập `-30` |
+| Một tiếng bị cắt vụn | Chọn `2`, nhập `-45` |
+| Chỉ ra một đoạn dài | Reel có nhạc nền hoặc giọng nói liên tục. Nghe `goc.mp3`, chọn `3` rồi tự nhập mốc giờ, ví dụ `1.2-1.9, 0:03.5-0:04.1` |
+| Không tải được | Chọn `4` để cập nhật yt-dlp. Vẫn lỗi thì tải video bằng tay, rồi chọn `3` ở menu đầu và kéo thả file vào |
+
+Công cụ cắt theo **chỗ im lặng**. Tiếng bị nhạc hoặc giọng nói đè lên thì cắt ra vẫn còn lẫn, máy không bóc riêng được.
+
+> Tiếng trong reel là của người đăng hoặc của thư viện họ dùng. Nghe để học và thử thì được. Video đăng lên kiếm tiền thì nên tìm tiếng tương tự ở các nguồn miễn phí bên dưới.
 
 ## SFX là gì
 
@@ -54,7 +93,11 @@ Giấy phép có thể đổi, mở lại trang giấy phép trước khi dùng 
 
 ## Việc cần làm
 
-- [ ] Xem lại reel, chép nguồn vào đây
+- [ ] Chạy công cụ với reel đã lưu, nghe thử và đổi tên các tiếng hay
 - [ ] Tải bộ 10 tiếng, đặt tên rõ: `whoosh-ngan.mp3`, `ding-dung.mp3`
 - [ ] Ghi link và giấy phép từng file vào một file `NGUON.txt`
 - [ ] Dùng thử cho video có [nhân vật 3D Thắng](#yt-nhan-vat-3d/nhan-vat-3d-thang)
+
+---
+
+**Công cụ dùng trong bài:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [FFmpeg](https://ffmpeg.org)

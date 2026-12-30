@@ -69,3 +69,9 @@ function xuLy(tin) {
 
 - [ ] Ghi được 7 ngày liền
 - [ ] `/thang` khớp với tổng tự cộng trong Sheet
+
+---
+
+**Tài liệu tham khảo:** [Telegram Bot API](https://core.telegram.org/bots/api) · [Apps Script web app](https://developers.google.com/apps-script/guides/web) · [Apps Script với Google Sheet](https://developers.google.com/apps-script/guides/sheets)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

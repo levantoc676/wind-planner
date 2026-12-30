@@ -108,3 +108,9 @@ Sau đó | Kubernetes bản nhẹ | k3s trên chính laptop này
 5. **Giám sát:** Uptime Kuma hoặc Netdata
 6. **Nâng cao:** truy cập từ ngoài bằng **Tailscale**, CI/CD tự deploy khi push GitHub
 7. Nếu RAM ≥ 8GB: cân nhắc **Proxmox** để chạy nhiều máy ảo trên một máy
+
+---
+
+**Tài liệu tham khảo:** [Hướng dẫn cài Ubuntu Server](https://documentation.ubuntu.com/server/tutorial/) · [logind.conf, gập nắp không ngủ](https://manpages.ubuntu.com/manpages/bionic/man5/logind.conf.5.html)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

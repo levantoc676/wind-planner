@@ -74,3 +74,7 @@ Ghi vào file riêng trên máy hoặc Google Sheets của mình. **Đừng ghi 
 ```
 
 Sao kê có số dư và mọi giao dịch của bạn. Không gửi file này qua nhóm chat hay đưa lên công cụ lạ để lọc hộ.
+
+---
+
+**Nguồn:** ghi chép riêng, không có bài gốc để dẫn link.

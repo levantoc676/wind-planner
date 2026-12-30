@@ -57,3 +57,9 @@ Tới đám cưới một người bạn thì không nhớ họ từng mừng m�
 
 - [ ] Hỏi tên bất kỳ ra đúng lịch sử hai chiều
 - [ ] Hai người trùng tên thì bot hỏi lại
+
+---
+
+**Tài liệu tham khảo:** [Telegram Bot API](https://core.telegram.org/bots/api) · [Apps Script với Google Sheet](https://developers.google.com/apps-script/guides/sheets)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

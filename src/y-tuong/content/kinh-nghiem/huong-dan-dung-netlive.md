@@ -166,3 +166,7 @@ Remove-NetFirewallRule -DisplayName 'NETLIVE_*'
 - Đổi chữ trạng thái `Dang mo` / `Da dong` thành `Starting` / `Closed`.
 - Sửa lỗi **giao diện nháy liên tục**. Bản gốc vẽ lại toàn bộ bảng mỗi 0,7 giây; bản sửa chỉ vẽ lại dòng nào có thay đổi, và quét mỗi 1 giây.
 - Hệ quả của bản sửa: cột *Lan cuoi* chỉ cập nhật khi số kết nối thay đổi hoặc khi kết nối đóng lại.
+
+---
+
+**Nguồn:** bài gốc nằm trong một group Facebook, chưa lưu link nên không gắn được.

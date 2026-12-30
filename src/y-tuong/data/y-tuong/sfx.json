@@ -1,17 +1,26 @@
 [
   {
     "id": "sfx-reel-facebook-1ac5rpm6bx",
-    "title": "Cần SFX để dùng: reel Facebook đã lưu",
-    "summary": "Link reel Facebook về SFX, lưu lại để sau dùng.",
+    "title": "Muốn lấy từng tiếng SFX trong reel: tải MP3 rồi tự tách thành từng file",
+    "summary": "File .bat dán link reel Facebook là tải tiếng về MP3 và cắt riêng từng SFX, kèm trang nghe thử. Dùng yt-dlp và FFmpeg, miễn phí.",
     "bodyFile": "content/y-tuong/sfx-reel-facebook-1ac5rpm6bx.md",
     "url": "https://www.facebook.com/share/r/1AC5rpm6BX/",
+    "files": [
+      {
+        "label": "tai-va-tach-sfx.bat",
+        "path": "files/tai-va-tach-sfx.bat",
+        "note": "Bấm đúp để mở menu, cần cài yt-dlp + FFmpeg trước"
+      }
+    ],
     "tags": [
       "sfx",
       "am-thanh",
       "facebook",
-      "link"
+      "mp3",
+      "yt-dlp",
+      "bat"
     ],
-    "status": "new",
+    "status": "building",
     "created": "2026-12-22"
   }
 ]

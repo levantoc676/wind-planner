@@ -69,3 +69,9 @@ Lấy nhạc, clip của người khác đưa vào kênh | Video của chính m�
 winget uninstall yt-dlp.yt-dlp
 winget uninstall Gyan.FFmpeg
 ```
+
+---
+
+**Tài liệu tham khảo:** [yt-dlp](https://github.com/yt-dlp/yt-dlp)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

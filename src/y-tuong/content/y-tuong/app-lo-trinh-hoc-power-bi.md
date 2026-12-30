@@ -97,3 +97,9 @@ Bảng **fact** ở giữa ghi từng lần bán: ngày nào, món gì, bao nhi�
 - **Bản có tài khoản:** Next.js trên Vercel + Supabase (Postgres + đăng nhập + realtime) để lưu tiến độ và học cùng nhau.
 - **Nội dung:** mỗi bài là 1 file Markdown, file dữ liệu mẫu để trong thư mục `files/`.
 - **Lưu ý:** Power BI Desktop chỉ chạy trên Windows; người dùng Mac cần máy ảo hoặc dùng bản web (bị giới hạn tính năng).
+
+---
+
+**Tài liệu tham khảo:** [Star schema trong Power BI](https://learn.microsoft.com/en-us/power-bi/guidance/star-schema) · [Hàm thời gian của DAX](https://learn.microsoft.com/en-us/dax/time-intelligence-functions-dax)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

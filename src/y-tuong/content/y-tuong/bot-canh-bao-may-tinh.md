@@ -59,3 +59,9 @@ Bước cài đặt và file tải về nằm ở bài [Theo dõi ai đã dùng 
 
 - [ ] Khoá rồi mở khoá máy, điện thoại nhận tin
 - [ ] `/lock` khoá được máy; người khác nhắn `/lock` thì không
+
+---
+
+**Tài liệu tham khảo:** [Telegram Bot API](https://core.telegram.org/bots/api)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

@@ -90,3 +90,9 @@ winget import -i phan-mem.json --accept-package-agreements --accept-source-agree
 - [ ] File nằm trong một repo để máy nào cũng lấy được
 
 Có thể thành một nút trong [công cụ kỹ thuật All in 1](#yt-may-tinh/cong-cu-ky-thuat-may-tinh-all-in-1).
+
+---
+
+**Tài liệu tham khảo:** [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/) · [winget export](https://learn.microsoft.com/en-us/windows/package-manager/winget/export) · [winget import](https://learn.microsoft.com/en-us/windows/package-manager/winget/import)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

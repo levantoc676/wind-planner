@@ -53,3 +53,7 @@ Hỏi ba câu, được 2 trên 3 thì đáng thử:
 🌙 | Làm bản nhỏ trong một buổi tối được không? | Không được thì chia nhỏ
 📈 | Có giúp xin việc hoặc học AI không? | Một công đôi việc
 ```
+
+---
+
+**Nguồn:** ghi chép riêng, không có bài gốc để dẫn link.

@@ -59,3 +59,9 @@ Bản 3 | Nối Wind Planner | Tick việc ngay trên widget
 - Sự kiện bị dời giờ thì báo thức cũ phải được huỷ. Đây là chỗ dễ sai nhất.
 
 Liên quan: [App báo thức theo nhóm mục đích](#yt-app-iphone/app-bao-thuc-theo-muc-dich)
+
+---
+
+**Tài liệu tham khảo:** [AlarmKit](https://developer.apple.com/documentation/AlarmKit) · [EventKit](https://developer.apple.com/documentation/eventkit)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

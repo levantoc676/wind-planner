@@ -80,3 +80,9 @@ Tìm ID của phần mềm khác bằng lệnh `winget search <tên>`. Về sau,
 - Tạo **điểm khôi phục**: *Create a restore point → Create*.
 - Thiết lập **sao lưu**: OneDrive hoặc Google Drive cho tài liệu, ổ ngoài cho dữ liệu lớn.
 - Ghi lại những gì đã cài vào trang này, để lần sau mua máy mới chỉ việc làm lại theo danh sách.
+
+---
+
+**Tài liệu tham khảo:** [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

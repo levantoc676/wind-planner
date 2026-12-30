@@ -63,3 +63,9 @@ Bản 3 | Nhắn lộn xộn cũng được | Gọi Claude API để viết lạ
 
 - [ ] Nhắn từ điện thoại, ý tưởng hiện trên web mà không mở máy tính
 - [ ] Người lạ nhắn bot thì không có gì xảy ra
+
+---
+
+**Tài liệu tham khảo:** [Telegram Bot API](https://core.telegram.org/bots/api) · [Webhook](https://core.telegram.org/bots/webhooks)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

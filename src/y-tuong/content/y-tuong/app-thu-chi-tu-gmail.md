@@ -126,3 +126,9 @@ Wind Planner đã có mục **Chi tiêu** và nhập được file CSV. Vì vậ
 - Không lưu số tài khoản đầy đủ, chỉ 4 số cuối. Không lưu số dư nếu không cần.
 - App Google OAuth để ở chế độ *Testing* (chỉ mình dùng) thì không cần Google duyệt, nhưng token có thể hết hạn sau vài ngày và phải đăng nhập lại. Dùng Apps Script thì không gặp vấn đề này.
 - Cẩn thận mail giả mạo ngân hàng: chỉ tin mail đúng địa chỉ người gửi chính thức.
+
+---
+
+**Tài liệu tham khảo:** [Gmail API](https://developers.google.com/workspace/gmail/api/reference/rest)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

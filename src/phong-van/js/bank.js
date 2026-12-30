@@ -207,7 +207,7 @@ window.BANK=`
 ? Idempotent là gì, làm POST thanh toán idempotent thế nào?
 ! Gọi nhiều lần cho cùng hiệu ứng như gọi một lần. Client gửi \`Idempotency-Key\`; server lưu key với ràng buộc unique cùng kết quả. Key đã có thì trả lại kết quả cũ, không trừ tiền lần nữa.
 ? 401 và 403 khác nhau thế nào?
-! 401: chưa xác thực, thiếu token hoặc token sai/hết hạn. 403: đã biết là ai nhưng không có quyền.
+! 401: server chưa biết bạn là ai. Thiếu token, token sai hoặc hết hạn. Cách xử lý: đăng nhập lại hoặc làm mới token. ¶ 403: server biết bạn là ai nhưng không cho làm việc đó. Đăng nhập lại cũng vô ích, phải được cấp quyền. ¶ Ví dụ: chưa đăng nhập mà gọi \`GET /api/orders\` thì 401. User thường gọi \`DELETE /api/users/7\` thì 403. ¶ Trong Spring Security: 401 do \`AuthenticationEntryPoint\` trả, 403 do \`AccessDeniedHandler\` trả. ¶ Có nơi trả 404 thay cho 403 để người lạ không biết dữ liệu đó có tồn tại.
 ? Khi nào trả 400, 404, 409, 422, 500?
 ! 400: request sai, thiếu field hoặc sai định dạng. ¶ 404: không tìm thấy. ¶ 409: đụng với trạng thái hiện tại, ví dụ email đã có, đơn đã được người khác duyệt. ¶ 422: đúng định dạng nhưng nội dung không hợp lệ. Nhiều dự án dùng 400 cho cả trường hợp này, quan trọng là thống nhất. ¶ 500: lỗi phía server.
 * Luồng đăng nhập bằng JWT trong Spring Security?
@@ -333,7 +333,7 @@ window.BANK=`
 ? Ví dụ vi phạm nguyên tắc Liskov?
 ! \`Square\` kế thừa \`Rectangle\`: đặt chiều rộng làm đổi luôn chiều cao, code dùng \`Rectangle\` bị sai. Ví dụ khác: lớp con ném \`UnsupportedOperationException\` cho method của lớp cha. Nên tách interface hoặc dùng composition.
 ? Factory và Builder khác nhau thế nào?
-! Factory quyết định tạo loại object nào và giấu class cụ thể. Builder tạo một object phức tạp theo từng bước, hợp khi có nhiều tham số tùy chọn.
+! Factory trả lời câu "tạo loại nào": đưa vào \`"MOMO"\` thì nhận về \`MomoPayment\`, nơi gọi chỉ biết interface \`Payment\`. ¶ Builder trả lời câu "tạo thế nào": một object nhiều tham số, đặt từng cái rồi \`build()\`, ví dụ \`User.builder().name("An").age(25).build()\`. Dễ đọc hơn constructor 8 tham số và kiểm tra được trước khi tạo. ¶ Gặp hằng ngày: \`BeanFactory\` của Spring, \`@Builder\` của Lombok, \`HttpRequest.newBuilder()\`. ¶ Hai cái dùng chung được: factory chọn loại, bên trong dùng builder để ráp.
 ? Proxy và Decorator khác nhau thế nào?
 ! Cấu trúc giống nhau, đều bọc object cùng interface. Proxy kiểm soát việc truy cập: transaction, phân quyền, lazy load. Decorator thêm tính năng và xếp chồng được, ví dụ \`BufferedInputStream\` bọc \`FileInputStream\`.
 ? Spring đang dùng những pattern nào?

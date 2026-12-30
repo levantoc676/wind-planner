@@ -77,3 +77,9 @@ Cuối | Vân tay, camera | Nhiều hãng, khó thử hết
 - [ ] Cài Windows mới, rút mạng, chạy công cụ, có Wi-Fi
 - [ ] Thử trên ít nhất 3 máy khác hãng
 - [ ] Cài lỗi thì quay lại được trạng thái trước
+
+---
+
+**Tài liệu tham khảo:** [PnPUtil, ví dụ lệnh](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/pnputil-examples)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

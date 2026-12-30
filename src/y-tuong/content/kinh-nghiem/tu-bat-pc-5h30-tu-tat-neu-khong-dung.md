@@ -196,3 +196,9 @@ Xem hãng mainboard: PowerShell chạy `Get-CimInstance Win32_BaseBoard | Select
 | Dell / HP / Lenovo | F2 / F10 / F1 | Power Management → Auto On Time |
 
 Laptop thường không có hẹn giờ bật trong BIOS → chỉ dùng được Task Scheduler với tuỳ chọn *Wake the computer to run this task* (máy phải đang Sleep/Hibernate và cắm sạc).
+
+---
+
+**Tài liệu tham khảo:** [Powercfg](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

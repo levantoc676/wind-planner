@@ -1,12 +1,59 @@
 {
-  "note": "",
+  "note": "Thực đơn gợi ý, chưa phải thực đơn thật của nhà mình. Đổi món thoải mái. Công thức có sẵn: đậu phụ sốt cà chua, canh sườn non.",
   "days": [
-    { "day": "Thứ 2", "dishes": [] },
-    { "day": "Thứ 3", "dishes": [] },
-    { "day": "Thứ 4", "dishes": [] },
-    { "day": "Thứ 5", "dishes": [] },
-    { "day": "Thứ 6", "dishes": [] },
-    { "day": "Thứ 7", "dishes": [] },
-    { "day": "Chủ nhật", "dishes": [] }
+    {
+      "day": "Thứ 2",
+      "dishes": [
+        "Đậu phụ sốt cà chua",
+        "Thịt băm rang",
+        "Canh cải nấu gừng"
+      ]
+    },
+    {
+      "day": "Thứ 3",
+      "dishes": [
+        "Cá rô phi rán",
+        "Rau muống xào tỏi",
+        "Canh cà chua trứng"
+      ]
+    },
+    {
+      "day": "Thứ 4",
+      "dishes": [
+        "Canh sườn non khoai lang, bí đỏ, cà rốt",
+        "Trứng đúc thịt",
+        "Dưa chuột chẻ"
+      ]
+    },
+    {
+      "day": "Thứ 5",
+      "dishes": [
+        "Gà rang gừng",
+        "Bắp cải luộc",
+        "Nước luộc bắp cải dầm cà chua"
+      ]
+    },
+    {
+      "day": "Thứ 6",
+      "dishes": [
+        "Tôm rang thịt ba chỉ",
+        "Mướp xào giá",
+        "Canh rau ngót thịt băm"
+      ]
+    },
+    {
+      "day": "Thứ 7",
+      "dishes": [
+        "Bún chả nướng nồi chiên",
+        "Rau sống, nem"
+      ]
+    },
+    {
+      "day": "Chủ nhật",
+      "dishes": [
+        "Lẩu gà nấm",
+        "Rau cải, đậu phụ, mì"
+      ]
+    }
   ]
 }

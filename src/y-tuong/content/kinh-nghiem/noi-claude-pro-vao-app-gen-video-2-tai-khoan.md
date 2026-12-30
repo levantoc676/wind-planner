@@ -93,3 +93,9 @@ Dùng chung quota với lúc chat | Tách riêng, đặt được hạn mức ti
 - Giá tham khảo (12/2026): Sonnet 5.5 $2 vào / $10 ra mỗi triệu token; Haiku 5.5 $0.10 / $0.50.
 - Một kịch bản ~1.000 token vào + 1.500 ra ≈ $0.02 với Sonnet, ≈ $0.001 với Haiku (~$1 cho 1.000 kịch bản).
 - Lưu key trong biến môi trường / `.env` (có trong `.gitignore`), không push lên GitHub, không để ở frontend.
+
+---
+
+**Tài liệu tham khảo:** [claude -p](https://code.claude.com/docs/en/headless) · [Dùng nhiều tài khoản](https://code.claude.com/docs/en/authentication)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

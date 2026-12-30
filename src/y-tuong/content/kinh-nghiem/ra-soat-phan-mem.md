@@ -81,3 +81,9 @@ Mở *Task Manager → Startup apps*, đặt **Disable** cho những phần mề
   - `docker system prune -a` dọn image và container không dùng.
   - Thư mục `node_modules` và `target` cũ của các project bỏ dở.
 - **Không cài phần mềm "cleaner"** (CCleaner…): Windows đã tự làm đủ, mà các phần mềm này hay đi kèm quảng cáo.
+
+---
+
+**Tài liệu tham khảo:** [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

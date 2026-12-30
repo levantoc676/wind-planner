@@ -68,3 +68,9 @@ public void guiNhac() {
 - [ ] Ba kiểu giờ đều nhắc đúng
 - [ ] Nút Xong và Nhắc lại hoạt động
 - [ ] Tắt bot rồi bật lại, lời nhắc vẫn còn
+
+---
+
+**Tài liệu tham khảo:** [Telegram Bot API](https://core.telegram.org/bots/api) · [Tạo bot đầu tiên, ví dụ Java](https://core.telegram.org/bots/tutorial)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

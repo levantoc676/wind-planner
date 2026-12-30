@@ -173,3 +173,9 @@ CREATE INDEX idx_orders_email_hash ON orders USING hash(email);
 
 ## Áp dụng
 Dùng lại cho dự án bán vé tàu Tết: bảng vé / đơn đặt chỗ cần index nào cho query "tìm chuyến theo ga đi – ga đến – ngày", và đo bằng `EXPLAIN ANALYZE` trước khi load test.
+
+---
+
+**Tài liệu tham khảo:** [PostgreSQL: B-Tree](https://www.postgresql.org/docs/current/btree.html) · [Index nhiều cột](https://www.postgresql.org/docs/current/indexes-multicolumn.html) · [Index Only Scan](https://www.postgresql.org/docs/current/indexes-index-only-scans.html)
+
+Bài tự ghi, không chép từ một bài có sẵn. Các link trên là tài liệu của nhà phát hành để tra thêm.

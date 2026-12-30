@@ -57,3 +57,7 @@ Hướng dẫn tôi [việc cần làm]. Đưa toàn bộ hướng dẫn vào m�
 3. Mục "Ghi chú lỗi".
 Trong chat chỉ trả lời ngắn. Khi tôi báo "xong step X" hoặc sửa xong lỗi: cập nhật doc và cho tôi biết bước tiếp theo.
 ```
+
+---
+
+**Nguồn:** ghi chép riêng, không có bài gốc để dẫn link.

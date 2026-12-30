@@ -66,3 +66,7 @@ Khi mang máy ra quán sửa hay vệ sinh, mình không thể ngồi canh suố
 - Một số ổ (nhất là ổ qua cổng USB/RAID) không báo nhiệt độ hoặc % hao mòn qua Windows. Khi đó có thể bổ sung bằng **CrystalDiskInfo**.
 - "Giờ đã chạy" của ổ cứng tăng nhiều bất thường sau khi nhận về nghĩa là máy đã được bật khá lâu ở quán.
 - Ổ USB đang chứa script được bỏ qua để không làm nhiễu kết quả so sánh.
+
+---
+
+**Nguồn:** ghi chép riêng, không có bài gốc để dẫn link.
