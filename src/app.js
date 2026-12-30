@@ -3351,7 +3351,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
 
   // ---------- Sidebar & phím tắt ----------
-  document.querySelectorAll(".nav button, #duoi button").forEach(b => b.addEventListener("click", () => { closeUserMenu(); switchView(b.dataset.view); }));
+  document.querySelectorAll(".nav button, #duoi button").forEach(b => b.addEventListener("click", () => { closeUserMenu(); b.dataset.url ? openExternal(b.dataset.url) : switchView(b.dataset.view); }));
   const userMenu = $("#userMenu"), userChip = $("#userChip");
   function closeUserMenu() { userMenu.hidden = true; userChip.setAttribute("aria-expanded", "false"); }
   userChip.addEventListener("click", () => { userMenu.hidden = !userMenu.hidden; userChip.setAttribute("aria-expanded", String(!userMenu.hidden)); });

@@ -150,7 +150,7 @@ window.WindGop = ctx => {
   function hub() {
     const o = (v, t, p) => `<button class="hub-o" data-act="moTrang" data-id="${v}">${icon(v)}<span><b>${t}</b><small>${p}</small></span></button>`;
     main.innerHTML = `<div class="page">${H1("Học tập", "Môn học và công cụ")}<div class="hub">
-      ${o("java", "Phỏng vấn Java", "Lịch học, câu hỏi, thi thử")}${o("sd", "System Design", "Bài học từng bước và khóa Git")}${o("road", "Lộ trình AIE", "24 tuần, 7 chặng, có ghi chú tiếng Việt")}${o("study", "Môn học", "Môn tự tạo, nhiệm vụ, buổi học")}
+      ${o("java", "Phỏng vấn Java", "Lịch học, câu hỏi, thi thử")}<button class="hub-o" data-act="gLinkOpen" data-url="${esc($('.sidebar [data-view="hoi"]').dataset.url)}">${icon("hoi")}<span><b>Phỏng vấn thử Java ↗</b><small>Claude hỏi từng câu, chấm điểm, ghi lỗi sai</small></span></button>${o("sd", "System Design", "Bài học từng bước và khóa Git")}${o("road", "Lộ trình AIE", "24 tuần, 7 chặng, có ghi chú tiếng Việt")}${o("study", "Môn học", "Môn tự tạo, nhiệm vụ, buổi học")}
       ${o("notes", "Ghi chú", "Ghi nhanh và tìm lại")}${o("habits", "Thói quen", "Tick mỗi ngày")}${o("focus", "Tập trung", "Pomodoro")}${o("money", "Chi tiêu", "Thu chi trong tháng")}${o("settings", "Cài đặt", "Giao diện, sao lưu, tài khoản")}</div></div>`;
   }
 
