@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Các lệnh Claude Code cần biết</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Các lệnh Claude Code cần biết</h1>
+<p class="meta">nghenhandev · 17 video, mỗi video khoảng 1 phút</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/playlist?list=PLCGWStO-BdfA">Xem video gốc ↗</a></p>
+<p>Bảng tra cho danh sách phát 17 video ngắn tiếng Việt. Phần giải thích lấy theo <strong>tài liệu chính thức của Claude Code</strong> (xem ngày 30/12/2026) và tên bài, không phải lời trong video.</p>
+<h2>Tóm tắt</h2>
+<p>Mỗi video chỉ dạy một lệnh. Đọc bảng này trước để biết lệnh nào giải quyết việc gì, rồi xem video khi cần nhìn thao tác thật.</p>
+<h2>Học ngay buổi đầu</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Bài</th>
+<th>Lệnh</th>
+<th>Làm gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Cài đặt</td>
+<td>Cài Claude Code</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>/init</code></td>
+<td>Tạo file CLAUDE.md cho dự án</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Hỏi bình thường</td>
+<td>Nhờ giải thích code có sẵn</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>/plan</code></td>
+<td>Bắt Claude viết kế hoạch trước khi làm</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>/permissions</code></td>
+<td>Đặt lệnh nào được chạy, phải hỏi, hoặc bị cấm</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>/diff</code></td>
+<td>Xem các thay đổi trong thư mục làm việc</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>/rewind</code></td>
+<td>Quay cuộc chat hoặc code về mốc trước</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Giữ phiên làm việc gọn</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Bài</th>
+<th>Lệnh</th>
+<th>Làm gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td><code>/context</code></td>
+<td>Xem cái gì đang chiếm context</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>/compact</code></td>
+<td>Tóm tắt hội thoại, vẫn làm tiếp việc đó</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>/clear</code></td>
+<td>Mở hội thoại mới, context trống</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>/resume</code></td>
+<td>Mở lại phiên cũ</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>/memory</code></td>
+<td>Sửa CLAUDE.md, xem và bật tắt ghi nhớ tự động</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Khi có lỗi</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Bài</th>
+<th>Lệnh</th>
+<th>Làm gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9</td>
+<td><code>/doctor</code></td>
+<td>Kiểm tra cài đặt và đề xuất cách sửa</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>/debug</code></td>
+<td>Bật log và tìm nguyên nhân trong phiên đang chạy</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Khi đã quen</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Bài</th>
+<th>Lệnh</th>
+<th>Làm gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td><code>/model</code></td>
+<td>Đổi model</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>/effort</code></td>
+<td>Chỉnh mức suy luận</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>/branch</code></td>
+<td>Rẽ nhánh hội thoại và chuyển sang nhánh mới</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>/fork</code></td>
+<td>Chép hội thoại sang phiên chạy nền, còn bạn làm tiếp ở đây</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Demo</td>
+<td>Làm một trang web trong 60 giây</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Dễ nhầm</h2>
+<ul>
+<li><strong><code>/clear</code> và <code>/compact</code>:</strong> đổi việc thì <code>/clear</code>, làm tiếp việc cũ mà context đầy thì <code>/compact</code>.</li>
+<li><strong><code>/branch</code> và <code>/fork</code>:</strong> <code>/branch</code> đưa bạn sang nhánh mới. <code>/fork</code> để bản sao chạy nền.</li>
+<li><strong><code>/rewind</code> và Git:</strong> <code>/rewind</code> tiện khi vừa sửa sai, nhưng không thay được commit.</li>
+<li><strong><code>/doctor</code> và <code>/debug</code>:</strong> cài đặt hỏng thì <code>/doctor</code>, đang chạy bị lỗi thì <code>/debug</code>.</li>
+</ul>
+<h2>Cách học</h2>
+<p>Mở một dự án Java cũ, chạy lần lượt: <code>/init</code>, hỏi giải thích một luồng, <code>/plan</code> cho một thay đổi nhỏ, <code>/diff</code>, <code>/rewind</code>. Năm lệnh này đủ dùng cho tuần đầu.</p>
+</main>
+</body>
+</html>

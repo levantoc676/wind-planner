@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dive into LLMs, chương 2: prompt và chuỗi suy luận</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Dive into LLMs, chương 2: prompt và chuỗi suy luận</h1>
+<p class="meta">Lordog và nhóm ĐH Giao thông Thượng Hải · tiếng Trung</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/Lordog/dive-into-llms/tree/main/documents/chapter2">Mở chương gốc ↗</a></p>
+<p>Ghi chú tự viết lại bằng tiếng Việt, ví dụ đổi sang hóa đơn cho sát việc của bạn.</p>
+<h2>Tóm tắt</h2>
+<p>Có ba cách ra đề cho model: chỉ nêu yêu cầu, kèm vài ví dụ mẫu, hoặc bảo nó làm từng bước. Chương này cho bạn thử cả ba rồi so kết quả.</p>
+<h2>Ý chính</h2>
+<h3>1. Zero-shot: chỉ nêu yêu cầu</h3>
+<p>Dùng khi việc phổ biến và dễ hiểu. Nhanh, ít token, nhưng định dạng trả về dễ thay đổi.</p>
+<pre><code>Lấy tên người bán và tổng tiền trong đoạn sau. Trả về JSON.
+</code></pre>
+<h3>2. Few-shot: kèm ví dụ mẫu</h3>
+<p>Model bắt chước định dạng và cách xử lý trong ví dụ. Hợp với việc có quy ước riêng.</p>
+<pre><code>Đoạn: &quot;Cty An Phát, tổng cộng 1.100.000đ&quot;
+Kết quả: {&quot;ban&quot;: &quot;Cty An Phát&quot;, &quot;tong&quot;: 1100000}
+
+Đoạn: &quot;Cửa hàng Minh, không ghi tổng&quot;
+Kết quả: {&quot;ban&quot;: &quot;Cửa hàng Minh&quot;, &quot;tong&quot;: null}
+
+Đoạn: &quot;&lt;đoạn cần đọc&gt;&quot;
+Kết quả:
+</code></pre>
+<p>Ví dụ thứ hai quan trọng nhất: nó dạy model trả <code>null</code> thay vì tự bịa số.</p>
+<h3>3. Chain of Thought: làm từng bước</h3>
+<p>Yêu cầu model chia bài toán thành các bước nhỏ trước khi chốt đáp án. Hợp với bài nhiều phép tính hoặc nhiều điều kiện.</p>
+<h3>4. Program of Thought: để code tính</h3>
+<p>Thay vì tự tính, model viết code, máy chạy code. Với tiền và thuế, đây là cách nên dùng.</p>
+<pre><code class="language-python">tien_hang = 1_000_000
+thue = tien_hang * 10 // 100
+tong = tien_hang + thue
+</code></pre>
+<h3>5. Self-consistency: hỏi nhiều lần, lấy đa số</h3>
+<p>Đặt temperature lớn hơn 0, hỏi cùng một câu nhiều lần, chọn đáp án xuất hiện nhiều nhất. Chi phí tăng theo số lần hỏi, nên chỉ dùng cho câu quan trọng.</p>
+<h2>Bài thực hành</h2>
+<p>Mất khoảng một buổi tối, làm trong tuần 2.</p>
+<ol>
+<li>Lấy 10 đoạn hóa đơn giả, tự ghi đáp án đúng.</li>
+<li>Viết 3 prompt: zero-shot, few-shot, few-shot có làm từng bước.</li>
+<li>Chạy cả 10 đoạn cho mỗi prompt, đếm số câu đúng.</li>
+<li>Cố tình sửa một ví dụ mẫu thành sai rồi chạy lại. Ghi điểm thay đổi thế nào.</li>
+<li>Lập bảng: prompt, số câu đúng, số token. Chọn một bản và viết lý do.</li>
+</ol>
+<h2>Tự kiểm tra</h2>
+<ul>
+<li><strong>Vì sao phải có ví dụ thiếu dữ liệu?</strong> Để model biết trả về rỗng, không bịa.</li>
+<li><strong>Khi nào không cần bảo model làm từng bước?</strong> Khi việc đơn giản, hoặc khi dùng model suy luận vì nó đã tự làm.</li>
+<li><strong>Tính thuế nên để ai làm?</strong> Để code làm. Model chỉ đọc số.</li>
+</ul>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Code mẫu trong README bị dính dòng ở vài chỗ, chép nguyên có thể lỗi. Hãy mở file notebook để đối chiếu.</li>
+<li>Bài gốc gọi Qwen của Alibaba. Bạn dùng Claude API đã học ở mục trước là được.</li>
+<li>Lời giải thích từng bước nghe hợp lý chưa chắc đáp án đúng. Vẫn phải chấm bằng đáp án.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Trung</th>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>提示词</td>
+<td>Prompt</td>
+<td>Lời yêu cầu gửi cho model</td>
+</tr>
+<tr>
+<td>零样本</td>
+<td>Zero-shot</td>
+<td>Không kèm ví dụ</td>
+</tr>
+<tr>
+<td>少样本</td>
+<td>Few-shot</td>
+<td>Kèm vài ví dụ</td>
+</tr>
+<tr>
+<td>思维链</td>
+<td>Chain of Thought</td>
+<td>Chuỗi suy luận từng bước</td>
+</tr>
+<tr>
+<td>自洽性</td>
+<td>Self-consistency</td>
+<td>Hỏi nhiều lần, lấy đa số</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hybrid search trong RAG</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Hybrid search trong RAG</h1>
+<p class="meta">Yash Patil · 28:55</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=D8LmsEOJvPI">Xem video gốc ↗</a></p>
+<p>Ghi chú từ video "Hybrid Search in RAG Explained: BM25 + Semantic Search + RRF".</p>
+<h2>Tóm tắt</h2>
+<p>Tìm theo từ khóa giỏi mã lỗi và tên riêng nhưng không hiểu ý. Tìm theo ngữ nghĩa thì ngược lại. Hybrid search chạy cả hai rồi gộp bằng RRF, một công thức chỉ dùng thứ hạng nên không cần quy đổi điểm.</p>
+<h2>Ý chính</h2>
+<h3>1. Hai kiểu tìm (<a target="_blank" rel="noopener" href="https://youtu.be/D8LmsEOJvPI?t=128">2:08</a>)</h3>
+<div class="tb"><table>
+<thead>
+<tr>
+<th></th>
+<th>Từ khóa (sparse)</th>
+<th>Ngữ nghĩa (dense)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dữ liệu</td>
+<td>Vector nhiều số 0</td>
+<td>Vector dày số</td>
+</tr>
+<tr>
+<td>Giỏi</td>
+<td>Mã lỗi, lệnh, tên riêng</td>
+<td>Câu hỏi diễn đạt tự do</td>
+</tr>
+<tr>
+<td>Kém</td>
+<td>"Làm sao gửi traffic vào pod"</td>
+<td>"error 03"</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2. TF-IDF, nền của BM25 (<a target="_blank" rel="noopener" href="https://youtu.be/D8LmsEOJvPI?t=762">12:42</a>)</h3>
+<ul>
+<li><strong>IDF:</strong> từ càng hiếm trong kho tài liệu thì càng quan trọng.</li>
+<li><strong>TF:</strong> từ xuất hiện nhiều trong một đoạn thì đoạn đó càng liên quan.</li>
+<li>Điểm của đoạn là tổng TF nhân IDF của các từ trong câu hỏi (<a target="_blank" rel="noopener" href="https://youtu.be/D8LmsEOJvPI?t=1136">18:56</a>).</li>
+<li>BM25 là bản cải tiến của ý tưởng này.</li>
+</ul>
+<p>Điểm yếu: đoạn lặp lại nhiều từ phổ biến vẫn có thể xếp cao, dù thiếu từ quan trọng nhất <a target="_blank" rel="noopener" href="https://youtu.be/D8LmsEOJvPI?t=1263">21:03</a>.</p>
+<h3>3. Tìm ngữ nghĩa (<a target="_blank" rel="noopener" href="https://youtu.be/D8LmsEOJvPI?t=1327">22:07</a>)</h3>
+<ul>
+<li>Đổi câu hỏi thành vector rồi lấy các đoạn ở gần nhất.</li>
+</ul>
+<h3>4. Gộp bằng RRF (<a target="_blank" rel="noopener" href="https://youtu.be/D8LmsEOJvPI?t=1457">24:17</a>)</h3>
+<pre><code class="language-text">điểm RRF = 1/(60 + hạng ở danh sách 1) + 1/(60 + hạng ở danh sách 2)
+</code></pre>
+<p>Ví dụ: đoạn A đứng thứ 2 và thứ 1, được 1/62 + 1/61 = 0,0325. Đoạn B đứng thứ 1 và thứ 3, được 1/61 + 1/63 = 0,0323. A thắng vì xếp tốt ở <strong>cả hai</strong> danh sách.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li><strong>Ví dụ tính IDF trong video bị sai</strong> (<a target="_blank" rel="noopener" href="https://youtu.be/D8LmsEOJvPI?t=1015">16:55</a>). Anh viết công thức có log nhưng khi tính lại chỉ chia, ra 2 và 10. Đúng ra phải lấy log của 2 và của 10. Kết luận "từ hiếm có điểm cao hơn" thì vẫn đúng.</li>
+<li>Video không có code.</li>
+<li>Tiếng Việt nên tách từ trước khi tìm từ khóa, ví dụ gộp "hóa đơn" thành một cụm.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sparse / dense</td>
+<td>Thưa / dày</td>
+</tr>
+<tr>
+<td>Corpus</td>
+<td>Toàn bộ kho tài liệu</td>
+</tr>
+<tr>
+<td>Document frequency</td>
+<td>Số tài liệu chứa từ đó</td>
+</tr>
+<tr>
+<td>RRF</td>
+<td>Gộp nhiều bảng xếp hạng theo thứ hạng</td>
+</tr>
+<tr>
+<td>Reranker</td>
+<td>Model chấm lại kết quả</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

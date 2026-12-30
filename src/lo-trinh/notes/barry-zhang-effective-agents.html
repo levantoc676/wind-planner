@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xây agent hiệu quả</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Xây agent hiệu quả</h1>
+<p class="meta">AI Engineer (Barry Zhang, Anthropic) · 15:08</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=D7_ipDqhtwk">Xem video gốc ↗</a></p>
+<p>Ghi chú từ bài nói "How We Build Effective Agents" của Barry Zhang.</p>
+<h2>Tóm tắt</h2>
+<p>Ba lời khuyên: đừng dùng agent cho mọi việc, giữ agent thật đơn giản, và đặt mình vào góc nhìn của agent khi sửa lỗi. Nếu vẽ được hết các bước ra giấy thì viết workflow cố định, vừa rẻ vừa dễ kiểm soát.</p>
+<h2>Ý chính</h2>
+<h3>1. Từ một lần gọi đến agent (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=64">1:04</a>)</h3>
+<ul>
+<li><strong>Một lần gọi model:</strong> tóm tắt, phân loại, trích dữ liệu.</li>
+<li><strong>Workflow:</strong> nhiều lần gọi theo luồng định sẵn.</li>
+<li><strong>Agent:</strong> tự quyết bước tiếp theo dựa vào kết quả vừa nhận. Mạnh hơn, nhưng chi phí, độ trễ và hậu quả khi sai cũng tăng.</li>
+</ul>
+<h3>2. Bốn câu hỏi trước khi dùng agent (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=129">2:09</a>)</h3>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Câu hỏi</th>
+<th>Nên dùng agent khi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Việc có mơ hồ, khó vẽ hết nhánh không?</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Kết quả có đáng tiền token không?</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Model đã làm tốt các bước then chốt chưa?</td>
+<td>Rồi</td>
+</tr>
+<tr>
+<td>Sai có dễ phát hiện và sửa không?</td>
+<td>Có</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Ví dụ của anh: ngân sách khoảng 10 cent mỗi việc chỉ đủ 30 đến 50 nghìn token, nên dùng workflow (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=196">3:16</a>).</li>
+<li>Sai mà khó phát hiện thì giới hạn agent ở quyền đọc, hoặc thêm người duyệt (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=264">4:24</a>).</li>
+<li>Viết code là việc hợp với agent, vì kết quả kiểm tra được bằng test và CI.</li>
+</ul>
+<h3>3. Agent chỉ có ba phần (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=325">5:25</a>)</h3>
+<ol>
+<li>Môi trường agent làm việc.</li>
+<li>Bộ công cụ.</li>
+<li>System prompt: mục tiêu, giới hạn, cách hành xử.</li>
+</ol>
+<p>Rồi gọi model trong vòng lặp. Chỉnh ba phần này trước, tối ưu sau. Các agent rất khác nhau của nhóm anh dùng gần như cùng một bộ code.</p>
+<h3>4. Tối ưu sau khi đã chạy đúng (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=451">7:31</a>)</h3>
+<ul>
+<li>Lưu cache để giảm chi phí, gọi công cụ song song để giảm chờ, hiện tiến độ để người dùng tin.</li>
+</ul>
+<h3>5. Nghĩ như agent (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=517">8:37</a>)</h3>
+<ul>
+<li>Agent chỉ biết những gì nằm trong context. Thử tự làm nhiệm vụ mà chỉ được xem đúng phần đó, bạn sẽ thấy ngay nó thiếu gì.</li>
+<li>Nhờ Claude đọc system prompt, mô tả công cụ và cả lượt chạy, rồi hỏi chỗ nào mơ hồ, vì sao nó quyết định như vậy (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=647">10:47</a>).</li>
+</ul>
+<h3>6. Câu hỏi còn mở (<a target="_blank" rel="noopener" href="https://youtu.be/D7_ipDqhtwk?t=712">11:52</a>)</h3>
+<ul>
+<li>Kiểm soát ngân sách của agent, công cụ tự cải tiến, và cách nhiều agent nói chuyện với nhau.</li>
+</ul>
+<h2>Áp dụng cho roadmap</h2>
+<ul>
+<li><strong>Agent hóa đơn:</strong> các bước đã rõ, nên phần lớn là workflow.</li>
+<li><strong>Agent quản lý lịch:</strong> người dùng nói tự do, nên hợp với agent hơn.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workflow</td>
+<td>Luồng gọi model định sẵn</td>
+</tr>
+<tr>
+<td>Trajectory</td>
+<td>Chuỗi bước agent đã đi qua</td>
+</tr>
+<tr>
+<td>Human in the loop</td>
+<td>Có người duyệt ở giữa</td>
+</tr>
+<tr>
+<td>Read-only</td>
+<td>Chỉ được đọc</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

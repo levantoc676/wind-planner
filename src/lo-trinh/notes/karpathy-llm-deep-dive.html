@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM như ChatGPT được tạo ra thế nào</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>LLM như ChatGPT được tạo ra thế nào</h1>
+<p class="meta">Andrej Karpathy · 3:31:24</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Xem video gốc ↗</a></p>
+<p>Ghi chú từ video "Deep Dive into LLMs like ChatGPT" của Andrej Karpathy. Video không cần biết toán.</p>
+<h2>Tóm tắt</h2>
+<p>Một LLM được tạo qua ba giai đoạn, giống cách học một cuốn sách giáo khoa. Đầu tiên đọc rất nhiều (pre-training), sau đó xem bài giải mẫu (supervised fine-tuning), cuối cùng tự làm bài tập (reinforcement learning). Hiểu ba giai đoạn này sẽ giải thích được vì sao model giỏi nhiều việc khó nhưng lại bịa thông tin hoặc đếm sai chữ. Lời khuyên của ông: coi nó là công cụ, luôn kiểm tra lại, và bạn chịu trách nhiệm cho kết quả.</p>
+<h2>Ba giai đoạn</h2>
+<pre><code class="language-text">Pre-training        đọc internet            -&gt; base model (đoán chữ tiếp theo)
+        |
+Fine-tuning (SFT)   học hội thoại mẫu       -&gt; trợ lý biết trả lời
+        |
+RL                  tự giải, giữ cách đúng  -&gt; model biết suy luận
+</code></pre>
+<h2>Ý chính</h2>
+<h3>1. Dữ liệu (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=60">1:00</a>)</h3>
+<ul>
+<li>Dữ liệu lấy từ internet rồi lọc rất kỹ. Bộ FineWeb làm ví dụ còn khoảng 44 TB chữ, tương đương 15 nghìn tỷ token.</li>
+</ul>
+<h3>2. Token (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=467">7:47</a>)</h3>
+<ul>
+<li>Model không đọc từng chữ cái mà đọc token, tức là các mẩu chữ. Mỗi token ứng với một con số.</li>
+<li>Thử xem câu của bạn bị cắt thế nào tại tiktokenizer.vercel.app.</li>
+</ul>
+<h3>3. Mạng nơ-ron đoán token tiếp theo (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=867">14:27</a>)</h3>
+<ul>
+<li>Đầu vào là dãy token, đầu ra là xác suất cho token kế tiếp. Huấn luyện là chỉnh tham số để đoán ngày càng khớp dữ liệu.</li>
+<li>Khi chạy, model chọn token theo xác suất, nên cùng câu hỏi có thể ra câu trả lời khác nhau (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=1561">26:01</a>).</li>
+</ul>
+<h3>4. Base model chưa phải trợ lý (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=2572">42:52</a>)</h3>
+<ul>
+<li>Nó chỉ viết tiếp văn bản kiểu internet. Karpathy ví tham số của model như một file nén mất dữ liệu của internet: nhớ mang máng, không nhớ chính xác.</li>
+<li>Đưa vài ví dụ mẫu vào prompt thì base model cũng làm theo được. Đó là few-shot.</li>
+</ul>
+<h3>5. Dạy thành trợ lý (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=3666">1:01:06</a>)</h3>
+<ul>
+<li>Người gán nhãn viết các hội thoại mẫu theo tài liệu hướng dẫn, model học bắt chước.</li>
+<li>Vì vậy câu trả lời giống như mô phỏng một người gán nhãn có chuyên môn, không phải một trí tuệ thần kỳ.</li>
+</ul>
+<h3>6. Vì sao model bịa (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=4832">1:20:32</a>)</h3>
+<ul>
+<li>Dữ liệu mẫu toàn câu trả lời tự tin, nên gặp cái tên không có thật model vẫn trả lời tự tin.</li>
+<li>Cách giảm thứ nhất: dạy model nói "không biết" với những câu nó thật sự không biết.</li>
+<li>Cách giảm thứ hai: cho dùng công cụ như tìm kiếm web để lấy thông tin mới.</li>
+</ul>
+<h3>7. Trí nhớ mờ và trí nhớ làm việc (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=5978">1:39:38</a>)</h3>
+<ul>
+<li><strong>Tham số</strong> là thứ đọc từ lâu, nhớ mờ.</li>
+<li><strong>Context window</strong> là thứ đang nằm trước mắt, dùng được ngay.</li>
+<li>Muốn tóm tắt một chương sách thì dán chương đó vào, đừng bắt model tự nhớ. Đây cũng là lý do RAG có ích.</li>
+</ul>
+<h3>8. Hỏi "bạn là model nào" không đáng tin (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=6106">1:41:46</a>)</h3>
+<ul>
+<li>Model không tự biết mình là ai. Nó chỉ trả lời đúng khi được dạy riêng hoặc được ghi trong system prompt.</li>
+</ul>
+<h3>9. Model cần token để suy nghĩ (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=6416">1:46:56</a>)</h3>
+<ul>
+<li>Mỗi token chỉ có một lượng tính toán giới hạn. Bắt trả lời ngay một con số thì dễ sai. Cho viết từng bước thì đúng hơn.</li>
+<li>Tính toán, đếm thì bảo "use code" để model viết và chạy code thay vì tính nhẩm (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=6938">1:55:38</a>).</li>
+</ul>
+<h3>10. Giỏi không đều (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=7271">2:01:11</a>)</h3>
+<ul>
+<li>Kém đánh vần vì nhìn token chứ không nhìn chữ cái. Ví dụ nổi tiếng là đếm chữ r trong "strawberry".</li>
+<li>Có thể giải bài khó nhưng lại nói 9.11 lớn hơn 9.9. Ông gọi đây là năng lực kiểu phô mai Thụy Sĩ: nhìn chung chắc chắn nhưng có những lỗ thủng bất ngờ.</li>
+</ul>
+<h3>11. Reinforcement learning (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=8082">2:14:42</a>)</h3>
+<ul>
+<li>Cho model giải một bài rất nhiều lần, giữ lại các cách ra đáp án đúng rồi học từ đó.</li>
+<li>Từ đây model tự học cách thử lại và kiểm tra lại, điều bài báo DeepSeek-R1 mô tả công khai (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=8867">2:27:47</a>).</li>
+<li>AlphaGo từng đi nước 37 mà gần như không người nào đi. RL có thể tìm ra cách con người chưa nghĩ tới (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=9727">2:42:07</a>).</li>
+</ul>
+<h3>12. RLHF (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=10106">2:48:26</a>)</h3>
+<ul>
+<li>Dùng cho việc không có đáp án đúng sai rõ ràng, như viết truyện cười. Người xếp hạng vài câu trả lời, một model khác học theo cách chấm đó.</li>
+<li>Lợi: xếp hạng dễ hơn tự viết, nên dữ liệu tốt hơn.</li>
+<li>Hại: model chấm điểm chỉ mô phỏng con người và có thể bị đánh lừa, nên không chạy mãi được.</li>
+</ul>
+<h3>13. Sắp tới và cách theo dõi (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=11379">3:09:39</a>)</h3>
+<ul>
+<li>Ông dự đoán model xử lý cả âm thanh, hình ảnh, và agent làm việc dài hơn dưới sự giám sát của người.</li>
+<li>Muốn chạy model nhỏ trên máy mình thì thử LM Studio (<a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=11914">3:18:34</a>).</li>
+</ul>
+<h2>Áp dụng ngay khi làm app AI</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Điều đã học</th>
+<th>Việc nên làm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tham số chỉ nhớ mờ</td>
+<td>Đưa tài liệu vào context, trích nguồn</td>
+</tr>
+<tr>
+<td>Tính nhẩm hay sai</td>
+<td>Để code cộng tiền, đối chiếu tổng</td>
+</tr>
+<tr>
+<td>Cần token để nghĩ</td>
+<td>Cho suy luận trước, kết quả sau cùng</td>
+</tr>
+<tr>
+<td>Trả lời có ngẫu nhiên</td>
+<td>Chạy nhiều mẫu, đo bằng eval</td>
+</tr>
+<tr>
+<td>Giỏi không đều</td>
+<td>Luôn có người kiểm tra việc quan trọng</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Những chỗ cần cẩn thận</h2>
+<ul>
+<li>Video quay đầu năm 2025. Cách model được tạo ra vẫn đúng, nhưng tên model, giá và danh sách "model tốt nhất" đã cũ.</li>
+<li>Vài lỗi ví dụ trong video có thể không còn xảy ra với model mới.</li>
+</ul>
+<h2>Chia buổi học</h2>
+<ol>
+<li><a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=0">0:00 đến 59:23</a>: dữ liệu, token, base model.</li>
+<li><a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=3563">59:23 đến 2:07:28</a>: trợ lý, vì sao bịa, cách suy nghĩ. Đây là phần có ích nhất cho người làm app.</li>
+<li><a target="_blank" rel="noopener" href="https://youtu.be/7xTGNNLPyMI?t=7648">2:07:28 đến hết</a>: RL, RLHF, tổng kết.</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pre-training</td>
+<td>Huấn luyện trên lượng lớn văn bản</td>
+</tr>
+<tr>
+<td>Base model</td>
+<td>Model chỉ biết viết tiếp văn bản</td>
+</tr>
+<tr>
+<td>SFT</td>
+<td>Dạy theo hội thoại mẫu</td>
+</tr>
+<tr>
+<td>Inference</td>
+<td>Lúc model chạy để trả lời</td>
+</tr>
+<tr>
+<td>Hallucination</td>
+<td>Model bịa thông tin</td>
+</tr>
+<tr>
+<td>Reward model</td>
+<td>Model chấm điểm thay người</td>
+</tr>
+<tr>
+<td>Parameters / weights</td>
+<td>Các con số model học được</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Bài tập</h2>
+<p>Phần này do Claude soạn, không có trong video.</p>
+<ol>
+<li>Hỏi một model về một người có tên bạn tự bịa, 3 lần. Ghi lại nó có bịa không.</li>
+<li>Cho nó nhân hai số 6 chữ số, một lần trả lời ngay, một lần dùng code. So với máy tính.</li>
+<li>Hỏi nội dung một điều luật cụ thể, rồi dán nguyên văn điều đó vào và hỏi lại.</li>
+</ol>
+<p><strong>Kết quả cần có:</strong> một trang ghi ba thí nghiệm, mỗi cái kèm một câu giải thích theo video.</p>
+</main>
+</body>
+</html>

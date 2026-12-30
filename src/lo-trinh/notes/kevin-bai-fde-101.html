@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forward Deployed Engineering 101</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Forward Deployed Engineering 101</h1>
+<p class="meta">AI Engineer (Kevin Bai, Anthropic) · 17:48</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=KwhgfwOSToQ">Xem video gốc ↗</a></p>
+<p>Ghi chú từ bài nói của Kevin Bai, từng làm ở Palantir và xây nhóm FDE tại Rippling.</p>
+<h2>Tóm tắt</h2>
+<p>FDE là kỹ sư phần mềm làm việc trực tiếp với khách hàng, dựng giải pháp trên nền tảng sẵn có của công ty. Khách không mua phần mềm hay giờ công, họ mua <strong>kết quả</strong>. Mô hình này chỉ hợp khi bán thứ phức tạp cho người mua không rành kỹ thuật.</p>
+<h2>Khi nào cần FDE (<a target="_blank" rel="noopener" href="https://youtu.be/KwhgfwOSToQ?t=214">3:34</a>)</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th></th>
+<th>Người mua rành kỹ thuật</th>
+<th>Người mua không rành</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sản phẩm phức tạp</strong></td>
+<td>Tự dùng được, như GitHub</td>
+<td><strong>Cần FDE</strong></td>
+</tr>
+<tr>
+<td><strong>Sản phẩm dễ cấu hình</strong></td>
+<td>Tự dùng được</td>
+<td>Tự dùng được, như Slack</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Ý chính</h2>
+<ul>
+<li>Lãnh đạo doanh nghiệp quan tâm doanh số hay sản lượng, không quan tâm dữ liệu được tổ chức ra sao (<a target="_blank" rel="noopener" href="https://youtu.be/KwhgfwOSToQ?t=147">2:27</a>).</li>
+<li>FDE giống cách startup làm sát với khách đầu tiên, nhưng áp dụng cho doanh nghiệp lớn (<a target="_blank" rel="noopener" href="https://youtu.be/KwhgfwOSToQ?t=406">6:46</a>).</li>
+<li><strong>Phải có nền tảng chung.</strong> Viết mới từ đầu cho từng khách thì đó là công ty gia công, và chi phí bảo trì sẽ rất lớn (<a target="_blank" rel="noopener" href="https://youtu.be/KwhgfwOSToQ?t=469">7:49</a>).</li>
+<li>AI làm phần mềm dễ tùy biến hơn, nên nhiều sản phẩm trở nên khó hiểu với khách và cần người triển khai cùng (<a target="_blank" rel="noopener" href="https://youtu.be/KwhgfwOSToQ?t=666">11:06</a>).</li>
+</ul>
+<h2>Hỏi đáp</h2>
+<ul>
+<li><strong>Thành phần chung nên nhỏ đến đâu?</strong> Tùy ngành. Có nơi dựng sẵn khoảng 60%, có nơi cần từng mảnh nhỏ (<a target="_blank" rel="noopener" href="https://youtu.be/KwhgfwOSToQ?t=792">13:12</a>).</li>
+<li><strong>Cái gì đưa vào nền tảng?</strong> Thứ dùng lại được thì đưa vào. Thứ riêng của một khách thì để riêng (<a target="_blank" rel="noopener" href="https://youtu.be/KwhgfwOSToQ?t=920">15:20</a>).</li>
+<li><strong>Có nên làm một mình?</strong> Nên có ít nhất hai người, tránh chỉ một người nắm hết thông tin.</li>
+<li><strong>Người phù hợp?</strong> Người bạn sẽ tuyển làm kỹ sư, và dám để họ gặp khách hàng (<a target="_blank" rel="noopener" href="https://youtu.be/KwhgfwOSToQ?t=984">16:24</a>).</li>
+</ul>
+<h2>Áp dụng cho capstone</h2>
+<ol>
+<li>Hỏi người dùng muốn kết quả gì, chưa nói về công nghệ.</li>
+<li>Dùng lại phần đã làm: đọc hóa đơn, eval, trace, bước duyệt.</li>
+<li>Ghi rõ phần nào chung, phần nào riêng cho người dùng này.</li>
+</ol>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Số liệu giá trị hợp đồng trong bài là anh nhớ và nói lại, cần tra nguồn trước khi trích.</li>
+<li>Phụ đề hay ghi FDE thành "FTE", Palantir thành "Palunteer".</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Primitive</td>
+<td>Thành phần cơ bản dùng để lắp ghép</td>
+</tr>
+<tr>
+<td>ACV</td>
+<td>Giá trị hợp đồng trung bình mỗi năm</td>
+</tr>
+<tr>
+<td>Go to market</td>
+<td>Cách đưa sản phẩm ra thị trường</td>
+</tr>
+<tr>
+<td>Bespoke</td>
+<td>Làm riêng cho một khách</td>
+</tr>
+<tr>
+<td>Dev shop</td>
+<td>Công ty gia công phần mềm</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

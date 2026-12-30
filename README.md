@@ -1,6 +1,6 @@
 # Wind Planner
 
-> **Web gộp (30/12/2026).** Một địa chỉ, một menu cho: Hôm nay, Planner, Tin tức, Ý tưởng, Phỏng vấn Java, System Design, Lộ trình học và các công cụ.
+> **Web gộp (30/12/2026).** Một địa chỉ, một menu cho: Hôm nay, Planner, Tin tức, Ý tưởng, Phỏng vấn Java, System Design, Lộ trình AIE, Môn học và các công cụ.
 >
 > | Phần | Nằm ở | Sửa thế nào |
 > |---|---|---|
@@ -8,7 +8,12 @@
 > | Ba trang con dùng chung màu và chữ | `src/nhung.css` | sửa thẳng |
 > | Phỏng vấn Java | `src/phong-van/` (câu hỏi ở `js/bank.js`, `js/deep.js`, lịch ở `js/plan.js`) | sửa thẳng, rồi `npm run sd` vì System Design dùng chung câu hỏi |
 > | System Design và Git | nguồn ở `nguon/system-design/`, bản chạy ở `src/system-design/` | sửa ở `nguon/`, chạy `npm run sd`, commit cả hai |
+<<<<<<< HEAD
 > | Ý tưởng, Study, Kinh nghiệm, công thức | `rieng/y-tuong/data/` và `rieng/y-tuong/content/` (không nằm trong `src/` để không lộ ra web) | thêm object vào file JSON của mục |
+=======
+> | Lộ trình AIE | `src/lo-trinh/trang.html`, ghi chú video ở `src/lo-trinh/notes/` | sửa thẳng, rồi `node scripts/muc-lo-trinh.js` |
+> | Ý tưởng, Study, Kinh nghiệm, công thức | `src/y-tuong/data/` và `src/y-tuong/content/` | thêm object vào file JSON của mục |
+>>>>>>> main
 > | Tin mỗi sáng | `src/data/tin-ai.json`, `src/data/tin-tiktok.json` | `node scripts/them-tin.js ai\|tiktok <file.json> [ngày]` |
 > | Blog chuyên gia đang theo dõi | `src/data/nguon-blog.json` | `nhip`: `ngay` là xem hằng ngày, `tuan` là mỗi Chủ nhật |
 >

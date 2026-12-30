@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khóa Claude Code đầy đủ 4 tiếng</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Khóa Claude Code đầy đủ 4 tiếng</h1>
+<p class="meta">Nick Saraev · 4:10:43</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=QoQBzR1NIqI">Xem video gốc ↗</a></p>
+<p>Ghi chú từ khóa "Claude Code Full Course 4 Hours: Build &amp; Sell" của Nick Saraev. Các con số trong bài là trải nghiệm của anh ấy, không phải chuẩn chung.</p>
+<h2>Tóm tắt</h2>
+<p>Claude Code làm tốt khi có ba thứ: hướng dẫn ngắn gọn ngay từ đầu (<code>CLAUDE.md</code>), kế hoạch trước khi làm (plan mode) và cách tự kiểm tra kết quả. Phần còn lại của khóa là cách mở rộng: skill cho việc lặp lại, MCP để nối công cụ ngoài, subagent để làm song song. Thứ phải giữ gìn xuyên suốt là context, vì context càng đầy thì kết quả càng kém và càng tốn tiền.</p>
+<h2>Nên xem phần nào</h2>
+<p>Bạn đã biết code, nên không cần xem đủ 4 tiếng.</p>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Đoạn</th>
+<th>Nội dung</th>
+<th>Gợi ý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=0">0:00</a></td>
+<td>Cài đặt, terminal, VS Code</td>
+<td>Lướt nhanh</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=1605">26:45</a></td>
+<td>CLAUDE.md và vòng lặp tự kiểm tra</td>
+<td>Xem kỹ</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=3282">54:42</a></td>
+<td>Thư mục .claude, rules, memory</td>
+<td>Xem kỹ</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=5466">1:31:06</a></td>
+<td>Quyền và plan mode</td>
+<td>Xem kỹ</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=6286">1:44:46</a></td>
+<td>Dựng app tạo báo giá</td>
+<td>Xem tốc độ nhanh</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=8033">2:13:53</a></td>
+<td>Quản lý context</td>
+<td>Xem kỹ</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=9329">2:35:29</a></td>
+<td>Skill và MCP</td>
+<td>Xem kỹ</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=11468">3:11:08</a></td>
+<td>Subagent, agent team, worktree</td>
+<td>Xem khi cần</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=14588">4:03:08</a></td>
+<td>Đưa API lên mạng bằng Modal</td>
+<td>Bỏ qua được</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Ý chính</h2>
+<h3>1. CLAUDE.md định hướng cả phiên (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=1605">26:45</a>)</h3>
+<ul>
+<li>File này được nạp trước câu đầu tiên của bạn. Anh ví như góc lái của con tàu lúc rời cảng: lệch một chút ở đầu là lệch rất xa ở cuối.</li>
+<li>Dự án có sẵn thì chạy <code>/init</code> để Claude đọc code và tự viết bản đầu (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=3999">1:06:39</a>). Các phiên sau không phải đọc lại toàn bộ.</li>
+</ul>
+<p>Nên làm (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=4185">1:09:45</a>):</p>
+<ul>
+<li>Viết gạch đầu dòng ngắn, đặt điều quan trọng nhất lên đầu.</li>
+<li>Claude sai cùng một lỗi 2 đến 3 lần thì ghi quy tắc đó vào file.</li>
+<li>Dọn định kỳ, coi như nợ kỹ thuật.</li>
+</ul>
+<p>Không nên làm:</p>
+<ul>
+<li>Dán cả tài liệu API hoặc cả bộ quy chuẩn vào.</li>
+<li>Viết câu chung chung như "hãy thông minh", "đừng mắc lỗi".</li>
+<li>Để file quá dài. Anh giữ trong khoảng 200 đến 500 dòng.</li>
+</ul>
+<h3>2. Luôn có bước tự kiểm tra (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=2364">39:24</a>)</h3>
+<ul>
+<li>Nhiều người chỉ giao việc rồi giao tiếp việc khác. Anh thêm một bước ở giữa: giao việc, làm, <strong>kiểm tra</strong>, rồi mới đi tiếp.</li>
+<li>Giao diện thì cho Claude tự chụp màn hình và so với mẫu. Backend thì cho chạy test.</li>
+<li>Lần đầu thường chỉ đạt khoảng 80%. Điểm mạnh của AI là sửa đi sửa lại rất nhanh, không phải làm đúng ngay lần một.</li>
+</ul>
+<h3>3. Ba cách làm giao diện (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=1855">30:55</a>)</h3>
+<ul>
+<li>Đưa ảnh mẫu và cho tự chụp để so sánh. Đây là cách anh thích nhất.</li>
+<li>Nói thành lời một đoạn dài mô tả thứ mình muốn.</li>
+<li>Lấy component có sẵn từ trang như 21st.dev rồi đưa cho Claude.</li>
+</ul>
+<h3>4. Thư mục .claude (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=3367">56:07</a>)</h3>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Thành phần</th>
+<th>Dùng để</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>settings.json</code></td>
+<td>Quyền và hook dùng chung cho cả nhóm</td>
+</tr>
+<tr>
+<td><code>settings.local.json</code></td>
+<td>Cài đặt riêng, không đưa lên Git</td>
+</tr>
+<tr>
+<td><code>rules/</code></td>
+<td>Tách CLAUDE.md dài thành nhiều file theo chủ đề</td>
+</tr>
+<tr>
+<td><code>skills/</code></td>
+<td>Quy trình viết sẵn</td>
+</tr>
+<tr>
+<td><code>agents/</code></td>
+<td>Định nghĩa subagent</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Có cấp chung cho mọi dự án (<code>~/.claude</code>) và cấp riêng từng dự án (<code>.claude</code>). Công ty có thể thêm một cấp nữa.</li>
+<li>Memory là ghi chú do Claude tự lưu, tách khỏi CLAUDE.md (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=4503">1:15:03</a>).</li>
+</ul>
+<h3>5. Chọn chế độ quyền (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=5466">1:31:06</a>)</h3>
+<ul>
+<li><strong>Hỏi trước khi sửa:</strong> an toàn nhất, hợp với code quan trọng.</li>
+<li><strong>Tự động sửa file:</strong> không hỏi khi sửa file có sẵn.</li>
+<li><strong>Plan:</strong> chỉ đọc và lập kế hoạch, chưa sửa gì.</li>
+<li><strong>Bypass permissions:</strong> làm mọi thứ không hỏi. Anh dùng chế độ này, nhưng cũng kể một trường hợp bị xóa sạch ổ cứng (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=5850">1:37:30</a>).</li>
+</ul>
+<blockquote>
+<p>Với máy công ty hoặc máy có dữ liệu thật, đừng bật bypass permissions. Nếu muốn thử, dùng máy ảo hoặc container.</p>
+</blockquote>
+<h3>6. Lập kế hoạch trước khi làm (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=6034">1:40:34</a>)</h3>
+<ul>
+<li>Anh ước lượng một phút lập kế hoạch tiết kiệm được mười phút làm. Sửa bản vẽ rẻ hơn đập nhà xây lại.</li>
+<li>Ví dụ trong khóa: app tạo báo giá có đăng nhập, ký và thanh toán, dùng Supabase, Stripe và Netlify. Anh mô tả nhu cầu, Claude hỏi lại, viết kế hoạch rồi mới code.</li>
+<li>App có dữ liệu người dùng thì phải nhờ lập trình viên soát bảo mật trước khi bán (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=7866">2:11:06</a>).</li>
+</ul>
+<h3>7. Giữ context gọn (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=8033">2:13:53</a>)</h3>
+<ul>
+<li><code>/context</code>: xem cái gì đang chiếm chỗ. Trong máy anh, chưa hỏi gì đã mất hàng chục nghìn token cho công cụ hệ thống, MCP và CLAUDE.md.</li>
+<li><code>/compact</code>: tóm tắt hội thoại cũ. Có thể dặn thêm cần giữ lại gì.</li>
+<li><code>/clear</code>: xóa hẳn, dùng khi chuyển sang việc khác.</li>
+<li><code>/statusline</code>: hiện mức dùng context ngay trong terminal.</li>
+<li>Giao việc đọc nhiều cho model nhỏ, rẻ hơn.</li>
+</ul>
+<h3>8. Skill: biến việc lặp lại thành checklist (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=9329">2:35:29</a>)</h3>
+<ul>
+<li><code>SKILL.md</code> như nhạc trưởng, chỉ ra các bước. Script trong thư mục <code>scripts/</code> mới là người chơi nhạc, làm phần việc cần chính xác.</li>
+<li>Bình thường chỉ phần mô tả ngắn được nạp, khoảng 60 token một skill. Nội dung đầy đủ chỉ nạp khi dùng tới (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=10819">3:00:19</a>).</li>
+<li>Cách cải thiện: chạy thử ở phiên mới, sai đâu sửa skill ở đó, lặp lại đến khi ổn định (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=5405">1:30:05</a>).</li>
+</ul>
+<h3>9. MCP để thử, skill để dùng lâu dài (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=10258">2:50:58</a>)</h3>
+<ul>
+<li>MCP cắm vào là chạy, nhưng tốn context. Sau khi nối ClickUp, tổng phần MCP trong máy anh lên gần 20.000 token (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=10695">2:58:15</a>).</li>
+<li>Quy trình của anh: dùng MCP thử xem ý tưởng có làm được không, được thì nhờ Claude viết lại thành skill gọi API trực tiếp.</li>
+<li>Ví dụ: skill gắn nhãn Gmail xử lý 100 email trong 36 giây.</li>
+<li>MCP là phần mềm của bên thứ ba, không phải cái nào cũng an toàn.</li>
+</ul>
+<h3>10. Subagent (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=11468">3:11:08</a>)</h3>
+<ul>
+<li>Mỗi subagent có context riêng, chỉ trả kết quả gọn về agent chính.</li>
+<li>Ba loại anh thấy đáng tạo: <strong>tìm hiểu tài liệu</strong>, <strong>review code</strong>, <strong>viết và chạy test</strong>. Review nên giao cho agent chưa thấy quá trình viết code, để không bị thiên vị.</li>
+<li>Việc nhỏ thì lợi ít: chia 100 email cho 10 subagent chỉ nhanh hơn 6 giây. Chia khoảng 1.000 email thì rõ rệt hơn.</li>
+<li>Giao việc thật hẹp và yêu cầu trả kết quả ngắn. Lần chạy 1.000 email đầu tiên bị tràn context vì subagent trả về quá nhiều chữ (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=11712">3:15:12</a>).</li>
+</ul>
+<h3>11. Agent team và worktree (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=12387">3:26:27</a>)</h3>
+<ul>
+<li>Agent team: các agent nhắn tin trực tiếp cho nhau, có một trưởng nhóm. Lúc quay video đây là tính năng thử nghiệm, phải tự bật.</li>
+<li>Rất tốn tiền. Một lần cho cả nhóm soát lỗi bảo mật repo OpenClaw, anh mất khoảng 80 đô để tìm ra 15 vấn đề (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=14095">3:54:55</a>).</li>
+<li>Git worktree: mỗi agent làm ở một thư mục riêng nên không ghi đè lên nhau, xong thì merge (<a target="_blank" rel="noopener" href="https://youtu.be/QoQBzR1NIqI?t=14155">3:55:55</a>).</li>
+</ul>
+<h2>Những chỗ cần cẩn thận</h2>
+<ul>
+<li>Video đăng tháng 2/2026. Tên menu, model và giới hạn token có thể đã đổi, nên xem tài liệu Claude Code khi làm theo.</li>
+<li>Anh dạy cho người không biết code nên hay bỏ qua việc đọc code. Bạn là lập trình viên, vẫn phải đọc diff.</li>
+<li>Số liệu thu nhập và lời mời vào nhóm trả phí là phần quảng cáo.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Context window</td>
+<td>Lượng nội dung model xử lý được trong một lần</td>
+</tr>
+<tr>
+<td>Token</td>
+<td>Mẩu chữ dùng để tính dung lượng và chi phí</td>
+</tr>
+<tr>
+<td>Plan mode</td>
+<td>Chế độ chỉ đọc và lập kế hoạch</td>
+</tr>
+<tr>
+<td>Hook</td>
+<td>Lệnh tự chạy khi có sự kiện, ví dụ phát chuông khi xong</td>
+</tr>
+<tr>
+<td>Orchestrator</td>
+<td>Bên điều phối các bước</td>
+</tr>
+<tr>
+<td>Parent agent</td>
+<td>Agent chính, giao việc cho agent phụ</td>
+</tr>
+<tr>
+<td>Git worktree</td>
+<td>Nhiều thư mục làm việc cùng lúc từ một repo</td>
+</tr>
+<tr>
+<td>Webhook</td>
+<td>Địa chỉ nhận thông báo từ dịch vụ khác</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Bài tập: áp dụng vào Spring Boot</h2>
+<p>Phần này do Claude soạn, không có trong video.</p>
+<ol>
+<li>Mở app lịch, chạy <code>/init</code>, rồi cắt CLAUDE.md xuống dưới 60 dòng.</li>
+<li>Chạy <code>/context</code>, ghi lại ba thứ chiếm nhiều chỗ nhất.</li>
+<li>Dùng plan mode cho API tìm sự kiện. Sửa kế hoạch ít nhất một lần trước khi cho code.</li>
+<li>Trong yêu cầu, ghi rõ cách tự kiểm tra: chạy <code>mvn test</code> và sửa đến khi qua.</li>
+<li>Tạo subagent review, cho đọc diff mà không kể lại quá trình viết.</li>
+</ol>
+<p><strong>Kết quả cần có:</strong> CLAUDE.md gọn, ảnh chụp <code>/context</code>, file kế hoạch, và ít nhất hai lỗi do subagent review tìm ra.</p>
+</main>
+</body>
+</html>
