@@ -1,0 +1,27 @@
+{
+  "nguon": [
+    { "loai": "web", "muc": "claude", "ten": "Anthropic", "link": "https://www.anthropic.com/news", "nhip": "ngay", "moTa": "Tin chính thức về Claude" },
+    { "loai": "web", "muc": "claude", "ten": "Nhật ký cập nhật Claude", "link": "https://claude.com/changelog", "nhip": "ngay", "moTa": "Tính năng mới của app Claude" },
+    { "loai": "web", "muc": "chatgpt", "ten": "OpenAI", "link": "https://openai.com/news/", "nhip": "ngay", "moTa": "Tin chính thức về ChatGPT" },
+    { "loai": "web", "muc": "blog", "ten": "Simon Willison", "link": "https://simonwillison.net/", "nhip": "ngay", "moTa": "Dùng LLM trong thực tế" },
+    { "loai": "web", "muc": "blog", "ten": "Latent Space", "link": "https://www.latent.space/archive", "nhip": "ngay", "moTa": "Tin và podcast cho AI engineer" },
+    { "loai": "web", "muc": "blog", "ten": "Lauren Tan (@poteto)", "link": "https://x.com/poteto", "nhip": "tuan", "moTa": "Kỹ sư nhóm Grok Bot, nói nhiều về cách giao việc cho agent", "cachTim": "Ít viết blog: tìm bài nói, podcast, phỏng vấn mới của Lauren Tan poteto" },
+    { "loai": "web", "muc": "blog", "ten": "Lilian Weng", "link": "https://lilianweng.github.io/", "nhip": "tuan", "moTa": "Bài dài, đào sâu" },
+    { "loai": "web", "muc": "blog", "ten": "Sebastian Raschka", "link": "https://magazine.sebastianraschka.com/", "nhip": "tuan", "moTa": "LLM từ gốc" },
+    { "loai": "web", "muc": "blog", "ten": "Eugene Yan", "link": "https://eugeneyan.com/", "nhip": "tuan", "moTa": "Đưa ML vào chạy thật" }
+  ],
+  "timKiem": [
+    "Cập nhật mới của ChatGPT",
+    "Tin AI chung: Google Gemini, công cụ lập trình bằng AI, AI agent"
+  ],
+  "tiktok": {
+    "moiNgay": ["học AI agent"],
+    "thu2": ["Claude Code"],
+    "thu3": ["MCP server"],
+    "thu4": ["RAG là gì"],
+    "thu5": ["Claude skill"],
+    "thu6": ["multi agent"],
+    "thu7": ["AI cho lập trình viên"],
+    "chuNhat": ["AI agent dự án thực tế"]
+  }
+}

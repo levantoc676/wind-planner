@@ -82,8 +82,8 @@ window.WindGop = ctx => {
   // ---------- Tin tức ----------
   // Hai tác vụ buổi sáng ghi data/tin-ai.json và data/tin-tiktok.json. Bản .exe lấy từ web để có tin mới mà không cần cập nhật app.
   const NGUON = ["tin-ai.json", "tin-tiktok.json"], WEB = "https://wind-planner.vercel.app/app/data/";
-  const MUC = [["all", "Tất cả"], ["claude", "Claude"], ["chatgpt", "ChatGPT"], ["ai", "AI chung"], ["blog", "Blog chuyên gia"], ["tiktok", "Video TikTok"]];
-  const Tin = { ngay: {}, ds: [], loi: false, xong: false, muc: "all", xem: "", blog: [] };
+  const MUC = [["all", "Tất cả"], ["claude", "Claude"], ["chatgpt", "ChatGPT"], ["ai", "AI chung"], ["blog", "Blog chuyên gia"], ["youtube", "Video YouTube"], ["tiktok", "Video TikTok"]];
+  const Tin = { ngay: {}, ds: [], loi: false, xong: false, muc: "all", xem: "", kho: { nguon: [] }, loiNguon: false, mo: false };
   const linkOk = u => /^https:\/\/[^\s"'<>]+$/.test(u || "");
   async function layTin() {
     const goc = location.protocol.startsWith("http") && !ctx.isTauri() ? ["data/"] : [WEB, "data/"];
@@ -91,7 +91,8 @@ window.WindGop = ctx => {
       for (const g of goc) try { const r = await fetch(g + f, { cache: "no-cache" }); if (r.ok) return await r.json(); } catch (e) { /* thử nguồn sau */ }
       return null;
     }));
-    for (const g of goc) try { const r = await fetch(g + "nguon-blog.json", { cache: "no-cache" }); if (r.ok) { Tin.blog = (await r.json()).filter(b => b && b.ten && linkOk(b.link)); break; } } catch (e) { /* bỏ qua */ }
+    Tin.loiNguon = true;
+    for (const g of goc) try { const r = await fetch(g + "nguon-tin.json", { cache: "no-cache" }); if (r.ok) { const o = await r.json(); Tin.kho = { ...o, nguon: (Array.isArray(o.nguon) ? o.nguon : []).filter(b => b && b.ten && linkOk(b.link)) }; Tin.loiNguon = false; break; } } catch (e) { /* mạng lỗi hoặc file sai cú pháp */ }
     Tin.loi = kq.every(x => !x); Tin.xong = true; Tin.ngay = {};
     kq.filter(Boolean).forEach(o => (Array.isArray(o.ngay) ? o.ngay : []).forEach(d => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d.ngay) || !Array.isArray(d.tin)) return;
@@ -107,23 +108,61 @@ window.WindGop = ctx => {
   const luu = () => doc("wind-tin-luu", []);
   const dam = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
   const mang = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string" && x);
+  // Nguồn tin: src/data/nguon-tin.json là bản gốc. Web chỉ đọc; nút Sửa mở file đó trên GitHub
+  const SUA = "https://github.com/levantoc676/wind-planner/edit/main/src/data/nguon-tin.json";
+  const LOAI = [["web", "Trang tin và blog", "Đọc được cả bài"], ["youtube", "Kênh YouTube", "Lấy tiêu đề, mô tả video mới"], ["tiktok", "Kênh TikTok", "Lấy tiêu đề, mô tả; cần máy tính đang bật"], ["facebook", "Facebook", "Chỉ lưu link để tự mở, vì Facebook chặn đọc tự động"]];
+  const doanLoai = u => /^https:\/\/([\w-]+\.)*(youtube\.com|youtu\.be)\//.test(u) ? "youtube" : /^https:\/\/([\w-]+\.)*tiktok\.com\//.test(u) ? "tiktok" : /^https:\/\/([\w-]+\.)*(facebook\.com|fb\.com|fb\.watch)\//.test(u) ? "facebook" : "web";
+  const tenMuc = k => (MUC.find(m => m[0] === k) || ["", "Blog chuyên gia"])[1];
+  function nguonTin() {
+    const k = Tin.kho, tt = k.tiktok || {}, chuoi = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string");
+    const THU = [["moiNgay", "Mỗi ngày"], ["thu2", "Thứ 2"], ["thu3", "Thứ 3"], ["thu4", "Thứ 4"], ["thu5", "Thứ 5"], ["thu6", "Thứ 6"], ["thu7", "Thứ 7"], ["chuNhat", "Chủ nhật"]];
+    main.innerHTML = `<div class="page tin nguon">${H1("Nguồn tin", "Mỗi sáng tin được lấy từ danh sách này", `<button class="btn" data-act="tinVe">← Về tin tức</button>`)}
+      ${Tin.loiNguon ? `<p class="nguon-loi">Chưa đọc được danh sách. Nếu vừa sửa file, hãy kiểm tra dấu phẩy và dấu ngoặc rồi lưu lại.</p>` : ""}
+      <div class="tin-cot"><section class="panel">${LOAI.map(([l, ten, ghi]) => { const ds = k.nguon.filter(x => x.loai === l); return `<h3>${ten} <span class="muted">${ds.length}</span></h3><p class="muted nguon-ghi">${ghi}</p>${ds.map(x => `<div class="nguon-1 ${x.tat ? "tat" : ""}"><div><a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.ten)}</a>${x.moTa ? `<small>${esc(x.moTa)}</small>` : ""}</div><span>${l === "web" ? esc(tenMuc(x.muc)) + "<br>" : ""}${x.tat ? "Đang tắt" : l === "facebook" ? "Tự mở" : x.nhip === "tuan" ? "Chủ nhật" : "Hằng ngày"}</span></div>`).join("") || `<p class="tin-trong">Chưa có nguồn nào.</p>`}`; }).join("")}
+        <h3>Tìm trên mạng</h3><ul class="tin-y">${chuoi(k.timKiem).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+        <h3>Từ khóa TikTok</h3>${THU.map(([m, n]) => chuoi(tt[m]).length ? `<div class="nguon-1"><div>${esc(chuoi(tt[m]).join(", "))}</div><span>${n}</span></div>` : "").join("")}</section>
+      <aside class="panel"><h3>Thêm nguồn</h3>
+        <label>Link<input class="in" id="ngLink" type="url" placeholder="https://…" autocomplete="off"></label>
+        <label>Tên<input class="in" id="ngTen" maxlength="80" placeholder="Ví dụ: Tên blog, tên kênh" autocomplete="off"></label>
+        <label>Mục <select class="in" id="ngMuc">${MUC.slice(1, 5).map(([m, n]) => `<option value="${m}" ${m === "blog" ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label>Xem khi nào<select class="in" id="ngNhip"><option value="ngay">Hằng ngày</option><option value="tuan">Chủ nhật</option></select></label>
+        <button class="btn primary" data-act="nguonThem">Copy dòng này và mở GitHub</button>
+        <textarea class="in" id="ngDong" readonly hidden rows="5" aria-label="Dòng cần dán"></textarea>
+        <ol><li>Dán vào <b>ngay dưới</b> dòng <code>"nguon": [</code></li><li>Bấm <b>Commit changes</b></li><li>Danh sách trên web đổi sau khoảng một phút, tin mới có từ sáng hôm sau</li></ol>
+        <button class="btn" data-act="gLinkOpen" data-url="${SUA}">Sửa hoặc xóa trên GitHub</button>
+        <p class="muted">Tạm tắt một nguồn: thêm <code>"tat": true</code> vào dòng đó. Danh sách này ai mở web cũng xem được.</p></aside></div></div>`;
+  }
   function news() {
+    if (Tin.mo) return nguonTin();
     if (moiNhat()) { ghi("wind-tin-doc", moiNhat()); dauMoi(); }
     const l = luu(), daLuu = new Set(l.map(t => t.link)), nguon = Tin.xem === "luu" ? l : Tin.ngay[Tin.xem] || [];
     const ds = nguon.filter(t => Tin.muc === "all" || t.muc === Tin.muc);
     const nut = (d, ten, n) => `<button data-act="tinNgay" data-id="${d}" class="${Tin.xem === d ? "on" : ""}" aria-pressed="${Tin.xem === d}"><span>${ten}</span><small>${n} tin</small></button>`;
-    main.innerHTML = `<div class="page tin">${H1("Tin tức", moiNhat() ? `Cập nhật khoảng 6 giờ mỗi sáng. Bản mới nhất: ${ngayGon(moiNhat())}` : "Cập nhật khoảng 6 giờ mỗi sáng")}
+    main.innerHTML = `<div class="page tin">${H1("Tin tức", moiNhat() ? `Cập nhật khoảng 6 giờ mỗi sáng. Bản mới nhất: ${ngayGon(moiNhat())}` : "Cập nhật khoảng 6 giờ mỗi sáng", `<button class="btn" data-act="tinNguon">Nguồn tin</button>`)}
       <div class="chips" role="group" aria-label="Lọc tin">${MUC.map(([k, t]) => `<button data-act="tinMuc" data-id="${k}" class="${Tin.muc === k ? "on" : ""}" aria-pressed="${Tin.muc === k}">${t} ${k === "all" ? nguon.length : nguon.filter(x => x.muc === k).length}</button>`).join("")}</div>
       <div class="tin-cot"><section class="panel"><h3>${Tin.xem === "luu" ? "Tin đã lưu" : Tin.xem === today() ? "Sáng nay" : Tin.xem ? "Ngày " + ngayGon(Tin.xem) : "Tin mới"}</h3>
         ${ds.map(t => `<article class="tin-1"><div><small class="tin-ng">${esc(t.nguon || "")}${t.ngayDang ? ", " + esc(ngayGon(t.ngayDang)) : ""}</small>
           <a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">${esc(t.tieuDe)}</a>${t.tomTat ? `<p>${esc(t.tomTat)}</p>` : ""}${mang(t.yChinh).length ? `<ul class="tin-y">${mang(t.yChinh).map(y => `<li>${dam(y)}</li>`).join("")}</ul>` : ""}${mang(t.tuKho).length ? `<p class="tin-tu"><b>Từ khó</b>${mang(t.tuKho).map(k => `<span>${dam(k)}</span>`).join("")}</p>` : ""}${t.voiBan ? `<p class="tin-ban"><b>Với bạn:</b> ${esc(t.voiBan)}</p>` : ""}${t.docTu ? `<p class="muted tin-doc">${esc(t.docTu)}</p>` : ""}</div>
           <button class="btn ${daLuu.has(t.link) ? "on" : ""}" data-act="tinLuu" data-id="${esc(t.link)}" aria-pressed="${daLuu.has(t.link)}">${daLuu.has(t.link) ? "Đã lưu" : "Lưu"}</button></article>`).join("")
-        || `<p class="tin-trong">${!Tin.xong ? "Đang tải tin…" : Tin.loi ? "Chưa tải được tin. Kiểm tra mạng rồi mở lại." : Tin.xem === "luu" ? "Bạn chưa lưu tin nào." : "Không có tin mới ở mục này."}</p>`}${Tin.muc === "blog" && Tin.blog.length ? `<p class="theo-doi"><span>Đang theo dõi:</span>${Tin.blog.map(b => `<a href="${esc(b.link)}" target="_blank" rel="noopener noreferrer" title="${esc(b.moTa || "")}">${esc(b.ten)}</a>`).join("")}</p>` : ""}</section>
+        || `<p class="tin-trong">${!Tin.xong ? "Đang tải tin…" : Tin.loi ? "Chưa tải được tin. Kiểm tra mạng rồi mở lại." : Tin.xem === "luu" ? "Bạn chưa lưu tin nào." : "Không có tin mới ở mục này."}</p>`}${Tin.muc === "blog" && Tin.kho.nguon.length ? `<p class="theo-doi"><span>Đang theo dõi:</span>${Tin.kho.nguon.filter(b => b.loai === "web" && b.muc === "blog" && !b.tat).map(b => `<a href="${esc(b.link)}" target="_blank" rel="noopener noreferrer" title="${esc(b.moTa || "")}">${esc(b.ten)}</a>`).join("")}</p>` : ""}</section>
       <aside class="panel tin-ngay"><h3>Xem lại</h3>${Tin.ds.slice(0, 30).map((d, i) => nut(d, d === today() ? "Hôm nay, " + ngayGon(d) : ngayGon(d), Tin.ngay[d].length)).join("")}${nut("luu", "Đã lưu", l.length)}<p class="muted">Tin giữ trong 30 ngày. Tin đã lưu được giữ lại trên máy này.</p></aside></div></div>`;
   }
   // Trang Hôm nay: mỗi mục một tin trước, thiếu thì lấy thêm theo thứ tự
   const baTin = () => { const l = tinMoi(), da = new Set(), dau = ["claude", "chatgpt", "ai", "tiktok", "blog"].map(k => l.find(t => t.muc === k)).filter(Boolean); return [...dau, ...l].filter(t => !da.has(t) && da.add(t)).slice(0, 3); };
+  const moNguon = mo => { ctx.suaUrl(); Tin.mo = mo; ctx.themUrl(); render(); main.scrollTop = 0; };
   const act = {
+    tinNguon: () => moNguon(true), tinVe: () => moNguon(false),
+    nguonThem: async () => {
+      const link = $("#ngLink").value.trim(), ten = $("#ngTen").value.trim(), loai = doanLoai(link), o = $("#ngDong");
+      if (!linkOk(link)) return toast("Link chưa đúng", "Link cần bắt đầu bằng https://");
+      if (!ten) return toast("Chưa có tên nguồn");
+      const goc = u => u.replace(/\/+$/, "").toLowerCase();
+      if (Tin.kho.nguon.some(x => goc(x.link) === goc(link))) return toast("Nguồn này đã có trong danh sách");
+      const v = { loai, ...(loai === "web" && { muc: $("#ngMuc").value }), ten, link, nhip: $("#ngNhip").value };
+      o.value = "    { " + Object.entries(v).map(([k, x]) => `"${k}": ${JSON.stringify(x)}`).join(", ") + " },"; o.hidden = false;
+      let ok = true; try { await navigator.clipboard.writeText(o.value); } catch (e) { ok = false; o.select(); }
+      toast(ok ? "Đã copy" : "Hãy tự copy dòng trong ô", "Dán vào ngay dưới dòng \"nguon\": ["); ctx.moNgoai(SUA);
+    },
     tinMuc: el => { Tin.muc = el.dataset.id; render(); },
     tinNgay: el => { Tin.xem = el.dataset.id; Tin.muc = "all"; render(); },
     tinLuu: el => {
@@ -177,5 +216,5 @@ window.WindGop = ctx => {
     // Đã từng mở Phỏng vấn Java: tải ngầm để lịch hôm nay có sẵn
     if (doc("wind-java", 0)) setTimeout(() => moKhung("java"), 600);
   }
-  return { home, news, hub, hien, act, javaDoi, batDau, laKhung: v => !!KHUNG[v], moTai: (v, h) => { if (KHUNG[v]) muon[v] = h; }, hashCon: v => KHUNG[v] ? muon[v] ?? hashCon(v) ?? "" : "", doiMau: () => Object.values(khung).forEach(mauKhung) };
+  return { home, news, hub, hien, act, javaDoi, batDau, laKhung: v => !!KHUNG[v], moTai: (v, h) => { if (KHUNG[v]) muon[v] = h; Tin.mo = v === "news" && h === "#nguon"; }, veDau: v => { if (v === "news") Tin.mo = false; }, hashCon: v => v === "news" ? (Tin.mo ? "#nguon" : "") : KHUNG[v] ? muon[v] ?? hashCon(v) ?? "" : "", doiMau: () => Object.values(khung).forEach(mauKhung) };
 };

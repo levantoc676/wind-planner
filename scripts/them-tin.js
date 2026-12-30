@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /* Thêm tin của một ngày vào trang Tin tức. Hai tác vụ buổi sáng chạy file này, mỗi tác vụ một kho riêng để không ghi đè nhau.
    Dùng:  node scripts/them-tin.js ai|tiktok <file.json> [YYYY-MM-DD]
-   file.json là mảng tin: [{ "muc": "claude|chatgpt|ai|blog|tiktok", "tieuDe", "tomTat", "voiBan", "link": "https://…", "nguon", "ngayDang": "YYYY-MM-DD",
+   file.json là mảng tin: [{ "muc": "claude|chatgpt|ai|blog|youtube|tiktok", "tieuDe", "tomTat", "voiBan", "link": "https://…", "nguon", "ngayDang": "YYYY-MM-DD",
      "yChinh": ["3-6 ý chính, mỗi ý 1-2 câu"], "tuKho": ["Từ: nghĩa dễ hiểu"], "docTu": "ghi khi chưa đọc được cả bài, ví dụ: Chỉ đọc phần giới thiệu" }]
    Trong yChinh dùng được **đậm** và `code`.
    Tự bỏ tin trùng link với các ngày trước, giữ 30 ngày gần nhất. In ra số tin đã thêm. */
 "use strict";
 const fs = require("fs"), path = require("path");
-const MUC = { ai: ["claude", "chatgpt", "ai", "blog"], tiktok: ["tiktok"] };
+const MUC = { ai: ["claude", "chatgpt", "ai", "blog", "youtube"], tiktok: ["tiktok"] };
 const gon = u => { const x = new URL(u); x.hash = ""; [...x.searchParams.keys()].filter(k => /^(utm_|fbclid|ref$)/.test(k)).forEach(k => x.searchParams.delete(k)); return x.href.replace(/\/$/, ""); };
 function them(kho, cu, tin, ngay, luc = new Date().toISOString()) {
   if (!MUC[kho]) throw new Error("Kho phải là ai hoặc tiktok");

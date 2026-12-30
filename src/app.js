@@ -186,8 +186,8 @@
   }
   // Chuyển màn hình từ thanh bên / phím tắt: không có lịch sử quay lại
   function switchView(view) {
-    const cu = UI.view; if (cu !== view) ghiUrl(true);
-    UI.history = []; UI.view = view; if (cu !== view) ghiUrl();
+    const doi = UI.view !== view || (view === "news" && Gop.hashCon("news")); if (doi) ghiUrl(true);
+    Gop.veDau(view); UI.history = []; UI.view = view; if (doi) ghiUrl();
     // Vào Kế hoạch từ thanh bên / phím tắt: luôn về tháng này và cuộn tới hôm nay
     if (view === "plan") { const d = new Date(); UI.month = new Date(d.getFullYear(), d.getMonth(), 1); UI.focusToday = true; }
     render();
@@ -410,7 +410,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   // ---------- Web gộp: Hôm nay, Tin tức và khung các trang con (gop.js) ----------
   const banGo = () => $("#modalRoot").children.length || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   const Gop = window.WindGop({
-    main, esc, today, vnDate, switchView, save, render, toast, isTauri, state: () => S, view: () => UI.view, suaUrl: () => ghiUrl(true), veLai: () => { if (S && !banGo()) render(); },
+    main, esc, today, vnDate, switchView, save, render, toast, isTauri, state: () => S, view: () => UI.view, suaUrl: () => ghiUrl(true), themUrl: () => ghiUrl(), moNgoai: u => openExternal(u), veLai: () => { if (S && !banGo()) render(); },
     icon: v => (document.querySelector(`.sidebar [data-view="${v}"] svg`) || { outerHTML: "" }).outerHTML,
     ivDir: () => ivDir(), get prog() { return IV.prog; },
     // Việc hôm nay theo giờ: buổi học và việc trong Planner (buổi học đã nối với việc thì chỉ hiện một lần)
