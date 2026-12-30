@@ -3391,6 +3391,18 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
 
   // ---------- Sidebar & phím tắt ----------
   document.querySelectorAll(".nav button, #duoi button").forEach(b => b.addEventListener("click", () => { closeUserMenu(); b.dataset.url ? openExternal(b.dataset.url) : switchView(b.dataset.view); }));
+  // Thu nhỏ thanh bên trái còn cột biểu tượng, nhớ theo từng máy
+  const thuGon = $("#thuGon"), nhanNut = () => {
+    const g = document.documentElement.classList.contains("thanh-gon"), t = g ? "Mở rộng thanh bên trái" : "Thu nhỏ thanh bên trái";
+    thuGon.title = t + " (phím [)"; thuGon.setAttribute("aria-label", t); thuGon.setAttribute("aria-expanded", String(!g));
+    document.querySelectorAll("#nav button").forEach(b => { b.dataset.goc ??= b.title; const ten = b.querySelector("span:nth-child(2)").textContent; b.title = g ? ten : b.dataset.goc; if (g) b.setAttribute("aria-label", ten); else b.removeAttribute("aria-label"); });
+  };
+  function doiThanh() {
+    const g = document.documentElement.classList.toggle("thanh-gon");
+    try { localStorage.setItem("wind-thanh-gon", g ? "1" : "0"); } catch (e) { /* bộ nhớ bị chặn */ }
+    closeUserMenu(); nhanNut();
+  }
+  thuGon.addEventListener("click", doiThanh); nhanNut();
   const userMenu = $("#userMenu"), userChip = $("#userChip");
   function closeUserMenu() { userMenu.hidden = true; userChip.setAttribute("aria-expanded", "false"); }
   userChip.addEventListener("click", () => { userMenu.hidden = !userMenu.hidden; userChip.setAttribute("aria-expanded", String(!userMenu.hidden)); });
@@ -3413,6 +3425,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j" && !$("#modalRoot").children.length) { e.preventDefault(); return actions.aiOpen(); }
     if (e.altKey && e.key === "ArrowLeft" && UI.history.length) { e.preventDefault(); return goBack(); }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || $("#modalRoot").children.length) return;
+    if (e.key === "[") return doiThanh();
     if (e.key === "n" || e.key === "N") { e.preventDefault(); taskModal(null, today()); }
     const views = ["home", "plan", "news", "ideas", "java", "sd", "study", "notes", "habits"];
     if (/^[1-9]$/.test(e.key)) switchView(views[+e.key - 1]);

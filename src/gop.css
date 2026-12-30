@@ -90,3 +90,19 @@
 .tin-1 .gap > summary > b { display: block; color: var(--deep); font-size: 17px; line-height: 1.4; } .gap > summary > span { display: block; margin-top: 3px; font-size: 15px; line-height: 1.5; } .gap > summary:hover > b, .gap > summary:hover h3 { text-decoration: underline; }
 .tin-1 .tin-goc { font-size: 15px; } .nguon section > .gap { padding: 12px 0; } .nguon section > .gap + .gap { border-top: 1.5px solid var(--line); } .nguon section .gap h3 { margin: 0; } .nguon .gap > summary > span { color: var(--ink-2); font-size: 14px; } .nguon .gap[open] > summary { margin-bottom: 10px; }
 @media (max-width: 860px) { .tin-1 > .gap { flex-basis: 100%; } }
+
+/* ---- Thu nhỏ thanh bên trái ---- */
+.thu-gon { margin-left: auto; width: 44px; height: 44px; border-radius: 14px; color: var(--ink-2); } .thu-gon svg { width: 24px; height: 24px; }
+@media (min-width: 861px) {
+  .thanh-gon body { grid-template-columns: 76px minmax(0, 1fr); }
+  .thanh-gon .sidebar { padding: 10px; align-items: center; overflow-x: hidden; scrollbar-width: none; } .thanh-gon .sidebar::-webkit-scrollbar { width: 0; }
+  .thanh-gon .brand { flex-direction: column; gap: 2px; padding: 0 0 4px; } .thanh-gon .brand > span { display: none; } .thanh-gon .logo { padding: 0; }
+  .thanh-gon .thu-gon { margin: 0; } .thanh-gon .thu-gon .mt { transform: translateX(29.5px) scaleX(-1); }
+  .thanh-gon #nav { width: 100%; margin-bottom: 4px; gap: 0; } .thanh-gon #nav button { justify-content: center; padding: 6px 0; }
+  .thanh-gon #nav button > span:nth-child(2) { display: none; }
+  .thanh-gon #nav button small { position: absolute; top: 5px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); font-size: 0; } .thanh-gon #nav button small:empty, .thanh-gon #nav button small:not(#navTin) { display: none; }
+  .thanh-gon #nav .side-label { height: 1.5px; flex: none; margin: 4px 8px; padding: 0; background: var(--line); font-size: 0; }
+  .thanh-gon .side-bottom > .side-label, .thanh-gon .quick, .thanh-gon .side-foot, .thanh-gon .user-name, .thanh-gon .user-chip .chev { display: none; }
+  .thanh-gon .user-box { margin: 0; } .thanh-gon .user-chip { position: relative; justify-content: center; width: 48px; min-height: 48px; padding: 6px; } .thanh-gon .user-chip .sync-dot { position: absolute; right: 4px; bottom: 4px; }
+  .thanh-gon .user-menu { position: fixed; left: 84px; right: auto; bottom: 14px; width: 220px; }
+}
