@@ -337,9 +337,9 @@ N[i+1+'s']={t:s.t,w:'Chặng '+(i+1)+', '+s.w.toLowerCase(),d:s.g,o:s.q,r:[...ne
 const rd=x=>R[x][4]?`<button class="rd" data-note="${x}">Đọc ghi chú tiếng Việt</button>`:'';
 const res=k=>k.map(x=>`<li><a href="${R[x][1]}" target="_blank" rel="noopener">${R[x][0]}</a><span>${R[x][2]}. ${R[x][3]}</span>${rd(x)}</li>`).join('');
 // Chủ đề đã có bài học trên web: số phút học. Nội dung ở bai/<id>.md
-const BAI={'1a':90,'1b':50};
+const BAI={'1a':90,'1b':50,'1c':70,'1d':60,'1e':60,'1f':50,'1p':45,'2a':50,'2b':45,'2c':50,'2d':45,'2e':45,'2f':40,'2p':40,'3a':55,'3b':55,'3c':50,'3d':45,'3e':40,'3p':40,'4a':45,'4b':50,'4c':45,'4d':45,'4e':40,'4f':45,'4p':40};
 const nb=q=>`<button class="n" data-id="${q[0]}"><b>${q[2]}${q[0] in BAI?' <i class="co">Học trên web</i>':''}</b><small>Tuần ${q[1]}. Làm ra: ${X[q[0]].o}</small></button>`;
-$('stages').innerHTML=S.map((s,i)=>`<section class="st"><button class="n s" data-id="${i+1}s">${s.t}<small>${s.w}</small></button><div class="t">${s.q.map(nb).join('')}</div><div class="p"><button class="n" data-id="${i+1}p"><b>${s.p[0]}</b><small>Sản phẩm của chặng</small></button><p>${s.g}</p></div></section>${s.m?`<div class="m">${s.m}</div>`:''}`).join('');
+$('stages').innerHTML=S.map((s,i)=>`<section class="st"><button class="n s" data-id="${i+1}s">${s.t}<small>${s.w}</small></button><div class="t">${s.q.map(nb).join('')}</div><div class="p"><button class="n" data-id="${i+1}p"><b>${s.p[0]}${i+1+'p' in BAI?' <i class="co">Học trên web</i>':''}</b><small>Sản phẩm của chặng</small></button><p>${s.g}</p></div></section>${s.m?`<div class="m">${s.m}</div>`:''}`).join('');
 
 let st={};try{st=JSON.parse(localStorage.getItem('aie-progress'))||{}}catch{}
 let cur=null;

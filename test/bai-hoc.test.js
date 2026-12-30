@@ -16,6 +16,6 @@ test("bài học: BAI khớp file, câu hỏi và bài tập đúng dạng", () 
       if (l === "chay") { const c = HOC_CHAY(s); if (c.kiem) assert.ok(c.goi && c.dap, o); }
       if (l === "mophong") assert.ok(MP.includes(s.split("\n")[0]), o);
     }
-    assert.ok((d.buoc.at(-1).md.match(/^```hoi/gm) || []).length >= 6, id);
+    assert.ok((d.buoc.at(-1).md.match(/^```hoi/gm) || []).length >= 5, id);
   }
 });

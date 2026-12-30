@@ -236,8 +236,8 @@ window.Hoc = ctx => {
     [...el.querySelectorAll("[data-hoi]")].forEach((x, i) => { const q = b.hoi[i]; x.replaceWith(veHoi(q, ok => {
       xong++; if (ok) dung++; else henOn(id, q.n);
       if (xong < b.hoi.length) return;
-      const dat = dung / b.hoi.length >= 0.8, s = document.createElement("div"); s.className = "h-diem"; if (dat) ctx.xong(id);
-      s.innerHTML = `<b>${dung}/${b.hoi.length} câu đúng</b><p>${dat ? "Đạt. Mục này đã được đánh dấu xong." : "Cần đúng từ 80%. Xem lại phần giải thích ở câu sai rồi làm lại."}${dung < b.hoi.length ? " Câu sai sẽ được hỏi lại từ ngày mai." : ""}</p>${dat ? "" : '<button class="chinh" data-a="lam-lai">Làm lại bài kiểm tra</button>'}`;
+      const dat = dung / b.hoi.length >= 0.8, s = document.createElement("div"); s.className = "h-diem"; const sp = id[1] === "p"; if (dat && !sp) ctx.xong(id);
+      s.innerHTML = `<b>${dung}/${b.hoi.length} câu đúng</b><p>${dat ? sp ? "Bạn đã nắm cách làm. Làm xong sản phẩm thật thì tự bấm Đã xong ở mục này." : "Đạt. Mục này đã được đánh dấu xong." : "Cần đúng từ 80%. Xem lại phần giải thích ở câu sai rồi làm lại."}${dung < b.hoi.length ? " Câu sai sẽ được hỏi lại từ ngày mai." : ""}</p>${dat ? "" : '<button class="chinh" data-a="lam-lai">Làm lại bài kiểm tra</button>'}`;
       el.append(s); s.scrollIntoView({ block: "center" }); toi.disabled = false; toi.textContent = "Kết thúc";
     }, true, i + 1)); });
   }

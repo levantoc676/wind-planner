@@ -57,10 +57,10 @@ Nhớ nhanh: tool là *hành động*, resource là *dữ liệu*, prompt là *c
 ## Viết server bằng Python
 
 ```python
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer   # bản 1 của thư viện: from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
-mcp = FastMCP("lich")
+mcp = MCPServer("lich")
 
 @mcp.tool()
 def tim_su_kien(ngay: str = Field(description="Ngày cần xem, YYYY-MM-DD")) -> str:

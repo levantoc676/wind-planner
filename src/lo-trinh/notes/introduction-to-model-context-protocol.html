@@ -58,10 +58,10 @@ Mỗi app tự viết schema | Server tự khai báo
 5 | Kết quả quay lại | Claude viết câu trả lời
 </code></pre>
 <h2>Viết server bằng Python</h2>
-<pre><code class="language-python">from mcp.server.fastmcp import FastMCP
+<pre><code class="language-python">from mcp.server import MCPServer   # bản 1 của thư viện: from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
-mcp = FastMCP(&quot;lich&quot;)
+mcp = MCPServer(&quot;lich&quot;)
 
 @mcp.tool()
 def tim_su_kien(ngay: str = Field(description=&quot;Ngày cần xem, YYYY-MM-DD&quot;)) -&gt; str:
