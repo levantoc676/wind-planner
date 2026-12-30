@@ -103,7 +103,7 @@
     Core.splitDevice(S);
     S.removed ||= {}; Core.KINDS.forEach(k => { S.removed[k] ||= []; });
     S.google ||= {};
-    Object.assign(S.google, { clientId: "", clientSecret: "", accounts: [], deleted: [], push: true, pushAccount: "", lastSync: null, ...S.google });
+    Object.assign(S.google, { clientId: "", clientSecret: "", accounts: [], deleted: [], push: true, studyOnly: true, pushAccount: "", lastSync: null, ...S.google });
     S.moneyCats ||= []; S.courses ||= []; S.quests ||= []; S.sessions ||= [];
     // Giao diện màu cỏ: lần đầu đưa màu nền về mặc định mới; sau đó vẫn đổi được trong Cài đặt
     if (S.settings.look !== "co") { S.settings.look = "co"; delete S.settings.bg; }
@@ -2401,7 +2401,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
   // Kéo thay đổi (tick, sửa, xoá) của các việc đang nằm trên Google Tasks
   async function pullGTasks(acc) {
-    const mine = S.tasks.filter(t => t.gTaskId && t.gEmail === acc.email);
+    const mine = S.tasks.filter(t => t.gTaskId && t.gEmail === acc.email && gWants(t));
     let updated = 0, removed = 0;
     if (!mine.length) return { updated, removed };
     if (!hasTasks(acc)) { tasksBlocked(acc); return { updated, removed }; }
@@ -2422,7 +2422,10 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     }
     return { updated, removed };
   }
+  // Chỉ đồng bộ lịch học (mặc định bật): việc khác không đẩy lên, không kéo về, không xoá theo. Trên Google không bị động tới
+  const gWants = t => !S.google.studyOnly || Core.isStudyTask(t);
   async function pushTask(t) {
+    if (!gWants(t)) { t.gDirty = false; return; }
     const linkedAcc = t.gEventId ? accByEmail(t.gEmail) : null;
     if (t.gImported) return pushImported(t, linkedAcc);
     if (Core.wantsGTask(t)) return pushGTask(t);
@@ -2517,7 +2520,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
               const t = wid && findTask(wid);
               if (t) { // sự kiện do Wind tạo, máy này có việc tương ứng -> cập nhật ngược vào việc
                 seen.add(wid);
-                if (!ev.recurringEventId && !t.gDirty && ev.updated > (t.gUpdated || "")) {
+                if (gWants(t) && !ev.recurringEventId && !t.gDirty && ev.updated > (t.gUpdated || "")) {
                   const look = x => JSON.stringify([x.title, x.note, x.date, x.time, x.endTime, x.done]);
                   const old = look(t); applyEventToTask(ev, t); if (look(t) !== old) { updated++; t.updatedAt = Date.now(); }
                 }
@@ -2525,6 +2528,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
               }
               // Sự kiện thường, hoặc do Wind ở máy khác tạo mà máy này không có việc -> hiện như sự kiện Google
               const e = mapEvent(ev, acc, cal);
+              if (S.google.studyOnly && e.canEdit && !Core.isStudyTitle(e.title)) { before.delete(e.id); continue; } // lịch chỉ xem (ngày lễ) vẫn hiện
               if (!Core.eventImportable(e, ev)) { events.push(e); continue; }
               const task = Core.importedTask(e, ev, today());
               if (S.gStarred[e.id]) task.star = true;
@@ -2540,8 +2544,12 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       // 4) Việc đã bị xoá trên Google -> xoá trong Wind
       // Việc lấy từ lịch vừa bị bỏ chọn: chỉ ẩn, không ghi dấu đã xoá để bật lại còn hiện
       S.tasks = S.tasks.filter(t => !t.gImported || t.gDirty || !accByEmail(t.gEmail) || fetchedCals.has(t.gEmail + "|" + t.gCalId));
+      // Chỉ đồng bộ lịch học: việc khác từng lấy từ Google thì ẩn khỏi Wind, sự kiện gốc vẫn còn trên Google
+      const nTruoc = S.tasks.length;
+      S.tasks = S.tasks.filter(t => !t.gImported || !t.gEventId || gWants(t));
+      const daAn = nTruoc - S.tasks.length;
       const goneImported = S.tasks.filter(t => t.gImported && t.gEventId && !t.gDirty && fetchedCals.has(t.gEmail + "|" + t.gCalId) && !seenImported.has(t.id) && t.date >= from && t.date <= to);
-      const goneOnGoogle = S.tasks.filter(t => !t.gImported && t.gEventId && !t.gDirty && fullyFetched.has(t.gEmail) && !seen.has(t.id) && t.date && t.date >= from && t.date <= to);
+      const goneOnGoogle = S.tasks.filter(t => gWants(t) && !t.gImported && t.gEventId && !t.gDirty && fullyFetched.has(t.gEmail) && !seen.has(t.id) && t.date && t.date >= from && t.date <= to);
       goneOnGoogle.push(...goneImported);
       goneOnGoogle.forEach(t => Core.removeItem(S, "tasks", t.id)); // việc của buổi học: buổi học về "chưa xếp lịch" (reconcileStudy khi lưu)
       const goneStudy = goneOnGoogle.filter(t => t.sessionId).length;
@@ -2551,13 +2559,13 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       let added = 0, edited = 0;
       for (const e of events) { const b = before.get(e.id); if (b == null) added++; else if (b !== evKey(e)) edited++; before.delete(e.id); }
       const gone = before.size;
-      changed = !!(added || edited || gone || updated || removed || imports.size);
+      changed = !!(added || edited || gone || updated || removed || imports.size || daAn);
       S.tasks.push(...imports.values());
       S.gEvents = events; S.google.lastSync = Date.now();
       save();
       if (changed) {
         const parts = [imports.size && `${imports.size} việc mới từ Google`, added && `${added} sự kiện mới`, edited && `${edited} sự kiện đã sửa`, gone && `${gone} sự kiện đã xoá`,
-          updated && `${updated} việc cập nhật từ Google`, removed && `${removed} việc đã xoá trên Google${goneStudy ? ` (${goneStudy} buổi học về "chưa xếp lịch")` : ""}`].filter(Boolean);
+          updated && `${updated} việc cập nhật từ Google`, removed && `${removed} việc đã xoá trên Google${goneStudy ? ` (${goneStudy} buổi học về "chưa xếp lịch")` : ""}`, daAn && `${daAn} việc không phải lịch học đã ẩn khỏi Wind, trên Google vẫn còn`].filter(Boolean);
         toast("Google Calendar có thay đổi", parts.join(" · "));
       } else if (manual && !G.tasksError) toast("Đã đồng bộ Google Calendar", "Không có thay đổi mới");
       G.error = G.tasksError;
@@ -2957,7 +2965,8 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
           <input class="in" id="displayName" maxlength="40" style="max-width:240px" placeholder="${esc(googleName() || "Tên của bạn")}" value="${esc(S.settings.displayName || "")}"/></div>
         ${!isTauri() ? `<div class="panel setting"><div class="t"><b>Chỉ có trong bản app .exe</b><small>Đồng bộ Google cần chạy Wind Planner bằng Tauri (run.bat).</small></div></div>` : ""}
         ${g.accounts.length ? `<div class="panel setting"><div class="t"><b>Trạng thái đồng bộ</b><small id="syncStatus">${syncStatusText()}</small></div></div>
-        <div class="panel setting"><div class="t"><b>Đẩy việc của Wind lên Google</b><small>Việc có ngày sẽ được tạo thành sự kiện trong lịch chính của tài khoản mặc định; sửa/xoá/hoàn thành (✓) đều cập nhật hai chiều</small></div><button class="switch ${g.push ? "on" : ""}" data-act="gPushToggle"></button></div>` : ""}
+        <div class="panel setting"><div class="t"><b>Đẩy việc của Wind lên Google</b><small>Việc có ngày sẽ được tạo thành sự kiện trong lịch chính của tài khoản mặc định; sửa/xoá/hoàn thành (✓) đều cập nhật hai chiều</small></div><button class="switch ${g.push ? "on" : ""}" data-act="gPushToggle"></button></div>
+        <div class="panel setting"><div class="t"><b>Chỉ đồng bộ lịch học</b><small>Đồng bộ buổi học, việc loại Học tập và sự kiện có tên như “[Học AI]…”, “Ôn phỏng vấn…”. Việc khác ở bên nào giữ nguyên bên đó</small></div><button class="switch ${g.studyOnly ? "on" : ""}" role="switch" aria-checked="${!!g.studyOnly}" aria-label="Chỉ đồng bộ lịch học" data-act="gStudyToggle"></button></div>` : ""}
 
         ${g.accounts.map(a => `
           <div class="panel acc">
@@ -3001,6 +3010,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     gSync: () => syncGoogle(true),
     gConnect: () => connectGoogle(),
     gPushToggle: () => { S.google.push = !S.google.push; if (S.google.push) S.tasks.forEach(t => { if (t.date && t.date >= today() && !t.gEventId) t.gDirty = true; }); save(); render(); syncSoon(); },
+    gStudyToggle: () => { S.google.studyOnly = !S.google.studyOnly; if (!S.google.studyOnly && S.google.push) S.tasks.forEach(t => { if (t.date && t.date >= today() && !t.gImported) t.gDirty = true; }); save(); render(); syncSoon(); },
     gDefault: el => { S.google.pushAccount = el.dataset.email; save(); render(); },
     gCal: el => { const a = accByEmail(el.dataset.email); const c = a.calendars.find(x => x.id === el.dataset.id); c.enabled = el.checked; save(); syncSoon(); },
     gCals: async el => { const a = accByEmail(el.dataset.email); try { await loadCalendars(a); save(); render(); } catch (e) { toast("Lỗi", String(e.message || e)); } },

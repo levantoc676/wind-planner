@@ -595,9 +595,16 @@
     const wid = ev.extendedProperties && ev.extendedProperties.private && ev.extendedProperties.private.windTaskId;
     const at = Date.parse(ev.updated) || 0;
     return { kind: "event", id: wid || "gi-" + e.evId, title: e.title, note: e.note, date: e.date, time: e.time, endTime: e.allDay ? "" : e.endTime,
-      repeat: "none", star: false, done: e.done, doneAt: e.done ? at : null, doneDates: [], skipDates: [], cat: "work", createdAt: at, updatedAt: at,
+      repeat: "none", star: false, done: e.done, doneAt: e.done ? at : null, doneDates: [], skipDates: [], cat: isStudyTitle(e.title) ? "study" : "work", createdAt: at, updatedAt: at,
       gEventId: e.evId, gEmail: e.email, gCalId: e.calId, gUpdated: ev.updated, gImported: today, gDirty: false };
   }
+
+  // ---------- Chỉ đồng bộ lịch học ----------
+  const HOC = /📚|\[học|(?<!\p{L})(?:học(?!\s+(?:phí|sinh|bạ|bổng))|ôn\s+(?:tập|thi|luyện|bài|phỏng vấn|java)|tổng ôn|luyện thi|phỏng vấn thử)(?!\p{L})/iu;
+  /** Tên cho thấy đây là buổi học: "📚 …", "[Học AI] …", "Học tiếng Anh", "Ôn phỏng vấn" */
+  const isStudyTitle = s => HOC.test(String(s || "").normalize("NFC"));
+  /** Việc học: buổi học của Wind, việc có loại Học tập, hoặc tên là buổi học */
+  const isStudyTask = t => !!t.sessionId || t.cat === "study" || isStudyTitle(t.title);
 
   // ---------- Google Tasks ----------
   /** Việc đẩy lên Google Tasks: tạo ngoài Dòng thời gian, không lặp (Tasks API không có lặp), không phải buổi học */
@@ -851,7 +858,7 @@
     return "AI báo lỗi: " + m.slice(0, 200);
   }
 
-  return { parseTime, splitTime, IV_COURSE, parseInterview, applyInterview, AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, aiServerErrorText, forDrive, mergeData, gEventIdFor, eventImportable, importedTask, wantsGTask, gTaskBody, applyGTask, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
+  return { isStudyTitle, isStudyTask, parseTime, splitTime, IV_COURSE, parseInterview, applyInterview, AI_MODEL_DEFAULT, AI_TASK_SCHEMA, AI_COURSE_SCHEMA, aiTaskPrompt, aiCoursePrompt, validateAiTasks, aiCourseToOutline, aiErrorText, aiServerErrorText, forDrive, mergeData, gEventIdFor, eventImportable, importedTask, wantsGTask, gTaskBody, applyGTask, LOCAL_ONLY, STUDY_DEFAULT, scheduleStudy, courseSessions, parseOutline, plusDays, BG_PRESETS, BG_DEFAULT, bgBase, bgVars, hexToHsl, hslToHex, DEFAULT_MONEY_CATS, FALLBACK_CAT, moneyCat, isFallbackCat, renameMoneyCat, removeMoneyCat,
     toCSV, parseCSV, parseDate, previewMoneyCSV, applyMoneyImport, undoMoneyImport, moneyCSVRows, MONEY_CSV_SAMPLE,
     parseMoney, SCHEMA_VERSION, KINDS, DEVICE_KEYS, KEEP_REMOVED_DAYS, migrate, splitDevice, touch, removeItem, restoreItem, pruneRemoved, forExport, forImport, hash };
 });

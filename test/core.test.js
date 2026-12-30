@@ -557,3 +557,11 @@ test("Google Tasks: chỉ việc tạo ngoài Lịch tháng, không lặp; nội
   assert.equal(t.date, "2026-12-18");
   assert.equal(t.time, "08:00");
 });
+
+test("chỉ đồng bộ lịch học: nhận đúng việc học", () => {
+  for (const s of ["📚 Ôn phỏng vấn Java: Redis và Kafka", "[Học AI] Prompting 101", "[Tìm việc] Ôn phỏng vấn buổi sáng", "Học tiếng Anh", "tự học Kafka", "Tổng ôn"]) assert.ok(C.isStudyTitle(s), s);
+  for (const s of ["Cắt tóc", "Đi gói quà", "Đặt xe về quê", "🚌 Xe Hà Nội → Thanh Hóa", "Họp nhóm", "Đóng học phí", "[Tìm việc] Cập nhật CV", "[Tìm việc] Gửi CV, nhắn hỏi lại", ""]) assert.ok(!C.isStudyTitle(s), s);
+  assert.ok(C.isStudyTask({ title: "Đọc sách", cat: "study" }));
+  assert.ok(C.isStudyTask({ title: "x", cat: "work", sessionId: "s1" }));
+  assert.ok(!C.isStudyTask({ title: "Giặt quần áo", cat: "life" }));
+});

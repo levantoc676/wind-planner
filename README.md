@@ -124,6 +124,7 @@ App chưa xác minh với Google sẽ bị giới hạn **100 người dùng** t
    - **Lịch tháng** hiện việc và ngày lễ (lịch chỉ xem), **Dòng thời gian** chỉ hiện sự kiện. Việc tạo ở Lịch tháng (hoặc nơi khác) thành việc trong Google Tasks; tạo ở Dòng thời gian thành sự kiện trên Google. Google Tasks chỉ lưu ngày, giờ chỉ giữ trong Wind; việc lặp lại vẫn thành sự kiện. Cần bật Google Tasks API cho project.
    - Sự kiện Google mà bạn sửa được và gọn trong một ngày trở thành việc trong Wind. Sửa, tick hay xoá việc đó sẽ đổi sự kiện gốc.
    - Sự kiện còn lại (lịch chỉ xem, nhiều ngày, sinh nhật…) hiện trong Wind ở chế độ chỉ xem (60 ngày trước → 180 ngày tới).
+   - **Chỉ đồng bộ lịch học** (mặc định bật, tắt ở trang Tài khoản): chỉ buổi học, việc loại Học tập và sự kiện có tên là buổi học mới đi hai chiều. Việc khác không đẩy lên, không kéo về; bản đang có trên Google giữ nguyên.
    - App tự đồng bộ khi mở, mỗi 10 phút, và vài giây sau mỗi lần bạn sửa việc.
    - ID sự kiện sinh từ ID việc, nên hai máy cùng đẩy một việc thì không tạo hai sự kiện.
 
