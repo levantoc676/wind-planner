@@ -1,0 +1,42 @@
+[
+ {
+  "id": "job-nhieu-instance",
+  "ten": "Job chạy trên nhiều instance",
+  "nhom": "Backend Java",
+  "mo": "Một job hẹn giờ, ba instance cùng chạy. Gây lỗi, nhìn thấy lỗi, rồi sửa bằng lock, idempotent và chia việc.",
+  "th": [
+   [
+    1,
+    "Không có lock"
+   ],
+   [
+    2,
+    "Thêm ShedLock"
+   ],
+   [
+    3,
+    "Instance chết giữa chừng"
+   ],
+   [
+    4,
+    "Lock hết hạn khi job còn chạy"
+   ],
+   [
+    5,
+    "Job quá nhanh và lệch đồng hồ"
+   ],
+   [
+    6,
+    "Chặn trùng bằng unique key"
+   ],
+   [
+    7,
+    "Chết sau khi gọi API, trước khi commit"
+   ],
+   [
+    8,
+    "Ba instance chia nhau 1.000 đơn"
+   ]
+  ]
+ }
+]

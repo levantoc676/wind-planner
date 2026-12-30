@@ -186,7 +186,7 @@
   }
   // Chuyển màn hình từ thanh bên / phím tắt: không có lịch sử quay lại
   function switchView(view) {
-    const doi = UI.view !== view || (view === "news" && Gop.hashCon("news")); if (doi) ghiUrl(true);
+    const doi = UI.view !== view || (["news", "lab"].includes(view) && Gop.hashCon(view)); if (doi) ghiUrl(true);
     Gop.veDau(view); UI.history = []; UI.view = view; if (doi) ghiUrl();
     // Vào Kế hoạch từ thanh bên / phím tắt: luôn về tháng này và cuộn tới hôm nay
     if (view === "plan") { const d = new Date(); UI.month = new Date(d.getFullYear(), d.getMonth(), 1); UI.focusToday = true; }
@@ -197,7 +197,7 @@
   }
 
   // ---------- Mỗi mục một địa chỉ: /app/#/y-tuong/telegram/bot-nhac-viec ----------
-  const DUONG = { home: ["hom-nay", "Hôm nay"], plan: ["planner", "Planner"], news: ["tin-tuc", "Tin tức"], ideas: ["y-tuong", "Ý tưởng"], hub: ["hoc-tap", "Học tập"], java: ["phong-van-java", "Phỏng vấn Java"], sd: ["system-design", "System Design"], road: ["lo-trinh-aie", "Lộ trình AIE"],
+  const DUONG = { home: ["hom-nay", "Hôm nay"], plan: ["planner", "Planner"], news: ["tin-tuc", "Tin tức"], ideas: ["y-tuong", "Ý tưởng"], hub: ["hoc-tap", "Học tập"], java: ["phong-van-java", "Phỏng vấn Java"], sd: ["system-design", "System Design"], road: ["lo-trinh-aie", "Lộ trình AIE"], lab: ["lab", "Lab thực hành"],
     study: ["mon-hoc", "Môn học"], notes: ["ghi-chu", "Ghi chú"], habits: ["thoi-quen", "Thói quen"], focus: ["tap-trung", "Tập trung"], money: ["chi-tieu", "Chi tiêu"], accounts: ["tai-khoan", "Tài khoản"], archive: ["luu-tru", "Lưu trữ"], settings: ["cai-dat", "Cài đặt"] };
   // Thêm một bước vào lịch sử trình duyệt; sua = true thì chỉ sửa bước đang đứng
   function ghiUrl(sua) {
@@ -360,7 +360,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const anchor = !firstPlan && UI.view === "plan" ? UI.planAnchor : null;
     renderedView = UI.view;
     main.classList.remove("fm-work", "fm-break");
-    ({ home: Gop.home, news: Gop.news, hub: Gop.hub, plan: renderPlan, notes: renderNotes, habits: renderHabits, study: renderStudy, focus: renderFocus, money: renderMoney, archive: renderArchive, settings: renderSettings, accounts: renderAccounts })[UI.view]();
+    ({ home: Gop.home, news: Gop.news, hub: Gop.hub, lab: Gop.lab, plan: renderPlan, notes: renderNotes, habits: renderHabits, study: renderStudy, focus: renderFocus, money: renderMoney, archive: renderArchive, settings: renderSettings, accounts: renderAccounts })[UI.view]();
     updateSyncUI();
     main.querySelectorAll("[data-keep-scroll]").forEach(el => { if (keep[el.dataset.keepScroll] != null) el.scrollTop = keep[el.dataset.keepScroll]; });
     // Lần đầu mở Kế hoạch: tự chọn và cuộn tới hôm nay

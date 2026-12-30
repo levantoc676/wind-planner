@@ -10,11 +10,12 @@
 > | Cắt SFX từ video | `api/tai-tieng.py` (máy chủ, thư viện ở `requirements.txt`) và `src/y-tuong/tai-tieng.js` (cắt, gộp, tạo video, MP3; đóng gói thư viện bằng `scripts/dong-goi-cat-video.sh`, `scripts/dong-goi-tach-ai.sh`). Link đã lưu chung: `src/y-tuong/data/link-da-luu.json` | Facebook, TikTok đổi cách chặn thì nâng số phiên bản `yt-dlp` trong `requirements.txt` |
 > | System Design và Git | nguồn ở `nguon/system-design/`, bản chạy ở `src/system-design/` | sửa ở `nguon/`, chạy `npm run sd`, commit cả hai |
 > | Lộ trình AIE | `src/lo-trinh/trang.html`, ghi chú video ở `src/lo-trinh/notes/` | sửa thẳng, rồi `node scripts/muc-lo-trinh.js` |
+> | Lab thực hành | `src/data/lab/`, mỗi bài toán một file `.md`; giao diện ở `src/lab.js` | cách viết: `docs/cach-viet-lab.md`, viết xong chạy `node scripts/lab.js` |
 > | Ý tưởng, Study, Kinh nghiệm, công thức | `src/y-tuong/data/` và `src/y-tuong/content/` | thêm object vào file JSON của mục; hình trong bài viết: `src/y-tuong/HINH.md` |
 > | Tin mỗi sáng | `src/data/tin-ai.json`, `src/data/tin-tiktok.json` | `node scripts/them-tin.js ai\|tiktok <file.json> [ngày]` |
 > | Nguồn tin: trang, blog, kênh, từ khóa TikTok | `src/data/nguon-tin.json` | sửa trên web (Tin tức → Nguồn tin) hoặc sửa file. `nhip`: `ngay` là hằng ngày, `tuan` là Chủ nhật; `"tat": true` để tạm tắt. Hai tác vụ buổi sáng đọc bằng `node scripts/nguon-tin.js ai\|tiktok` |
 >
-> Đẩy lên `main` là Vercel tự cập nhật web. Bản `.exe` lấy tin từ web nên có tin mới không cần cập nhật app; các phần khác cần `npm run release`.
+> Đẩy lên `main` là Vercel tự cập nhật web. Bản `.exe` lấy tin và bài lab từ web nên có tin mới, bài lab mới không cần cập nhật app; các phần khác cần `npm run release`.
 > Tiến độ học lưu trong trình duyệt theo từng địa chỉ. Mang tiến độ Java từ web cũ sang: ở web cũ bấm “Copy mã”, ở trang Phỏng vấn Java mới bấm “Gộp mã vừa dán” (cuối trang Lịch học).
 
 Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tập, Pomodoro và chi tiêu. Dữ liệu nằm trên máy bạn, không cần tài khoản.

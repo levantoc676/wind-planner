@@ -110,3 +110,17 @@
   .thanh-gon .user-box { margin: 0 auto; width: 48px; } .thanh-gon .user-chip { position: relative; justify-content: center; width: 48px; min-height: 48px; padding: 6px; } .thanh-gon .user-chip .sync-dot { position: absolute; right: 4px; bottom: 4px; }
   .thanh-gon .user-menu { position: fixed; left: 90px; right: auto; bottom: 14px; width: 220px; }
 }
+
+/* ---- Lab thực hành ---- */
+.lab h3 { margin: 0 0 8px; font-size: 22px; } .lab .lab-th + h3 { margin-top: 26px; } .lab .panel + .panel { margin-top: 20px; }
+.lab-mo { margin: 0 0 14px; font-size: 16px; line-height: 1.55; max-width: 72ch; }
+.lab-th { display: flex; gap: 14px; align-items: flex-start; padding: 11px 0; border-top: 1.5px solid var(--line); }
+.lab-th > .gap > summary { display: flex; align-items: center; } .lab-th > .gap > summary > b { font-size: 17px; line-height: 1.4; color: var(--deep); } .lab-th.xong > .gap > summary > b { color: var(--ink-3); }
+.lab-nd { padding: 6px 0 10px; font-size: 15px; line-height: 1.6; } .lab-nd p, .lab-nd ul, .lab-nd ol { margin: 10px 0; max-width: 76ch; } .lab-nd ul, .lab-nd ol { padding-left: 22px; } .lab-nd li { margin: 5px 0; } .lab-nd a { color: var(--accent); font-weight: 700; }
+.lab-nd code { font-family: ui-monospace, Consolas, Menlo, monospace; font-size: .9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.lab-code { position: relative; margin: 12px 0; } .lab-code .btn { position: absolute; top: 8px; right: 8px; min-height: 36px; background: var(--panel-solid); }
+.lab-code pre { margin: 0; padding: 50px 16px 14px; overflow-x: auto; border-radius: 14px; border: 1.5px solid var(--line); background: var(--accent-soft); } .lab-code pre code { padding: 0; background: none; font-size: 13px; line-height: 1.55; overflow-wrap: normal; }
+.lab-code .m-ct { color: var(--ink-3); font-style: italic; } .lab-code .m-ch { color: var(--tomorrow); } .lab-code .m-tk { color: var(--accent); font-weight: 700; } [data-theme="dark"] .lab-code .m-ch { color: #cdbf6d; }
+.lab-kq { margin-top: 14px; padding: 10px 16px; border-radius: 14px; border: 1.5px dashed var(--accent); }
+.lab-bang { overflow-x: auto; } .lab-bang table { border-collapse: collapse; font-size: 14px; } .lab-bang :is(th, td) { padding: 8px 12px; border: 1.5px solid var(--line); text-align: left; }
+@media (max-width: 860px) { .lab-th { flex-wrap: wrap; gap: 0 12px; } .lab-th > .gap { flex: 1 1 0; } .lab-th > .hom-so ~ .gap[open] > :not(summary) { margin-left: -56px; } }

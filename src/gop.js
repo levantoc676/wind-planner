@@ -57,6 +57,8 @@ window.WindGop = ctx => {
     return la;
   }
 
+  const Lab = window.WindLab(Object.assign(Object.create(ctx), { H1, doc, ghi, WEB: "https://wind-planner.vercel.app/app/data/" })); // lab.js. Không dùng {...ctx}: sẽ gọi getter prog khi app.js chưa sẵn sàng
+
   // ---------- Nối lịch Phỏng vấn Java với Planner ----------
   // Trang Java ở cùng địa chỉ nên đọc thẳng, không cần folder. Bản .exe đã nối folder thì vẫn dùng cách cũ.
   let hen = null, ban = false;
@@ -153,6 +155,7 @@ window.WindGop = ctx => {
   const baTin = () => { const l = tinMoi(), da = new Set(), dau = ["claude", "chatgpt", "ai", "tiktok", "blog"].map(k => l.find(t => t.muc === k)).filter(Boolean); return [...dau, ...l].filter(t => !da.has(t) && da.add(t)).slice(0, 3); };
   const moNguon = mo => { ctx.suaUrl(); Tin.mo = mo; ctx.themUrl(); render(); main.scrollTop = 0; };
   const act = {
+    ...Lab.act,
     tinNguon: () => moNguon(true), tinVe: () => moNguon(false),
     nguonThem: async () => {
       const link = $("#ngLink").value.trim(), ten = $("#ngTen").value.trim(), loai = doanLoai(link), o = $("#ngDong");
@@ -199,7 +202,8 @@ window.WindGop = ctx => {
       <section class="panel"><h3>Đang học tới đâu</h3>
         ${iv.length ? tien("Phỏng vấn Java", `${ivX}/${iv.length} chủ đề`, ivX / iv.length * 100, (n => n ? "Tiếp theo: " + n.what : "Đã học hết")(iv.filter(x => !x.done).sort((a, b) => (a.fixed || "").localeCompare(b.fixed || "")).find(x => (x.fixed || "") >= td) || iv.find(x => !x.done)), "java|#lich") : tien("Phỏng vấn Java", "", 0, "Mở để lấy lịch học", "java|#lich")}
         ${tien("Lộ trình AIE", l.tong ? `${l.xong}/${l.tong} mục` : "", l.tong ? l.xong / l.tong * 100 : 0, l.sau ? `Tuần ${l.sau[2]}: ${l.sau[1]}` : l.tong ? "Đã học hết" : "Mở lộ trình", "road")}
-        ${tien("System Design", s.tong ? `${s.xong}/${s.tong} bài` : "", s.tong ? s.xong / s.tong * 100 : 0, s.sau ? "Tiếp theo: " + s.sau[1] : s.tong ? "Đã học hết" : "Mở khóa học", "sd|" + (s.sau ? `#${s.sau[0]}-1` : ""))}</section></div>
+        ${tien("System Design", s.tong ? `${s.xong}/${s.tong} bài` : "", s.tong ? s.xong / s.tong * 100 : 0, s.sau ? "Tiếp theo: " + s.sau[1] : s.tong ? "Đã học hết" : "Mở khóa học", "sd|" + (s.sau ? `#${s.sau[0]}-1` : ""))}
+        ${Lab.tong() ? tien("Lab thực hành", `${Lab.xong()}/${Lab.tong()} trường hợp`, Lab.xong() / Lab.tong() * 100, Lab.tiep(), "lab") : ""}</section></div>
       <section class="panel"><h3>Tin mới <button class="btn tiny" data-act="moTrang" data-id="news">Xem tất cả</button></h3>
         <div class="hom-tin">${baTin().map(t => `<div><small class="tin-ng">${esc(t.nguon || "")}${t.ngayDang ? ", " + esc(ngayGon(t.ngayDang)) : ""}</small><a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">${esc(t.tieuDe)}</a></div>`).join("") || `<p class="tin-trong">${Tin.xong ? "Chưa có tin." : "Đang tải tin…"}</p>`}</div></section></div>`;
   }
@@ -208,15 +212,15 @@ window.WindGop = ctx => {
   function hub() {
     const o = (v, t, p) => `<button class="hub-o" data-act="moTrang" data-id="${v}">${icon(v)}<span><b>${t}</b><small>${p}</small></span></button>`;
     main.innerHTML = `<div class="page">${H1("Học tập", "Môn học và công cụ")}<div class="hub">
-      ${o("java", "Phỏng vấn Java", "Lịch học, câu hỏi, thi thử")}<button class="hub-o" data-act="gLinkOpen" data-url="${esc($('.sidebar [data-view="hoi"]').dataset.url)}">${icon("hoi")}<span><b>Phỏng vấn thử Java ↗</b><small>Claude hỏi từng câu, chấm điểm, ghi lỗi sai</small></span></button>${o("sd", "System Design", "Bài học từng bước và khóa Git")}${o("road", "Lộ trình AIE", "24 tuần, 7 chặng, có ghi chú tiếng Việt")}${o("study", "Môn học", "Môn tự tạo, nhiệm vụ, buổi học")}
+      ${o("java", "Phỏng vấn Java", "Lịch học, câu hỏi, thi thử")}<button class="hub-o" data-act="gLinkOpen" data-url="${esc($('.sidebar [data-view="hoi"]').dataset.url)}">${icon("hoi")}<span><b>Phỏng vấn thử Java ↗</b><small>Claude hỏi từng câu, chấm điểm, ghi lỗi sai</small></span></button>${o("sd", "System Design", "Bài học từng bước và khóa Git")}${o("road", "Lộ trình AIE", "24 tuần, 7 chặng, có ghi chú tiếng Việt")}${o("lab", "Lab thực hành", "Tự gây lỗi rồi sửa, từng trường hợp")}${o("study", "Môn học", "Môn tự tạo, nhiệm vụ, buổi học")}
       ${o("notes", "Ghi chú", "Ghi nhanh và tìm lại")}${o("habits", "Thói quen", "Tick mỗi ngày")}${o("focus", "Tập trung", "Pomodoro")}${o("money", "Chi tiêu", "Thu chi trong tháng")}${o("settings", "Cài đặt", "Giao diện, sao lưu, tài khoản")}</div></div>`;
   }
 
   function batDau() {
-    layTin(); layBai();
+    layTin(); layBai(); Lab.tai();
     setInterval(() => { if (!document.hidden) layTin(); }, 30 * 60 * 1000);
     // Đã từng mở Phỏng vấn Java: tải ngầm để lịch hôm nay có sẵn
     if (doc("wind-java", 0)) setTimeout(() => moKhung("java"), 600);
   }
-  return { home, news, hub, hien, act, javaDoi, batDau, laKhung: v => !!KHUNG[v], moTai: (v, h) => { if (KHUNG[v]) muon[v] = h; Tin.mo = v === "news" && h === "#nguon"; }, veDau: v => { if (v === "news") Tin.mo = false; }, hashCon: v => v === "news" ? (Tin.mo ? "#nguon" : "") : KHUNG[v] ? muon[v] ?? hashCon(v) ?? "" : "", doiMau: () => Object.values(khung).forEach(mauKhung) };
+  return { home, news, hub, lab: Lab.ve, hien, act, javaDoi, batDau, laKhung: v => !!KHUNG[v], moTai: (v, h) => { if (KHUNG[v]) muon[v] = h; Tin.mo = v === "news" && h === "#nguon"; if (v === "lab") Lab.mo(h.slice(1)); }, veDau: v => { if (v === "news") Tin.mo = false; if (v === "lab") Lab.mo(""); }, hashCon: v => v === "lab" ? Lab.hash() : v === "news" ? (Tin.mo ? "#nguon" : "") : KHUNG[v] ? muon[v] ?? hashCon(v) ?? "" : "", doiMau: () => Object.values(khung).forEach(mauKhung) };
 };
