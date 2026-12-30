@@ -330,8 +330,10 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
-const crumbs = (sec, linkLast) => `<div class="crumbs">${ancestors(sec).map((a, i, arr) =>
-  (i < arr.length - 1 || linkLast) ? `<a href="#${a.id}">${esc(a.label)}</a>` : esc(a.label)).join(" › ")}</div>`;
+/* thanh đầu trang luôn hiện khi cuộn: mục lớn chữ to, mục con nhỏ dần, mục đang xem có nền đậm */
+const crumbs = (sec, linkLast) => `<nav class="crumbs" aria-label="Vị trí">${ancestors(sec).map((a, i, arr) => {
+  const c = `class="c${i + 1}${i === arr.length - 1 ? " cuoi" : ""}"`;
+  return (i < arr.length - 1 || linkLast) ? `<a ${c} href="#${a.id}">${esc(a.label)}</a>` : `<span ${c} aria-current="page">${esc(a.label)}</span>`; }).join('<i aria-hidden="true">›</i>')}</nav>`;
 
 /* ---------- list ---------- */
 function renderList(sec) {
@@ -340,7 +342,7 @@ function renderList(sec) {
   const showStatus = items.some(i => i._sec.status);
   if (ui.sec !== sec.id) ui = { q: "", status: "", sort: "new", tag: "", page: 1, sec: sec.id };
   $("view").innerHTML = `
-    ${hangNut(sec)}${sec.parent ? crumbs(sec, false) : ""}
+    ${sec.parent ? crumbs(sec, false) : ""}${hangNut(sec)}
     <h1 class="title">${sec.icon || ""} ${esc(sec.label)}</h1>
     ${sec.description ? `<p class="lead">${esc(sec.description)}</p>` : ""}
     ${subGrid(sec)}
