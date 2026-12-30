@@ -18,3 +18,5 @@ Mỗi bài là một file `<id>.md`, ví dụ `1c.md`. Viết xong thì thêm `'
 Ô `chay` chỉ có thư viện chuẩn của Python, không gọi mạng được. Số liệu trong mô phỏng phải ghi rõ là minh hoạ.
 
 **Độ dài các lựa chọn:** đáp án đúng không được luôn là câu dài nhất, nếu không người học đoán được mà không cần hiểu. Mỗi câu nên có ít nhất một lựa chọn sai dài bằng hoặc hơn đáp án đúng.
+
+**Nguồn:** ngay trước `## Kiểm tra` có dòng `**Nguồn:**` kèm link trang tài liệu đã tra và `**Học thêm:**`. Không có nguồn cụ thể thì ghi rõ là bài tự soạn.
