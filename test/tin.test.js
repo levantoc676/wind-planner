@@ -12,3 +12,7 @@ test("tin tức: chạy lại cùng ngày không mất tin cũ; giữ 30 ngày",
   const a = them("ai", { ngay: [{ ngay: "2026-11-01", tin: [t("https://a.com/x")] }, { ngay: "2026-12-30", tin: [t("https://a.com/1")] }] }, [t("https://a.com/2")], "2026-12-30");
   assert.deepStrictEqual(a.data.ngay.map(d => [d.ngay, d.tin.length]), [["2026-12-30", 2]]);
 });
+test("tin tức: giữ ý chính, từ khó, ghi chú nguồn đọc; bỏ giá trị lạ", () => {
+  const x = them("ai", {}, [t("https://a.com/1", { yChinh: ["Ý  một", "", "Ý hai"], tuKho: "sai kiểu", docTu: "Chỉ đọc phần giới thiệu" })], "2026-12-30").data.ngay[0].tin[0];
+  assert.deepStrictEqual([x.yChinh, x.tuKho, x.docTu], [["Ý một", "Ý hai"], [], "Chỉ đọc phần giới thiệu"]);
+});

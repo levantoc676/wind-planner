@@ -105,6 +105,8 @@ window.WindGop = ctx => {
   function dauMoi() { const e = $("#navTin"); if (e) e.textContent = tinMoi().length && !daDoc() ? tinMoi().length + " mới" : ""; }
   const ngayGon = d => d ? d.slice(8) + "/" + d.slice(5, 7) : "";
   const luu = () => doc("wind-tin-luu", []);
+  const dam = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  const mang = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string" && x);
   function news() {
     if (moiNhat()) { ghi("wind-tin-doc", moiNhat()); dauMoi(); }
     const l = luu(), daLuu = new Set(l.map(t => t.link)), nguon = Tin.xem === "luu" ? l : Tin.ngay[Tin.xem] || [];
@@ -114,7 +116,7 @@ window.WindGop = ctx => {
       <div class="chips" role="group" aria-label="Lọc tin">${MUC.map(([k, t]) => `<button data-act="tinMuc" data-id="${k}" class="${Tin.muc === k ? "on" : ""}" aria-pressed="${Tin.muc === k}">${t} ${k === "all" ? nguon.length : nguon.filter(x => x.muc === k).length}</button>`).join("")}</div>
       <div class="tin-cot"><section class="panel"><h3>${Tin.xem === "luu" ? "Tin đã lưu" : Tin.xem === today() ? "Sáng nay" : Tin.xem ? "Ngày " + ngayGon(Tin.xem) : "Tin mới"}</h3>
         ${ds.map(t => `<article class="tin-1"><div><small class="tin-ng">${esc(t.nguon || "")}${t.ngayDang ? ", " + esc(ngayGon(t.ngayDang)) : ""}</small>
-          <a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">${esc(t.tieuDe)}</a>${t.tomTat ? `<p>${esc(t.tomTat)}</p>` : ""}${t.voiBan ? `<p class="muted">Với bạn: ${esc(t.voiBan)}</p>` : ""}</div>
+          <a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">${esc(t.tieuDe)}</a>${t.tomTat ? `<p>${esc(t.tomTat)}</p>` : ""}${mang(t.yChinh).length ? `<ul class="tin-y">${mang(t.yChinh).map(y => `<li>${dam(y)}</li>`).join("")}</ul>` : ""}${mang(t.tuKho).length ? `<p class="tin-tu"><b>Từ khó</b>${mang(t.tuKho).map(k => `<span>${dam(k)}</span>`).join("")}</p>` : ""}${t.voiBan ? `<p class="tin-ban"><b>Với bạn:</b> ${esc(t.voiBan)}</p>` : ""}${t.docTu ? `<p class="muted tin-doc">${esc(t.docTu)}</p>` : ""}</div>
           <button class="btn ${daLuu.has(t.link) ? "on" : ""}" data-act="tinLuu" data-id="${esc(t.link)}" aria-pressed="${daLuu.has(t.link)}">${daLuu.has(t.link) ? "Đã lưu" : "Lưu"}</button></article>`).join("")
         || `<p class="tin-trong">${!Tin.xong ? "Đang tải tin…" : Tin.loi ? "Chưa tải được tin. Kiểm tra mạng rồi mở lại." : Tin.xem === "luu" ? "Bạn chưa lưu tin nào." : "Không có tin mới ở mục này."}</p>`}${Tin.muc === "blog" && Tin.blog.length ? `<p class="theo-doi"><span>Đang theo dõi:</span>${Tin.blog.map(b => `<a href="${esc(b.link)}" target="_blank" rel="noopener noreferrer" title="${esc(b.moTa || "")}">${esc(b.ten)}</a>`).join("")}</p>` : ""}</section>
       <aside class="panel tin-ngay"><h3>Xem lại</h3>${Tin.ds.slice(0, 30).map((d, i) => nut(d, d === today() ? "Hôm nay, " + ngayGon(d) : ngayGon(d), Tin.ngay[d].length)).join("")}${nut("luu", "Đã lưu", l.length)}<p class="muted">Tin giữ trong 30 ngày. Tin đã lưu được giữ lại trên máy này.</p></aside></div></div>`;
