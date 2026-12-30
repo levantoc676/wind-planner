@@ -30,7 +30,7 @@
     "id": "script-bat-cai-phan-mem",
     "title": "Cài phần mềm phải qua nhiều bước rườm rà: viết script .bat cài tự động",
     "summary": "Viết các script .bat để cài đặt phần mềm dễ dàng hơn, không phải thông qua các bước rườm rà (tải từng file, bấm Next liên tục, tự set biến môi trường).",
-    "details": "## Vấn đề\nMỗi lần cài máy mới hoặc cài lại phải tải từng phần mềm, bấm Next liên tục, chọn đường dẫn, rồi tự set biến môi trường (JAVA_HOME, PATH…).\n\n## Hướng giải quyết\n- Dùng `winget` (có sẵn trên Windows 10/11): mỗi phần mềm một dòng, vd. `winget install -e --id Git.Git --silent`.\n- Chia theo bộ: `dev-java.bat` (JDK, Maven, IntelliJ, Git), `daily.bat` (Chrome, Zalo, Unikey…).\n- Tự set biến môi trường bằng `setx`.\n- Kiểm tra phần mềm đã có chưa trước khi cài, ghi log ra file.\n- Chocolatey làm phương án dự phòng khi winget không có gói.\n\n## Bước tiếp theo\nLưu các script vào một chỗ cố định, cài máy mới chỉ cần chạy một file.",
+    "bodyFile": "content/y-tuong/script-bat-cai-phan-mem.md",
     "tags": [
       "may-tinh",
       "windows",
@@ -45,7 +45,7 @@
     "id": "driver-offline-install-all-in-1",
     "title": "Cài driver sau khi cài Win cần mạng và mất thời gian: bộ cài driver offline tự động All in 1",
     "summary": "Cài driver offline tự động. Tổng hợp hầu hết các hãng mainboard và model laptop. Thay thế hoàn toàn Snappy Driver, Easy WanDriver.",
-    "details": "## Ý tưởng\nCài driver offline tự động. Tổng hợp hầu hết các hãng mainboard và model laptop. Thay thế hoàn toàn Snappy Driver, Easy WanDriver.\n\n![Driver Offline Install All in 1](images/may-tinh/driver-offline-all-in-1.jpg)\n\n## Tính năng (theo bản đang làm)\n- 1 file EXE chứa sẵn kho driver WHQL chính hãng (1068 gói), cài 100% offline.\n- Quét phần cứng theo HWID, nhận diện CPU, mainboard / model laptop, VGA, Windows.\n- Tự phát hiện driver còn thiếu, chọn sẵn, cài 1 chạm.\n- Quy trình 4 bước: Quét & khớp → Giải nén gói → Cài & ký số → Hoàn tất.\n- Phân nhóm: Mạng Wi-Fi/LAN, VGA, âm thanh, COM & LPT, USB & camera, vân tay, touchpad, Bluetooth, chipset.\n- Công cụ: sao lưu driver, trích xuất gói, thêm INF, mở Device Manager; nhật ký chạy trực tiếp; chế độ tối.\n\n## Tiến độ\nLoading 60%.",
+    "bodyFile": "content/y-tuong/driver-offline-install-all-in-1.md",
     "tags": [
       "may-tinh",
       "windows",
@@ -60,7 +60,7 @@
     "id": "cong-cu-ky-thuat-may-tinh-all-in-1",
     "title": "Sửa máy, cài máy phải dùng nhiều tool rời rạc: công cụ kỹ thuật máy tính All in 1",
     "summary": "Một công cụ kỹ thuật máy tính gom mọi thứ vào một chỗ: xem cấu hình, chẩn đoán lỗi, driver, tối ưu, cài phần mềm, dọn dẹp, mạng, sao lưu, bảo mật (tham khảo Bạch Tịnh Phong Tool Pro).",
-    "details": "## Ý tưởng\nLàm một công cụ kỹ thuật máy tính tất cả trong một, tham khảo giao diện Bạch Tịnh Phong Tool Pro (BTP Tool).\n\n![Công cụ kỹ thuật máy tính](images/may-tinh/cong-cu-ky-thuat-may-tinh.png)\n\n## Tính năng (theo ảnh tham khảo)\n- **Xem cấu hình máy:** đồng hồ CPU, RAM, GPU, mạng, ổ cứng theo thời gian thực; loại máy, mainboard, BIOS/UEFI, serial/UUID, hệ điều hành.\n- Nút nhanh: Quét lại, Sao chép, Xuất Excel, Xuất PDF, Driver hãng, Driver thiếu.\n- **Thông tin máy tính:** tra cứu CPU & bo mạch chủ, kiểm tra key Windows & Office.\n- **Kiểm tra & chẩn đoán:** chẩn đoán lỗi hệ thống, kiểm tra laptop đã sửa, kiểm tra bàn phím / loa / camera, đo tốc độ ổ đĩa.\n- Các nhóm khác: sửa lỗi Windows, driver & máy in, tối ưu hệ thống, cài đặt phần mềm, dọn dẹp & gỡ bỏ, quản lý mạng & chia sẻ, sao lưu dữ liệu & USB boot, bảo mật máy tính, tiện ích hỗ trợ, cập nhật phần mềm.\n- Nhiều theme màu (Ngọc Bích, Lục Bảo, Hoàng Kim, Đêm Xanh), song ngữ Việt / Anh, ô tìm nhanh chức năng.\n\n## Liên quan\nCó thể gộp với [bộ cài driver offline All in 1](#yt-may-tinh/driver-offline-install-all-in-1) và script .bat cài phần mềm.",
+    "bodyFile": "content/y-tuong/cong-cu-ky-thuat-may-tinh-all-in-1.md",
     "tags": [
       "may-tinh",
       "windows",
@@ -75,6 +75,7 @@
     "id": "autotransfer-tramchiase",
     "title": "Cần công cụ AutoTransfer: lưu link tham khảo từ Trạm Chia Sẻ",
     "summary": "Lưu link AutoTransfer trên Trạm Chia Sẻ (tramchiase.io.vn) để tìm hiểu và làm ý tưởng sau.",
+    "bodyFile": "content/y-tuong/autotransfer-tramchiase.md",
     "url": "https://tramchiase.io.vn/autotransfer/",
     "tags": [
       "may-tinh",

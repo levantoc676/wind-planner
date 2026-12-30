@@ -1,3 +1,17 @@
+```luong
+= Hai lớp ghi lại
+💻 | Máy được bật | Lúc bạn đi làm
+📜 | Windows tự ghi | Event Log, xem lại buổi tối
+📨 | Script nhắn Telegram | Biết ngay trong giờ làm
+🔍 | Đối chiếu hai bên | Lệch nhau là có vấn đề
+```
+
+```chat
+= Tin nhận được trên điện thoại
+# 10:32
+< PC vua duoc BAT / danh thuc luc 10:32:05 21/11/2026
+```
+
 ## Vấn đề
 
 Tôi đi làm cả ngày, tối về mới dùng máy tính. Trong lúc tôi đi làm, tôi muốn biết **có ai đã sử dụng máy tính của tôi và làm gì**.

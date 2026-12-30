@@ -6,6 +6,33 @@
 
 > Link chép từ trang ledbeco.vn/phan-mem ngày 2026-12-12. File để trên Google Drive / MediaFire / Mega → tải xong nên quét virus. Tải đúng **hãng và loại card** đang dùng.
 
+```luong
+= Tìm đúng phần mềm
+🔎 | Mở hộp điều khiển | Nhìn chữ in trên card
+🏷️ | Đọc hãng và mã | Ví dụ Colorlight A5
+📥 | Tải đúng dòng bên dưới | Sai hãng là không nhận card
+🛡️ | Quét virus | Rồi mới giải nén, cài
+```
+
+## Card LED là gì
+
+Màn hình LED ghép từ nhiều tấm nhỏ. **Card** là mạch nhận hình từ máy tính rồi chia cho từng tấm. Mỗi hãng card dùng phần mềm riêng, giống điều khiển TV của hãng nào chỉ dùng cho hãng đó.
+
+| Trên card ghi | Xem mục |
+|---|---|
+| Colorlight, A5, A8 | Colorlight |
+| LISTEN, Q1, W2, W4 | Listen |
+| NOVA, MRV, MSD | NovaStar |
+| BX-… | Onbon |
+| HD-… | Huidu |
+
+```the
+🖥️ | Card đồng bộ | Máy tính bật thì màn hình mới có hình. Hợp với sân khấu, livestream
+💾 | Card không đồng bộ | Nạp nội dung một lần rồi tự chạy. Hợp với biển quảng cáo
+```
+
+> Trước khi sửa, bấm **lưu file cấu hình** đang có. Mất cấu hình thì hình bị đảo lộn, phải dò lại từ đầu.
+
 ## Colorlight
 | Phần mềm | Card | Link |
 |---|---|---|

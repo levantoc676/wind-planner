@@ -1,3 +1,19 @@
+```luong
+= Cho AI nhìn mẫu thật trước khi vẽ
+🖼️ | Chọn một mẫu đẹp | Website hoặc app có thật
+📄 | Ghi thành DESIGN.md | Màu, font, khoảng cách
+🤖 | Bảo Claude đọc | Trước khi sửa giao diện
+🔍 | So với mẫu | Chụp màn hình, chỉ ra chỗ lệch
+```
+
+```sosanh
+= Cách nói với AI
+Chung chung | Có mẫu
+"Làm trang đẹp, hiện đại" | "Đọc DESIGN.md rồi làm theo"
+Ra nền tím chuyển màu, thẻ bo góc giống mọi trang | Ra đúng màu và font đã chọn
+Sửa mãi vì không biết đẹp là gì | So được với mẫu nên biết sai ở đâu
+```
+
 Nguồn: bộ ảnh "Want all 21 links?" của Trinh Hao IT (TikTok @itlamcontent.th). Ý chính: thay vì để AI tự nghĩ giao diện (ra kiểu "AI slop" chung chung), hãy **đưa cho nó mẫu thật** – một website, một file DESIGN.md, hay component dựng sẵn.
 
 > Link có ghi chú "(tự tìm)" là mình chưa kiểm tra được địa chỉ chính xác – gõ tên trên Google.
@@ -21,6 +37,23 @@ DESIGN.md = file Markdown mô tả màu, font, spacing, component. Đặt ở g�
 | Refero Styles | 2.000+ style site thật dạng DESIGN.md, có MCP | https://styles.refero.design |
 | Jiro | Duyệt thiết kế → copy prompt | (tự tìm) |
 | VibePrompt | Prompt sẵn cho pricing, hero, dashboard | (tự tìm) |
+
+### Một DESIGN.md ngắn trông như thế nào
+
+```markdown
+# Phong cách
+- Cảm giác: sổ tay, thân thiện, không trang trọng
+- Màu chính: #3b7643 (nút, link). Nền: #f0f7ee. Chữ: #36423a
+- Font: Pacifico cho tiêu đề, Mali cho nội dung
+- Bo góc 18px, viền 1.5px, không đổ bóng
+- Nút cao ít nhất 44px để bấm được trên điện thoại
+
+# Không làm
+- Không dùng màu tím chuyển sắc
+- Không dùng quá 2 font
+```
+
+Mẫu trên ghi theo giao diện Wind đang dùng, chép vào repo là dùng được.
 
 ## 3. Dựng landing page nhanh
 | Công cụ | Dùng để | Link |

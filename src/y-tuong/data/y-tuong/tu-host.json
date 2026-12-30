@@ -3,8 +3,8 @@
     "id": "thiep-cuoi-online-tu-host",
     "title": "Sắp cưới muốn có thiệp mời & album cưới online mà không tốn tiền: tự host ThiepCuoi trên máy cá nhân",
     "summary": "Dự án chia sẻ cho cô dâu chú rể sắp cưới: tự tạo thiệp cưới online và album cưới hoàn toàn miễn phí bằng cách tự host – chỉ cần bật ở máy cá nhân là có web riêng, không cần thuê host, server hay tên miền.",
+    "bodyFile": "content/y-tuong/thiep-cuoi-online-tu-host.md",
     "url": "https://github.com/phamduybk/ThiepCuoi",
-    "details": "**Link:** [github.com/phamduybk/ThiepCuoi](https://github.com/phamduybk/ThiepCuoi) (trang chủ: thiep.site)\n\n**Lời giới thiệu (giữ nguyên):**\n> Chia sẻ dự án cho cô dâu chú rể sắp cưới nha. Tự tạo thiệp cưới online và tạo album cưới hoàn toàn miễn phí bằng cách tự host, tức là chỉ cần bật ở máy cá nhân là có web riêng, ko cần thuê host, server hay tên miền gì cả. Mình tạo chức năng chỉ cần bật là có tên miền riêng với mỗi người. Hơn 20 mẫu thiệp mời cưới và trang web cưới để up ảnh cưới lên nhé. Ai sắp cưới thì chia sẻ cho người đó nhé.\n\n**Tính năng:** thiệp mời cá nhân hoá theo từng khách, khách xác nhận tham dự (RSVP), lời chúc, mã QR để khách up ảnh; ảnh lưu ngay trên máy mình.\n\n**Cách chạy:**\n1. Tải ZIP từ GitHub hoặc thiep.site\n2. Windows: bấm đúp `run_window.bat` · macOS/Linux: cài PHP rồi chạy `bash run_mac.sh`\n3. Mở `localhost:8686`, nhập tên, ngày cưới, mật khẩu → tạo\n4. Khoảng 1 phút sau, link công khai hiện ở Admin → Gửi link & QR\n\n**Tên miền riêng:** mỗi trang tự có địa chỉ `xxxx.jagame.vn`, có thể xin tên riêng (vd. `minh-lan.jagame.vn`); trong lúc chờ dùng link tạm `trycloudflare`.\n\n**Công nghệ:** PHP (CodeIgniter 3), SQLite, Cloudflared.\n\n> Lưu ý: máy phải bật và app phải chạy thì khách mới xem được. README hiện liệt kê 10 theme.",
     "tags": [
       "thiep-cuoi",
       "tu-host",

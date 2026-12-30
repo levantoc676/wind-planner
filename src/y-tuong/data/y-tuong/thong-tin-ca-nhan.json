@@ -3,7 +3,7 @@
     "id": "wind-ideas",
     "title": "Ý tưởng ghi rải rác khắp nơi: gom về một web, chỉ cần chat với Claude",
     "summary": "Một trang web liệt kê mọi ý tưởng của tôi. Chỉ cần chat ý tưởng với Claude, Claude tự cập nhật vào GitHub và Vercel tự deploy.",
-    "details": "Repo wind-ideas lưu ý tưởng trong ideas.json. Mỗi ý tưởng mới: chat vào Project \"Ideas\" → Claude thêm vào ideas.json, commit, push → Vercel tự build và deploy.",
+    "bodyFile": "content/y-tuong/wind-ideas.md",
     "tags": [
       "side-project",
       "automation",
@@ -16,6 +16,7 @@
     "id": "j2team-fb-danh-sach-ban-be",
     "title": "Danh sách bạn bè lộn xộn: lấy thông tin Facebook ghép vào file Excel",
     "summary": "Mua gói Facebook Premium của J2TEAM để lấy toàn bộ thông tin bạn bè. Sau đó mapping với file Excel D:\\personal\\DanhSachBanBe để cập nhật thông tin + lịch sử tặng quà cưới.",
+    "bodyFile": "content/y-tuong/j2team-fb-danh-sach-ban-be.md",
     "tags": [
       "facebook",
       "j2team",

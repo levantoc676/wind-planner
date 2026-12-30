@@ -18,6 +18,22 @@ Kết nối TV/máy chiếu → chọn **Extend** (Win + P) → mở ExtendScree
 
 **Ví dụ dễ hình dung:** TV giống tấm bảng đen, học sinh chỉ thấy những gì viết lên bảng. Laptop là bàn giáo viên, có giáo án và sổ điểm nhưng học sinh không nhìn thấy.
 
+```sosanh
+= Người xem thấy gì trên TV
+Duplicate (chiếu y hệt) | ExtendScreen
+Slide, rồi lộ tin nhắn Messenger | Chỉ có slide
+Cả đống tab Chrome | Một cửa sổ đã chọn
+File lương vừa mở nhầm | Vẫn là slide, file lương ở lại laptop
+```
+
+```luong
+= Dùng trong 4 bước
+🔌 | Cắm TV | Cáp HDMI hoặc không dây
+⌨️ | Bấm Win + P | Chọn **Extend**
+🖥️ | Mở ExtendScreen | Chọn đúng app cần chiếu
+🎤 | Thuyết trình | Laptop vẫn là chỗ riêng
+```
+
 ## Tính năng
 - Chọn riêng Word, Excel, PowerPoint, PDF, Chrome… để chiếu, không chiếu toàn bộ desktop.
 - Mỗi TV hoặc máy chiếu có thể gán một ứng dụng riêng.
@@ -37,6 +53,13 @@ Kết nối TV/máy chiếu → chọn **Extend** (Win + P) → mở ExtendScree
 - **Rust**: chạy nhanh, ít tốn RAM.
 - **WinUI 3**: bộ giao diện chính chủ của Microsoft, trông giống Windows 11.
 - **Native**: chạy thẳng trên Windows, mở gần như tức thì.
+
+## Thử trước buổi thuyết trình
+
+- [ ] Cắm đúng TV sẽ dùng, thử trước ít nhất 15 phút
+- [ ] Bật **Không làm phiền** của Windows để thông báo không hiện lên
+- [ ] Chuyển thử giữa 2 app, nhìn TV chứ không nhìn laptop
+- [ ] Có sẵn file PDF phòng khi app lỗi
 
 ## Lưu ý
 - Đây là app cá nhân, không phải của Microsoft. Tải từ mục **Releases** của đúng repo `onvodo/ExtendScreen`. SmartScreen có thể cảnh báo vì app chưa ký số.

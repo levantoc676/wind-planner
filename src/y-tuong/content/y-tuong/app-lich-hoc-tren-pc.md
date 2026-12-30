@@ -1,3 +1,26 @@
+```luong
+= Một ngày với Hệ thống
+💻 | Mở máy | Popup nhiệm vụ hiện ra
+⚔️ | Nhận nhiệm vụ | Bắt đầu đếm giờ
+✅ | Làm xong | Cộng tu vi, giữ chuỗi ngày
+🔴 | Không xong | Báo đỏ, dồn sang mai
+```
+
+## Đối chiếu với Wind Planner
+
+Một phần ý tưởng này **đã có trong Wind Planner**, nên không cần làm app mới từ đầu:
+
+```manhinh
+= Đã có và còn thiếu
+[x] Chia môn thành nhiệm vụ và buổi học | mục Môn học
+[x] Tự xếp lịch theo ngày rảnh, lỡ buổi thì dời | mục Môn học
+[x] Tự mở khi bật máy (bản .exe) | Cài đặt
+[x] Đếm giờ tập trung | mục Tập trung
+[ ] Popup "Hệ thống" kiểu tu tiên | chưa có
+[ ] Cảnh giới, tu vi, chuỗi ngày học | chưa có
+[ ] Lùi cả lộ trình có xem trước | chưa có
+```
+
 > **Ý tưởng gốc:** Vì tôi muốn học rất nhiều thứ, nên mỗi lần/ngày mở máy tính lên tôi muốn biết tối hôm đó cần học gì, học trong mấy tiếng. Nếu không hoàn thành hôm đó sẽ báo đỏ và dồn sang ngày tiếp theo. Có tính năng lùi lịch cho phù hợp. Làm như kiểu nhiệm vụ hệ thống kiểu tu tiên.
 
 ## Vấn đề
@@ -62,6 +85,11 @@ Ba kiểu lùi:
 | Kim Đan | 100 – 250 giờ | 15 giờ / tầng |
 | Nguyên Anh | 250 – 500 giờ | 25 giờ / tầng |
 | Hoá Thần | 500 giờ + | – |
+
+```thu
+= Thử: kéo để xem cảnh giới theo số giờ học
+canh-gioi
+```
 
 - **Tu vi:** 1 phút học = 1 điểm. Hoàn thành **đúng hạn** được thưởng thêm 20%.
 - **Chuỗi ngày 🔥:** số ngày liên tiếp hoàn thành hết nhiệm vụ. Ngày *bế quan* không làm đứt chuỗi.

@@ -6,6 +6,7 @@
 <title>Wind</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>">
 <script src="vendor/marked.js" defer></script>
+<script src="hinh.js" defer></script>
 <style>
   :root {
     --bg: #f7f6f2; --side: #efeee8; --card: #fff; --text: #1d1d1b; --muted: #6b6a65; --line: #e4e2db;
@@ -724,6 +725,7 @@ async function renderDetail(sec, i) {
   }
   if (!window.marked && document.readyState !== "complete") await new Promise(r => window.addEventListener("load", r, { once: true }));
   $("body").innerHTML = text ? md(text) : "";
+  if (window.HINH) HINH.ve($("body"));
   window.scrollTo(0, 0);
 }
 

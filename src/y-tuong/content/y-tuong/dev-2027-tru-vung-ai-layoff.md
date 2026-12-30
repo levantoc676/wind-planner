@@ -1,3 +1,12 @@
+```sosanh
+= Hai kiểu lập trình viên năm 2027
+Dễ bị thay | Khó bị thay
+Chờ task rồi gõ code | Hỏi "nên làm gì và vì sao"
+Dán code AI mà không đọc | Tìm ra lỗi trong code AI
+Biết nhiều thứ, mỗi thứ một ít | Sâu một mảng
+CV liệt kê công nghệ | Có sản phẩm chạy thật để mở ra xem
+```
+
 ## Vấn đề
 
 Cuối 2026, tuần nào cũng có tin layoff. Junior gửi hàng trăm CV không ai hồi âm, senior cũng bắt đầu lo. Câu hỏi lớn nhất: **AI có thay thế lập trình viên không?**
@@ -29,6 +38,25 @@ Cuối 2026, tuần nào cũng có tin layoff. Junior gửi hàng trăm CV khôn
 5. **Có bằng chứng, không chỉ CV:** 1–2 dự án AI đã deploy có người dùng thật, open source, blog kỹ thuật, chứng chỉ cloud.
 6. **Phương án phòng thủ:** quỹ dự phòng ≥ 6 tháng chi tiêu, cập nhật CV/LinkedIn mỗi quý, giữ quan hệ (việc tốt thường đến qua giới thiệu), thêm nguồn thu phụ nếu được.
 7. **Ngoại ngữ:** tiếng Anh (và tiếng Nhật nếu nhắm thị trường Nhật) để mở thêm thị trường remote, công ty nước ngoài, onsite.
+
+## Mô hình chữ T là gì
+
+```the
+↔️ | Nét ngang: biết rộng | Java, SQL, Docker, cloud, một chút frontend
+↕️ | Nét dọc: giỏi sâu | Một mảng mà người khác phải hỏi mình
+```
+
+## Biến 7 việc thành lịch 12 tuần
+
+```lotrinh
+Tuần 1–2 | Dùng AI mỗi ngày | Mỗi task: viết yêu cầu trước, đọc kỹ code sau
+Tuần 3–6 | Một dự án có số liệu thật | Load test, ghi trước và sau khi tối ưu
+Tuần 7–9 | Thêm một tính năng AI vào dự án | RAG hoặc agent nhỏ, có bộ câu hỏi để chấm
+Tuần 10–11 | Viết lại CV, LinkedIn, GitHub | README có sơ đồ và kết quả
+Tuần 12 | Phỏng vấn thử, nhờ giới thiệu | Nhắn 5 đồng nghiệp cũ
+```
+
+Đây là một cách chia, dời theo lịch thật của mình.
 
 ## Theo giai đoạn
 

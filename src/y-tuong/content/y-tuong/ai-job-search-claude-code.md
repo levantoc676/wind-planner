@@ -1,3 +1,13 @@
+```luong
+= Một lần ứng tuyển
+👤 | /setup | Tạo hồ sơ gốc, làm một lần
+🔎 | /scrape | Tìm tin tuyển dụng
+⚖️ | /rank | Chấm độ hợp
+📄 | /apply | Viết CV và thư
+🎤 | /interview | Ôn theo đúng công ty
+📒 | /outcome | Ghi kết quả
+```
+
 ## Vấn đề
 
 Mỗi lần ứng tuyển phải sửa lại CV, viết thư xin việc, tìm hiểu công ty, ôn phỏng vấn. Làm kỹ thì tốn thời gian, làm ẩu thì CV chung chung.
@@ -9,6 +19,18 @@ Dùng repo [ai-job-search-dev/ai-job-search](https://github.com/ai-job-search-de
 Luồng chính: `/setup` (tạo hồ sơ) → `/scrape` (tìm việc) → `/rank` (chấm điểm) → `/apply` (viết CV + thư) → `/interview` (ôn phỏng vấn) → `/outcome` (ghi kết quả).
 
 > **Đánh giá nhanh:** đáng dùng, nhưng nên coi là trợ lý soạn hồ sơ chứ không phải máy nộp đơn tự động. Đánh giá bằng cách đọc code ngày 15/12/2026 (commit `dcab188`), chưa chạy thử.
+
+## Hai agent làm việc với nhau
+
+```chat
+= Agent viết và agent phản biện (minh hoạ)
+> **Viết:** "Dẫn dắt nhóm 8 người làm hệ thống thanh toán."
+< **Phản biện:** Hồ sơ gốc chỉ ghi "tham gia nhóm 8 người". Chữ "dẫn dắt" là bịa.
+> **Viết:** "Phát triển API thanh toán trong nhóm 8 người."
+< **Phản biện:** Khớp hồ sơ. Đạt.
+```
+
+Bạn vẫn là người đọc cuối cùng: vào phòng phỏng vấn, mọi dòng trong CV đều phải tự giải thích được.
 
 ## Điểm mạnh
 

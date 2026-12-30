@@ -1,3 +1,12 @@
+```luong
+= Dữ liệu đi qua Power BI như thế nào
+📥 | Nhập và làm sạch | Power Query
+🔗 | Nối các bảng | Mô hình dữ liệu
+🧮 | Viết phép tính | DAX
+📊 | Vẽ báo cáo | Report
+☁️ | Chia sẻ | Power BI Service
+```
+
 > **Ý tưởng gốc:** App lộ trình học Power BI cho người mới.
 
 ## Vấn đề
@@ -26,6 +35,29 @@ Một app có **lộ trình theo từng chặng**, mỗi chặng có: bài học
 | **7. Dự án cuối** | Tự làm từ dữ liệu thô tới dashboard hoàn chỉnh | 1 dashboard cho portfolio |
 
 Học thêm (tuỳ chọn): ôn thi chứng chỉ Power BI Data Analyst của Microsoft (PL-300, kiểm tra lại mã đề trước khi thi).
+
+### Màn hình lộ trình (phác hoạ)
+
+```manhinh
+= Lộ trình của tôi
+[x] 0. Làm quen | xong
+[x] 1. Power Query | xong
+~ 2. Mô hình dữ liệu | 60 | 3/5 bài
+- 🔒 3. DAX cơ bản | mở khi chặng 2 đạt 80%
+> [Học tiếp bài 4]
+```
+
+### Ví dụ một phép tính DAX
+
+```text
+% lợi nhuận = DIVIDE ( [Lợi nhuận], [Doanh thu] )
+```
+
+Dùng `DIVIDE` thay cho dấu `/` để tháng không có doanh thu không báo lỗi chia cho 0. Bán được 100 triệu, lãi 18,4 triệu thì ra **18,4%**.
+
+### Star schema dễ hiểu
+
+Bảng **fact** ở giữa ghi từng lần bán: ngày nào, món gì, bao nhiêu tiền. Các bảng **dimension** xung quanh giải thích thêm: ngày đó thuộc quý mấy, món đó loại gì, khách ở đâu. Vẽ ra giống ngôi sao.
 
 ## 2. Mỗi bài học gồm
 

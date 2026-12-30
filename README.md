@@ -9,7 +9,7 @@
 > | Phỏng vấn Java | `src/phong-van/` (câu hỏi ở `js/bank.js`, `js/deep.js`, lịch ở `js/plan.js`) | sửa thẳng, rồi `npm run sd` vì System Design dùng chung câu hỏi |
 > | System Design và Git | nguồn ở `nguon/system-design/`, bản chạy ở `src/system-design/` | sửa ở `nguon/`, chạy `npm run sd`, commit cả hai |
 > | Lộ trình AIE | `src/lo-trinh/trang.html`, ghi chú video ở `src/lo-trinh/notes/` | sửa thẳng, rồi `node scripts/muc-lo-trinh.js` |
-> | Ý tưởng, Study, Kinh nghiệm, công thức | `src/y-tuong/data/` và `src/y-tuong/content/` | thêm object vào file JSON của mục |
+> | Ý tưởng, Study, Kinh nghiệm, công thức | `src/y-tuong/data/` và `src/y-tuong/content/` | thêm object vào file JSON của mục; hình trong bài viết: `src/y-tuong/HINH.md` |
 > | Tin mỗi sáng | `src/data/tin-ai.json`, `src/data/tin-tiktok.json` | `node scripts/them-tin.js ai\|tiktok <file.json> [ngày]` |
 > | Blog chuyên gia đang theo dõi | `src/data/nguon-blog.json` | `nhip`: `ngay` là xem hằng ngày, `tuan` là mỗi Chủ nhật |
 >

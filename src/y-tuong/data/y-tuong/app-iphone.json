@@ -3,7 +3,7 @@
     "id": "app-bao-thuc-theo-muc-dich",
     "title": "Phải bật/tắt từng báo thức: app báo thức theo nhóm mục đích",
     "summary": "Tạo một app báo thức trên iPhone, có thể chọn danh sách báo thức theo mục đích; bật/tắt cả danh sách một lần.",
-    "details": "- Có thể chọn danh sách báo thức theo mục đích\n- VD: **Dậy sớm** – có list báo thức từ 5h ~ 7h30. Tắt thì có thể tắt 1 thể, bật cũng thế\n- Và nhiều list báo thức khác như **Đặt xe ra HN**, **Về quê**, …",
+    "bodyFile": "content/y-tuong/app-bao-thuc-theo-muc-dich.md",
     "tags": [
       "iphone",
       "ios",
@@ -17,7 +17,7 @@
     "id": "app-lich-trinh-man-hinh-iphone",
     "title": "Hay quên lịch: hiện lịch Google Calendar lên màn hình iPhone",
     "summary": "Tạo app hiển thị lịch trình lên màn hình iPhone, tích hợp với Google Calendar. Những sự kiện quan trọng có thể đặt báo thức.",
-    "details": "- Hiển thị lịch trình lên màn hình iPhone\n- Tích hợp với **Google Calendar**\n- Những sự kiện quan trọng có thể đặt **báo thức**\n\nLiên quan: [App báo thức iPhone theo nhóm mục đích](#yt-app-iphone/app-bao-thuc-theo-muc-dich)",
+    "bodyFile": "content/y-tuong/app-lich-trinh-man-hinh-iphone.md",
     "tags": [
       "iphone",
       "ios",

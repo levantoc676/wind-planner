@@ -1,3 +1,12 @@
+```luong
+= Tiền ra khỏi tài khoản, app tự biết
+🏦 | Chuyển khoản | Như mọi ngày
+📧 | Ngân hàng gửi mail | Về Gmail
+🔍 | App đọc mail | Ngày, số tiền, nội dung
+🏷️ | Bạn chọn loại | Một chạm
+📊 | Có báo cáo | Cuối tháng khỏi ngồi nhớ
+```
+
 > **Ý tưởng gốc:** Hiện tại mỗi khi chuyển khoản thì ngân hàng sẽ gửi mail về Gmail của tôi. Tôi muốn viết app đọc tin nhắn Gmail rồi list ra ngày + các khoản chi. Xong rồi chọn type cho khoản chi đó, thêm nội dung chi.
 
 ## Vấn đề
@@ -21,6 +30,16 @@ App tự đọc mail báo giao dịch → tách ra **ngày, giờ, số tiền, 
 5. Khoản nào chưa có loại thì đánh dấu **"chưa phân loại"** → bấm vào, chọn loại, thêm ghi chú.
 
 ## 2. Màn hình chính
+
+```dienthoai
+= Bản phác hoạ trên điện thoại
+# Chủ nhật 22/11 · 385.000đ
+[x] GRAB · đi làm | Đi lại · 45.000
+[x] NGUYEN VAN A · cơm trưa | Ăn uống · 60.000
+! SHOPEEPAY 88812 | 280.000
+> [Mua sắm] [Học tập] [Khác]
+~ Đã phân loại | 67 | 2/3
+```
 
 ```text
 Chủ nhật, 22/11/2026                         Tổng chi: 385.000 đ
@@ -85,6 +104,20 @@ Danh sách mặc định, sửa / thêm được:
 - **Hoặc web trên Vercel:** Next.js + Supabase (Postgres + đăng nhập). Phù hợp nếu muốn 2 người (vd. vợ chồng) cùng xem và phân loại.
 - **Lọc mail:** dùng cú pháp tìm kiếm của Gmail, vd. `from:(địa-chỉ-mail-ngân-hàng) newer_than:7d`.
 - **Database:** bảng `transactions` (id, message_id unique, time, amount, description, bank, category_id, note) + bảng `categories`.
+
+### Từ mail tới dữ liệu
+
+```text
+Mail:   "TK 1234 GD -280,000VND luc 22/11/2026 19:45. ND: SHOPEEPAY 88812"
+Regex:  GD ([+-][\d,]+)VND luc (\S+ \S+)\. ND: (.+)
+Ra:     -280000 | 22/11/2026 19:45 | SHOPEEPAY 88812
+```
+
+Câu mail trên chỉ là mẫu. Mỗi ngân hàng viết một kiểu, nên mở mail thật rồi viết regex theo.
+
+### Nối với Wind Planner
+
+Wind Planner đã có mục **Chi tiêu** và nhập được file CSV. Vì vậy bản đầu tiên chỉ cần Apps Script ghi ra Google Sheet, xuất CSV rồi nhập vào Wind là có biểu đồ, chưa cần làm app mới.
 
 ## 8. Lưu ý bảo mật
 

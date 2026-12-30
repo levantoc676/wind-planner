@@ -1,3 +1,13 @@
+```luong
+= Skill hoạt động như thế nào
+📁 | Một thư mục | Có file `SKILL.md`
+🏷️ | Phần mô tả | Nói khi nào thì dùng
+🧠 | Claude tự mở | Khi việc của bạn khớp mô tả
+🛠️ | Làm theo hướng dẫn | Đều tay như nhau mỗi lần
+```
+
+**Dễ hiểu hơn:** skill giống tờ quy trình dán ở bếp. Người nấu nào cũng làm ra món gần giống nhau, vì có quy trình chứ không nhờ trí nhớ.
+
 Trang **Kho Repo** của MochiStudio gom các repo AI trên GitHub và mô tả bằng tiếng Việt. Riêng danh mục **Claude Skills** có 64 repo (6 trang), miễn phí.
 
 Link: https://mochistudio.io.vn/repo?category=Claude+Skills
@@ -18,6 +28,25 @@ Link: https://mochistudio.io.vn/repo?category=Claude+Skills
 | 10 | [Agent Skills (Addy Osmani)](https://mochistudio.io.vn/repo/addy-agent-skills) | 26 skill theo quy trình senior: spec → plan → build → test → review → ship | 120k |
 | 11 | [Claude-Mem](https://mochistudio.io.vn/repo/claude-mem) | Bộ nhớ dài hạn: ghi lại công việc để phiên sau nhớ được | 120k |
 | 12 | [Ruflo](https://mochistudio.io.vn/repo/ruflo) | (Trước là Claude Flow) bầy agent, hooks, memory, MCP, dashboard Mission Control | 82.4k |
+
+## Chọn theo việc đang vướng
+
+```the
+🐞 | Code hay sai, thiếu test | Superpowers, Matt Pocock, Addy Osmani
+🎨 | Giao diện xấu | UI UX Pro Max
+💸 | Hay hết lượt dùng | Caveman
+🧠 | Phiên sau quên việc cũ | Claude-Mem
+✍️ | Muốn tự viết skill | Agent Skills của Anthropic
+```
+
+## Kiểm tra trước khi cài
+
+Skill là hướng dẫn cho AI, và có thể kèm script chạy trên máy. Nhiều sao không có nghĩa là an toàn.
+
+1. Đọc `SKILL.md` và mọi file trong `scripts/`.
+2. Tìm lệnh tải và chạy ngay từ mạng (`curl ... | bash`), hoặc chỗ đọc file `.env`, khoá SSH.
+3. Cài ở **một** project thử trước, không cài cho toàn máy.
+4. Mỗi lần chỉ thêm một skill. Cài 10 cái cùng lúc thì không biết cái nào có ích.
 
 ## Nên thử trước cho mình
 - **Agent Skills (Anthropic)** – học cách viết skill chuẩn → hợp hướng AI prompting.
