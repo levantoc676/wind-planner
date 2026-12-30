@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karpathy dùng LLM hằng ngày thế nào</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Karpathy dùng LLM hằng ngày thế nào</h1>
+<p class="meta">Andrej Karpathy · 2:11:11</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=EWvNQjAaOHw">Xem video gốc ↗</a></p>
+<p>Ghi chú từ video "How I use LLMs". Đây là phần thực hành, nối tiếp video giải thích LLM được tạo ra thế nào.</p>
+<h2>Tóm tắt</h2>
+<p>Hãy tưởng tượng LLM như một file zip chứa kiến thức internet, nhớ mang máng và hơi cũ. Muốn dùng tốt thì biết khi nào nó tự trả lời được, khi nào phải cho nó công cụ: tìm web, đọc file, chạy code. Mỗi chủ đề mới thì mở cuộc chat mới.</p>
+<h2>Ý chính</h2>
+<h3>1. Bên dưới khung chat (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=174">2:54</a>)</h3>
+<ul>
+<li>Cả cuộc chat là một dãy token dài, gọi là context window. Đây là trí nhớ làm việc của model.</li>
+<li>Đổi chủ đề thì mở chat mới. Context dài làm model dễ phân tâm, chậm và tốn hơn.</li>
+</ul>
+<h3>2. Hỏi gì thì không cần công cụ (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=792">13:12</a>)</h3>
+<ul>
+<li>Kiến thức phổ biến, ít thay đổi, sai cũng không nguy hiểm. Ví dụ: một ly cà phê có bao nhiêu caffeine.</li>
+<li>Việc quan trọng thì phải kiểm tra lại nguồn.</li>
+</ul>
+<h3>3. Biết mình đang dùng model nào (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=1083">18:03</a>)</h3>
+<ul>
+<li>Model lớn hiểu biết nhiều hơn nhưng đắt hơn. Gói miễn phí thường dùng model nhỏ.</li>
+<li>Ông hỏi nhiều model cùng một câu, gọi vui là "hội đồng LLM".</li>
+</ul>
+<h3>4. Model suy luận (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=1374">22:54</a>)</h3>
+<ul>
+<li>Hợp với toán, code và bài khó. Đổi lại phải chờ lâu.</li>
+<li>Câu hỏi đơn giản thì dùng model thường. Chưa ổn mới chuyển sang model suy luận.</li>
+</ul>
+<h3>5. Tìm web và deep research (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=1860">31:00</a>)</h3>
+<ul>
+<li>Dùng tìm web khi thông tin mới, thay đổi thường xuyên, hoặc khi bạn định gõ Google rồi mở vài link đầu.</li>
+<li>Deep research đọc nhiều nguồn rồi viết báo cáo, mất hàng chục phút (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=2524">42:04</a>). Coi đó là bản nháp, vẫn phải mở nguồn ra xem.</li>
+</ul>
+<h3>6. Đưa tài liệu vào (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=3057">50:57</a>)</h3>
+<ul>
+<li>Tải PDF hoặc dán chương sách vào rồi hỏi. Ông đọc sách theo cách này: xin tóm tắt trước, đọc, rồi hỏi chỗ chưa hiểu.</li>
+</ul>
+<h3>7. Cho model chạy code (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=3540">59:00</a>)</h3>
+<ul>
+<li>Phép tính lớn phải để nó viết và chạy code. Model không có công cụ này có thể đưa ra số gần đúng nhưng sai.</li>
+<li>Khi nhờ phân tích dữ liệu, phải đọc code. Trong ví dụ, ChatGPT tự gán số 0,1 cho dữ liệu còn thiếu mà không nói (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=3962">1:06:02</a>).</li>
+</ul>
+<h3>8. Viết code (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=4442">1:14:02</a>)</h3>
+<ul>
+<li>Ông không chép từng đoạn code từ khung chat, mà dùng công cụ thấy được cả dự án như Cursor.</li>
+</ul>
+<h3>9. Cá nhân hóa (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=6809">1:53:29</a>)</h3>
+<ul>
+<li>Dùng phần ghi nhớ và hướng dẫn riêng để model trả lời đúng kiểu mình thích.</li>
+<li>Việc lặp lại thì đóng gói thành prompt có ví dụ mẫu đặt trong thẻ XML. Ông làm vậy để học tiếng Hàn (<a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=7118">1:58:38</a>).</li>
+</ul>
+<h2>Nên xem đoạn nào</h2>
+<ul>
+<li><strong>Xem kỹ:</strong> từ đầu đến 1:22:28.</li>
+<li><strong>Lướt:</strong> âm thanh, hình ảnh, video từ <a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=4948">1:22:28</a> đến 1:53:29.</li>
+<li><strong>Xem lại:</strong> <a target="_blank" rel="noopener" href="https://youtu.be/EWvNQjAaOHw?t=6809">1:53:29</a> đến hết.</li>
+</ul>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Video từ đầu năm 2025. Tên model, giá và tính năng từng app đã đổi nhiều. Cách suy nghĩ thì vẫn dùng được.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Context window</td>
+<td>Trí nhớ làm việc của cuộc chat</td>
+</tr>
+<tr>
+<td>Knowledge cutoff</td>
+<td>Mốc thời gian dữ liệu huấn luyện dừng lại</td>
+</tr>
+<tr>
+<td>Thinking model</td>
+<td>Model suy luận từng bước trước khi trả lời</td>
+</tr>
+<tr>
+<td>Tool use</td>
+<td>Model nhờ chương trình bên ngoài làm giúp</td>
+</tr>
+<tr>
+<td>Pricing tier</td>
+<td>Gói giá</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

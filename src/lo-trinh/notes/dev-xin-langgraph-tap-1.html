@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LangGraph tập 1, agent đầu tiên</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>LangGraph tập 1, agent đầu tiên</h1>
+<p class="meta">Dev xịn · 19:12</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=30zePU-12aI">Xem video gốc ↗</a></p>
+<p>Ghi chú từ tập 1 series LangGraph tiếng Việt của kênh Dev xịn.</p>
+<h2>Tóm tắt</h2>
+<p>LangGraph mô tả chương trình AI bằng đồ thị gồm ba thứ: state (dữ liệu), node (bước xử lý) và edge (đường nối). Tập này dựng luồng đơn giản nhất: bắt đầu, gọi LLM, kết thúc, chạy bằng Python trên Google Colab với model Gemini.</p>
+<h2>Ba khái niệm (<a target="_blank" rel="noopener" href="https://youtu.be/30zePU-12aI?t=323">5:23</a>)</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Khái niệm</th>
+<th>Nghĩa</th>
+<th>Gần giống trong Java</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>State</td>
+<td>Dữ liệu đi qua các bước</td>
+<td>DTO truyền giữa các service</td>
+</tr>
+<tr>
+<td>Node</td>
+<td>Hàm xử lý một bước</td>
+<td>Một method</td>
+</tr>
+<tr>
+<td>Edge</td>
+<td>Đường đi, có thể rẽ nhánh</td>
+<td><code>if</code> hoặc <code>switch</code> điều hướng</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Khác gì n8n (<a target="_blank" rel="noopener" href="https://youtu.be/30zePU-12aI?t=262">4:22</a>)</h2>
+<ul>
+<li>n8n kéo thả, nhanh cho người ít code. LangGraph viết bằng code, kiểm soát được nhiều hơn.</li>
+</ul>
+<h2>Các bước trong video</h2>
+<ol>
+<li>Cài thư viện và đặt API key lấy từ Google AI Studio (<a target="_blank" rel="noopener" href="https://youtu.be/30zePU-12aI?t=519">8:39</a>).</li>
+<li>Tạo model Gemini và hỏi thử (<a target="_blank" rel="noopener" href="https://youtu.be/30zePU-12aI?t=703">11:43</a>).</li>
+<li>Viết hàm gọi LLM, thêm vào graph bằng <code>add_node</code> (<a target="_blank" rel="noopener" href="https://youtu.be/30zePU-12aI?t=772">12:52</a>).</li>
+<li>Nối start, LLM, end bằng edge rồi <code>compile</code> (<a target="_blank" rel="noopener" href="https://youtu.be/30zePU-12aI?t=837">13:57</a>).</li>
+<li>Vẽ sơ đồ graph để kiểm tra.</li>
+<li>Đặt tên trợ lý và đưa giờ hiện tại vào system prompt (<a target="_blank" rel="noopener" href="https://youtu.be/30zePU-12aI?t=901">15:01</a>).</li>
+</ol>
+<h2>Điều đáng nhớ (<a target="_blank" rel="noopener" href="https://youtu.be/30zePU-12aI?t=972">16:12</a>)</h2>
+<p>Bỏ giờ hiện tại khỏi system prompt thì model trả lời một giờ bịa. Model không tự biết bây giờ là mấy giờ, nên phải cung cấp qua prompt hoặc tool.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Video gọi đây là agent, nhưng luồng này mới chỉ là một lần gọi LLM, chưa có công cụ hay vòng lặp. Agent thật nằm ở tập sau.</li>
+<li>Video nói temperature từ 0 đến 1. Khoảng này khác nhau tùy model, và có model không cho chỉnh.</li>
+<li>Đừng dán API key thẳng vào notebook rồi chia sẻ. Trên Colab nên dùng mục Secrets.</li>
+<li>Đăng tháng 7/2025, tên model có thể đã đổi.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Graph</td>
+<td>Đồ thị gồm các bước và đường nối</td>
+</tr>
+<tr>
+<td>Compile</td>
+<td>Kiểm tra và dựng graph để chạy</td>
+</tr>
+<tr>
+<td>Stream</td>
+<td>Nhận kết quả từng phần</td>
+</tr>
+<tr>
+<td>Jupyter Notebook</td>
+<td>Trang vừa có chữ vừa chạy được code</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

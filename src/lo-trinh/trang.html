@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lộ trình học AIE</title>
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--wire:light-dark(#9dbbec,#4f679b);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--maine:light-dark(#efcf73,#7d6a30);--sub:light-dark(#fff8e3,#2b2719);--edge:light-dark(#f0e0b0,#4b4326);--prod:light-dark(#eee9fb,#2d2844);--prode:light-dark(#d6ccf3,#4a4270);--card:light-dark(#f7f8fb,#1b1e26);--ok:light-dark(#e0f4e6,#1d3a29);--oke:light-dark(#b5dfc2,#33614a);--now:light-dark(#e1ecff,#25345a);--nowe:light-dark(#b3cdfa,#41588f);--off:light-dark(#f0f1f4,#262932)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}h2{font-size:28px;line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer}a{color:var(--line)}
+:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+.w{max-width:1160px;margin:auto;padding-inline:16px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="../nhung.css">
+<script>document.documentElement.classList.add("w-lt");try{document.documentElement.dataset.theme=parent!==window&&parent.document.documentElement.dataset.theme==="dark"?"dark":"light"}catch(e){}</script>
+</head>
+<body>
+<style>
+header{padding-block:36px 20px;text-align:center}
+h1{font-size:clamp(32px,5vw,42px);line-height:1.1;margin-bottom:10px}
+header p{max-width:60ch;margin:auto;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--hair)}
+.bar .w{display:flex;align-items:center;gap:14px;padding-block:10px}
+.trk{flex:1;height:8px;background:var(--off);border-radius:9px;overflow:hidden}
+.trk i{display:block;height:100%;width:0;border-radius:9px;background:light-dark(#8cc9a1,#5aa377);transition:width .3s}
+.go{min-height:44px;padding:0 18px;border:1px solid var(--maine);border-radius:10px;background:var(--main);font-weight:500;white-space:nowrap}
+#pct{font-size:15px;color:var(--mut);white-space:nowrap}
+</style>
+<header><div class="w">
+<h1>Lộ trình học AIE</h1>
+<p>24 tuần, 7 chặng. Đạt AIA-Dev ở tuần 9, đủ hồ sơ AI Engineer ở tuần 24. Chạm vào từng ô để xem nội dung, bài tập và video.</p>
+</div></header>
+<div class="bar"><div class="w"><span id="pct">0/0</span><div class="trk" role="progressbar" aria-label="Tiến độ" aria-valuemin="0" aria-valuemax="100" id="trk"><i id="fill"></i></div><button class="go" id="next">Học tiếp</button></div></div>
+
+<style>
+#map{position:relative;max-width:980px;margin:auto;padding-block:44px 56px}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#wires path{fill:none;stroke:var(--wire);stroke-width:2}
+#wires .d{stroke-dasharray:1 6;stroke-linecap:round}
+.st{position:relative;display:grid;grid-template:"p s t" auto/minmax(0,1fr) clamp(170px,24vw,220px) minmax(0,1fr);gap:clamp(32px,6vw,64px);align-items:center;margin-bottom:44px}
+.st:nth-of-type(even){grid-template-areas:"t s p"}
+.t{grid-area:t;display:grid;gap:8px}.s{grid-area:s}.p{grid-area:p}
+.p p{margin-top:8px;font-size:14px;line-height:1.45;color:var(--mut)}
+#map .t small{display:none}
+.n{position:relative;display:block;width:100%;min-height:44px;padding:9px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--sub);text-align:left;font-size:15px;font-weight:400;line-height:1.35}
+.n small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+.n:hover{border-color:var(--line)}
+.s.n{background:var(--main);border-color:var(--maine);text-align:center;font-size:16px;font-weight:500;padding:12px}.s.n small{color:inherit}
+.p .n{background:var(--prod);border-color:var(--prode);font-weight:500}
+.n[data-s]{padding-right:80px}
+.n[data-s]::after{position:absolute;right:12px;top:50%;translate:0 -50%;font-size:13px;font-weight:500}
+.n[data-s=done]{background:var(--ok);border-color:var(--oke)}.n[data-s=done]::after{content:"✓ Xong"}
+.n[data-s=now]{background:var(--now);border-color:var(--nowe)}.n[data-s=now]::after{content:"Đang học"}
+.n[data-s=skip]{background:var(--off);border-color:var(--hair);color:var(--mut)}.n[data-s=skip]::after{content:"Bỏ qua"}
+.n b{font-weight:inherit}
+.m{position:relative;max-width:340px;margin:0 auto 44px;padding:9px 18px;border:1px solid var(--oke);border-radius:99px;background:var(--ok);text-align:center;font-size:15px;font-weight:500}
+@media(max-width:679px){
+.st,.st:nth-of-type(even){grid-template:none;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:32px}.st>*{grid-area:auto}
+.t,.p{margin-left:38px}.m{max-width:none;margin-bottom:32px}.s.n{text-align:left}}
+</style>
+<main><div class="w"><div id="map"><svg id="wires" aria-hidden="true"></svg><div id="stages"></div></div></div>
+
+<style>
+.vid{background:var(--card);padding-block:48px}
+.vh{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:end;margin-bottom:18px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:0 14px;border:1px solid var(--hair);border-radius:10px;background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--now);border-color:var(--nowe);font-weight:500}
+.res li{border-top:1px solid var(--hair);padding:12px 0}
+.res a{font-weight:500;overflow-wrap:anywhere}.res span{display:block;color:var(--mut);font-size:15px}
+.vid h3{margin:22px 0 8px;font-size:18px}
+.wk{padding-block:48px}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin:18px 0 24px}
+.days b{display:block;font-size:18px}.days em{font-style:normal;color:var(--mut)}
+.tips{padding-left:20px;list-style:disc;max-width:70ch}
+</style>
+<section class="vid"><div class="w">
+<div class="vh"><h2>Tất cả video, khóa học và repo</h2><div class="seg" id="lang"><button aria-pressed="true" data-k="">Tất cả</button><button aria-pressed="false" data-k="Tiếng Việt">Tiếng Việt</button><button aria-pressed="false" data-k="Tiếng Anh">Tiếng Anh</button><button aria-pressed="false" data-k="Tiếng Trung">Tiếng Trung</button></div></div>
+<div id="all"></div>
+</div></section>
+<section class="wk"><div class="w">
+<h2>Nhịp học khoảng 20 giờ mỗi tuần</h2>
+<div class="days">
+<div><b>Thứ 2 đến thứ 4</b><em>2 giờ mỗi tối</em><p>Xem video, gõ lại code theo bài.</p></div>
+<div><b>Thứ 5, thứ 6</b><em>2 giờ mỗi tối</em><p>Tự làm một phần nhỏ của sản phẩm, không nhìn bài.</p></div>
+<div><b>Thứ 7</b><em>Sáng, chiều, tối</em><p>Làm sản phẩm của chặng.</p></div>
+<div><b>Chủ nhật</b><em>Sáng, chiều, tối</em><p>Hoàn thiện, viết README, ôn lại, lưu minh chứng.</p></div>
+</div>
+<ul class="tips">
+<li>Chỉ qua chặng khi sản phẩm chạy được.</li>
+<li>Video tiếng Anh: trên YouTube chọn Cài đặt → Phụ đề → Dịch tự động → Tiếng Việt, nếu video hỗ trợ.</li>
+<li>Repo là phần đọc thêm. Học video và khóa chính trước, bí chỗ nào mới mở repo.</li>
+<li>Tài liệu tiếng Trung: mở bằng trình duyệt rồi dịch trang sang tiếng Việt. Mục nào có ghi chú tiếng Việt thì đọc ghi chú trước.</li>
+<li>Đặt hạn mức chi tiêu API trước khi chạy vòng lặp agent.</li>
+<li>Chỉ dùng hóa đơn giả hoặc đã che thông tin. Không đưa dữ liệu công ty vào API bên ngoài.</li>
+</ul>
+</div></section></main>
+
+<style>
+dialog{margin:0 0 0 auto;width:min(680px,100%);height:100dvh;max-height:none;max-width:none;border:0;border-left:1px solid var(--hair);background:var(--bg);color:var(--ink);padding:0;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#1b203255}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 20px 10px}
+.top button,.nav button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 11px;border:1px solid var(--hair);border-radius:10px;background:none;font-size:14px;white-space:nowrap;color:var(--mut)}
+.top button:hover,.nav button:hover{border-color:var(--line);color:var(--ink)}
+.top svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#tabs{display:flex;gap:8px}#tabs[hidden],#sts[hidden]{display:none}
+#tabs [aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:500}
+#sts{display:flex;margin-left:auto}#sts button{border-radius:0;margin-left:-1px}
+#sts button:first-child{border-radius:10px 0 0 10px}#sts button:last-child{border-radius:0 10px 10px 0}
+#sts [data-v=now] svg{stroke:light-dark(#5b7fd6,#9db8f5)}#sts [data-v=done] svg{stroke:light-dark(#3f9a60,#84cf9f)}
+#sts [aria-pressed=true]{color:var(--ink);font-weight:500}
+#sts [data-v=now][aria-pressed=true]{background:var(--now)}#sts [data-v=done][aria-pressed=true]{background:var(--ok)}#sts [data-v=skip][aria-pressed=true]{background:var(--off)}
+.top .x{width:44px;padding:0;background:var(--off);border-color:transparent}.top [hidden]+.x{margin-left:auto}
+#dc{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 20px 28px}
+#dw{font-size:14px;color:var(--mut)}
+#dt{margin:4px 0 10px;font-size:clamp(26px,5vw,32px);line-height:1.2}
+.lead{margin-bottom:18px;color:var(--mut)}
+#db{display:grid;gap:14px}
+.box{border:1px solid var(--hair);border-radius:12px;padding:14px 16px}
+.box h3{margin-bottom:8px;font-size:16px}
+.box ul,.box ol{display:grid;gap:6px;margin:0;padding-left:20px}.box ul{list-style:disc}
+.box .steps{list-style:none;padding:0;gap:10px;counter-reset:s}.steps li{position:relative;padding-left:38px;min-height:26px;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--main);text-align:center;font-size:14px;line-height:26px;font-weight:500}
+.rec{border-color:var(--maine);background:var(--sub)}.rec .row{display:flex;align-items:center;gap:14px}.rec .row div{flex:1}
+.rec h3{font-size:14px;font-weight:500;color:light-dark(#8a5a00,#eccb74)}.rec b{display:block;font-weight:500;line-height:1.4}.rec span{font-size:14px;color:var(--mut)}
+.play{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--maine);border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+.play:hover{border-color:var(--line)}
+.box .lks{list-style:none;padding:0;gap:0}.lks li{padding:10px 0;border-top:1px solid var(--hair)}.lks li:first-child{border:0;padding-top:2px}.lks li:last-child{padding-bottom:0}
+.lks a{font-weight:500;color:var(--ink);text-underline-offset:3px;overflow-wrap:anywhere}.lks a:hover{color:var(--line)}.lks p{margin-top:2px;font-size:14px;color:var(--mut)}
+.box .tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:6px;font-size:13px;color:var(--ink);background:var(--main)}.box .tag.kh{background:var(--prod)}.box .tag.vi{background:var(--ok)}
+.ex{margin:0}.ex dt{font-weight:500}.ex dd{margin:0 0 10px;color:var(--mut)}.ex dd:last-child{margin:0}
+.out{background:var(--ok);border-color:var(--oke)}
+.sub{display:grid;gap:8px}
+.qa summary{cursor:pointer;font-weight:500;min-height:28px}.qa p{margin-top:8px;color:var(--mut)}
+dialog code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.rd{display:block;min-height:44px;margin-top:10px;padding:0 14px;border:1px solid var(--oke);border-radius:10px;background:var(--ok);font-size:14px;font-weight:500}.rd:hover{border-color:var(--line)}
+.nt{display:flex;flex-wrap:wrap;gap:8px}.nt>*{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--hair);border-radius:10px;background:none;color:var(--ink);font-size:14px;text-decoration:none}.nt>:hover{border-color:var(--line)}
+.note h2{margin:30px 0 8px;font-size:21px;line-height:1.25}.note h3{margin:22px 0 6px;font-size:17px}.note p{margin:8px 0}.note ul,.note ol{margin:6px 0;padding-left:22px}.note ul{list-style:disc}.note li{margin:5px 0}
+.note pre{overflow-x:auto;padding:14px;border-radius:12px;background:var(--card);font-size:13px;line-height:1.5}.note pre code{padding:0;overflow-wrap:normal}.note .tb{overflow-x:auto}.note table{width:100%;border-collapse:collapse;font-size:14px}.note th,.note td{padding:8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--hair)}.note th{background:var(--sub);font-weight:500}.note blockquote{margin:12px 0;padding:4px 14px;border-radius:12px;background:var(--sub)}
+.nav{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--hair);background:var(--card)}
+.nav button{background:var(--bg)}.nav #nx{flex:1;white-space:normal;justify-content:space-between;text-align:left;color:var(--ink)}
+@media(max-width:680px){dialog{margin:auto 0 0;width:100%;height:92dvh;border:0;border-radius:16px 16px 0 0}.top{padding:12px 16px 8px}#dc{padding-inline:16px}.nav{padding-inline:16px}#tabs{order:1}.top .x{order:2;margin-left:auto}#sts{order:3;width:100%;margin:0}#sts button{flex:1;padding:0 6px}}
+</style>
+<dialog id="dlg" aria-labelledby="dt">
+<div class="top">
+<div id="tabs" role="tablist"><button role="tab" data-t="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg>Bài học</button><button role="tab" data-t="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Thực hành</button></div>
+<div id="sts" role="group" aria-label="Trạng thái"><button data-v="now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Đang học</button><button data-v="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Đã xong</button><button data-v="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6zM18 6v12"/></svg>Bỏ qua</button></div>
+<button class="x" id="cl" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div id="dc"><span id="dw"></span><h2 id="dt"></h2><p class="lead" id="dl"></p><div id="db"></div></div>
+<div class="nav" id="nav"><button id="pv" aria-label="Mục trước">←</button><button id="nx"><span id="nt"></span><span aria-hidden="true">→</span></button></div>
+</dialog>
+
+<script>
+{
+const V='Tiếng Việt',E='Tiếng Anh',C='Tiếng Trung',yt='https://www.youtube.com/watch?v=',ac='https://academy.claude.com/courses/';
+// Tài liệu: khóa -> [tên, link, ngôn ngữ, ghi chú, file ghi chú trong notes/ nếu có]
+const R={
+py:['Lập trình Python cơ bản, Howkteam','https://www.youtube.com/playlist?list=PL33lvabfss1xczCv2BA0SaNJHu_VXsFtg',V,'36 video. Lướt nhanh phần biến và vòng lặp nếu đã biết Java.','howkteam-python-co-ban'],
+kd:['Deep Dive into LLMs like ChatGPT, Andrej Karpathy',yt+'7xTGNNLPyMI',E,'Khoảng 3,5 giờ. Chia 3 buổi, xem để hiểu.','karpathy-llm-deep-dive'],
+ku:['How I use LLMs, Andrej Karpathy',yt+'EWvNQjAaOHw',E,'Hơn 2 giờ. Xem các phần dùng trong công việc.','karpathy-how-i-use-llms'],
+p1:['Claude Platform 101',ac+'claude-platform-101',E,'1,5 giờ. Học trước khi gọi API.'],
+api:['Building with the Claude API',ac+'building-with-the-claude-api',E,'9 giờ. Chặng 1 học phần API và prompt.'],
+cv:['Hướng dẫn Claude Code','https://www.youtube.com/playlist?list=PLCGWStO-BdfA',V,'Chuỗi video ngắn về cài đặt và lệnh cơ bản.','nghenhandev-huong-dan-claude-code'],
+cd:['Cách dùng Claude Code hiệu quả từ Dev Anthropic',yt+'Pdjlk88VKWg',V,'Bản Việt hóa. Ghi lại 5 mẹo để áp dụng.','claude-code-best-practices-anthropic'],
+c1:['Claude Code 101',ac+'claude-code-101',E,'1,5 giờ.'],
+c2:['Claude Code in action',ac+'claude-code-in-action',E,'1 giờ.'],
+sk:['Introduction to agent skills',ac+'introduction-to-agent-skills',E,'1 giờ. Học trước khi tạo skill.'],
+sa:['Introduction to subagents',ac+'introduction-to-subagents',E,'30 phút.'],
+sd:['The AI-native SDLC playbook',ac+'ai-native-sdlc-playbook',E,'1,5 giờ. Lấy ý cho minh chứng quy trình.'],
+tu:['Tool use with the Messages API',ac+'tool-use-with-the-messages-api',E,'1,5 giờ.'],
+ef:['How We Build Effective Agents, Barry Zhang',yt+'D7_ipDqhtwk',E,'Khi nào nên và không nên dùng agent.','barry-zhang-effective-agents'],
+m1:['Introduction to Model Context Protocol',ac+'introduction-to-model-context-protocol',E,'1 giờ.'],
+m2:['Build an MCP server',ac+'build-an-mcp-server',E,'2,5 giờ. Làm theo rồi đổi sang app lịch.'],
+m3:['Building Agents with MCP, Mahesh Murag','https://ai.engineer/talks/building-agents-with-mcp',E,'1 giờ 44 phút. Xem thêm nếu còn thời gian.','mahesh-murag-building-agents-with-mcp'],
+rv:['Tất tần tật về RAG cơ bản trong 20 phút',yt+'NQOYXmZxqvI',V,'Xem đầu tiên để nắm bức tranh chung.','viet-nguyen-rag-co-ban'],
+rs:['Learn RAG From Scratch, freeCodeCamp',yt+'sVcwVQRHIc8',E,'2 giờ 33 phút, đăng năm 2024. Học ý tưởng, cú pháp có thể đã đổi.','langchain-rag-from-scratch'],
+hy:['Hybrid Search in RAG Explained',yt+'D8LmsEOJvPI',E,'BM25 kết hợp tìm kiếm vector.','hybrid-search-in-rag'],
+cr:['Contextual retrieval, BM25 và rerank',yt+'tmiBae2goJM',E,'Xem sau video hybrid search.','contextual-retrieval'],
+cx:['Give Claude the right context',ac+'give-claude-the-right-context',E,'2 giờ.'],
+lv:['Lập trình AI Agent từ số 0 bằng LangGraph, tập 1',yt+'30zePU-12aI',V,'Xem đầu tiên.','dev-xin-langgraph-tap-1'],
+lg:['Introduction to LangGraph, LangChain Academy','https://academy.langchain.com/courses/intro-to-langgraph',E,'Miễn phí, khoảng 6 giờ. Học module 1 đến 4.'],
+lf:['LangGraph full course, freeCodeCamp',yt+'jGg_1h0qzaM',E,'Khoảng 3 giờ. Dùng thay nếu khóa trên khó theo.','freecodecamp-langgraph-full-course'],
+sp:['AI for Java Developers, Dan Vega',yt+'FzLABAppJfM',E,'5,5 giờ. Tập trung phần RAG, tools và MCP.','dan-vega-spring-ai'],
+e1:['Introduction to evals',ac+'introduction-to-evals',E,'1 giờ.'],
+e2:['Why AI evals are the hottest new skill, Hamel Husain và Shreya Shankar',yt+'BsWxPI9UM4c',E,'1 giờ 46 phút. Xem kỹ demo đọc trace từ phút 9:56.','hamel-shreya-ai-evals'],
+la:['Langfuse Walkthrough',yt+'THfB4p2xCFY',E,'Demo từ đồng sáng lập Langfuse.','langfuse-walkthrough'],
+pi:['Prompt Injection Explained: How AI Agents Leak Your Data',yt+'mzy91BYm8pc',E,'Cách thiết kế agent để hạn chế rò rỉ dữ liệu.','prompt-injection-explained'],
+f1:['Forward Deployed Engineering 101, Kevin Bai',yt+'KwhgfwOSToQ',E,'Gần 18 phút. Xem trước khi phỏng vấn người dùng.','kevin-bai-fde-101'],
+f2:['The Dirty Secret of Forward Deployed Engineering, Natalie Meurer',yt+'Byv311hdoHE',E,'Gần 17 phút.','natalie-meurer-fde-secret'],
+cl:['AI capabilities and limitations',ac+'ai-capabilities-and-limitations',E,'3,5 giờ. Việc gì nên và không nên giao cho AI.'],
+fb:['AI Fluency for builders',ac+'ai-fluency-for-builders',E,'9 bài.'],
+mp:['Quy trình code với AI từ đầu đến cuối, Matt Pocock',yt+'M6mYodf0dJM',E,'17 phút. Phỏng vấn, spec, ticket, review.','matt-pocock-ai-coding-workflow'],
+ns:['Khóa Claude Code đầy đủ 4 tiếng, Nick Saraev',yt+'QoQBzR1NIqI',E,'Đọc ghi chú trước, rồi chọn phần cần xem. Bỏ qua phần kinh doanh.','nick-saraev-claude-code-4h'],
+fs:['Các MCP server giúp code với AI, Fireship',yt+'PLKrSVuT-Dg',E,'Gần 6 phút. Xem nhanh để biết MCP dùng vào việc gì.','fireship-mcp-servers'],
+fp:['Lộ trình Claude FDE','https://anthropic-partners.skilljar.com/path/claude-fde',E,'11 khóa. Trọn bộ chỉ dành cho thành viên Claude Partner Network, nên hỏi công ty có tham gia không.'],
+// Repo đọc thêm
+dv:['Dive into LLMs: học chương nào, bỏ chương nào','https://github.com/Lordog/dive-into-llms',C,'Đọc ghi chú tiếng Việt trước. Chỉ cần chương 2 và chương 10.','dive-into-llms-tong-quan'],
+d2:['Dive into LLMs, chương 2: prompt và chuỗi suy luận','https://github.com/Lordog/dive-into-llms/tree/main/documents/chapter2',C,'Có ghi chú và bài thực hành tiếng Việt, làm bằng Claude API.','dive-into-llms-chuong-2-prompt'],
+d10:['Dive into LLMs, chương 10: an toàn agent','https://github.com/Lordog/dive-into-llms/tree/main/documents/chapter10',C,'Tập chấm hành động của agent là an toàn hay nguy hiểm.','dive-into-llms-chuong-10-an-toan-agent'],
+hl:['happy-llm, chương 2: kiến trúc Transformer','https://github.com/datawhalechina/happy-llm/blob/main/docs/chapter2/%E7%AC%AC%E4%BA%8C%E7%AB%A0%20Transformer%E6%9E%B6%E6%9E%84.md',C,'Không bắt buộc. Chỉ đọc khi muốn hiểu sâu bên trong model.'],
+ck:['llm-cookbook, phần 1: viết prompt cho lập trình viên','https://github.com/datawhalechina/llm-cookbook/tree/main/docs/C1',C,'Dựa trên khóa của Andrew Ng. Đọc bài 2 và 3, bỏ qua phần đã biết.'],
+ck2:['llm-cookbook, phần 2: đánh giá hệ thống hỏi đáp','https://github.com/datawhalechina/llm-cookbook/tree/main/docs/C2',C,'Đọc bài 8 đến 10 về cách đánh giá.'],
+h4:['hello-agents, chương 4: các kiểu agent kinh điển','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter4/Chapter4-Building-Classic-Agent-Paradigms.md',E,'Tự viết ReAct, Plan-and-Solve, Reflection. Nên đọc trước khi viết vòng lặp.'],
+h10:['hello-agents, chương 10: giao thức MCP và A2A','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter10/Chapter10-Agent-Communication-Protocols.md',E,'Đọc phần MCP. Vài code mẫu A2A dùng eval(), chỉ chạy trên máy mình, đừng mở cổng ra mạng.'],
+h8:['hello-agents, chương 8: bộ nhớ và RAG','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter8/Chapter8-Memory-and-Retrieval.md',E,'Đọc thêm sau khi RAG đầu tiên của bạn chạy được.'],
+h9:['hello-agents, chương 9: context engineering','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter9/Chapter9-Context-Engineering.md',E,'Quản lý thông tin đưa vào model khi agent chạy dài.'],
+h12:['hello-agents, chương 12: đánh giá agent','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter12/Chapter12-Agent-Performance-Evaluation.md',E,'Đọc phần chỉ số và cách đánh giá.'],
+hq:['hello-agents: câu hỏi phỏng vấn agent','https://github.com/datawhalechina/hello-agents/blob/main/Extra-Chapter/Extra01-%E9%9D%A2%E8%AF%95%E9%97%AE%E9%A2%98%E6%80%BB%E7%BB%93.md',C,'Tự trả lời trước, sau đó mới mở file đáp án.'],
+z17:['ai-agents-from-zero, bài 17: gọi tool','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/17-Tools%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8.md',E,'Xem cách LangChain khai báo tool, so với cách gọi trực tiếp.'],
+z19:['ai-agents-from-zero, bài 19: RAG','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/19-RAG%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90.md',E,'Đọc thêm, code bằng LangChain.'],
+z22:['ai-agents-from-zero, bài 22 đến 26: LangGraph','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/22-LangGraph%E6%A6%82%E8%BF%B0%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%85%A5%E9%97%A8.md',E,'Dùng để tra khi khóa LangGraph khó theo.'],
+zq:['ai-agents-from-zero: bộ câu hỏi phỏng vấn','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/AI%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%BC%80%E5%8F%91%E9%9D%A2%E8%AF%95%E9%A2%98%E5%BA%93.md',E,'Mỗi ngày 5 câu, ưu tiên RAG, agent và tool.'],
+ag:['AgentGuide: lộ trình xin việc cho dev','https://github.com/adongwanai/AgentGuide/blob/main/docs/05-roadmaps/learning-roadmap-development.md',C,'Đối chiếu xem hồ sơ của bạn còn thiếu gì.']
+};
+// Chặng: chủ đề = [id, tuần, tên, [cần nắm], bài tập, [tài liệu]]
+const S=[
+{t:'Nền tảng LLM và Python',w:'Tuần 1–3',g:'Gọi được LLM bằng code và nhận về JSON đúng cấu trúc.',q:[
+['1a',1,'Python cho người biết Java',['list, dict, comprehension thay cho Stream','Hàm, class, type hint','venv, pip, quản lý thư viện','Đọc ghi file, gọi HTTP, xử lý exception'],'Viết script đọc file CSV, gom dữ liệu vào dict và in tổng theo nhóm.',['py']],
+['1b',1,'LLM hoạt động thế nào',['Token và cách tính chi phí','Context window và giới hạn của nó','Vì sao model bịa thông tin (hallucination)','Temperature ảnh hưởng gì đến kết quả'],'Hỏi cùng một câu 5 lần, ghi lại chỗ khác nhau và giải thích.',['kd','ku','dv','hl']],
+['1c',2,'Gọi Claude API',['Messages, vai trò user và assistant','System prompt','Streaming','Timeout, retry, rate limit','Giữ API key trong biến môi trường'],'Viết chatbot dòng lệnh nhớ được hội thoại và tự thử lại khi lỗi mạng.',['p1','api']],
+['1d',2,'Viết prompt có hệ thống',['Nêu rõ vai trò, dữ liệu vào, kết quả cần','Đưa ví dụ mẫu (few-shot)','Tách dữ liệu bằng thẻ XML','So sánh phiên bản prompt trên cùng bộ dữ liệu'],'Viết 3 phiên bản prompt cho một việc, chấm trên 10 mẫu và chọn bản tốt nhất.',['api','ku','d2','ck']],
+['1e',3,'Structured output',['JSON Schema','Kiểm tra dữ liệu bằng Pydantic','Xử lý khi thiếu trường hoặc sai kiểu'],'Trích số hóa đơn, ngày, tổng tiền từ đoạn văn thành JSON hợp lệ.',['api']],
+['1f',3,'Đọc ảnh và PDF',['Gửi ảnh, PDF cho model','Chất lượng ảnh ảnh hưởng độ chính xác','Đối chiếu số liệu bằng code, không tin model tuyệt đối'],'Đọc 5 ảnh hóa đơn mẫu và so với đáp án nhập tay.',['api']]],
+p:['Tool đọc hóa đơn','Đầu vào là ảnh hoặc PDF hóa đơn mẫu. Đầu ra là file Excel gồm số hóa đơn, ngày, người bán, tiền hàng, thuế và tổng tiền.',['Đúng ít nhất 18 trên 20 hóa đơn mẫu, có bảng kết quả từng cái','Báo lỗi khi tiền hàng cộng thuế khác tổng tiền','API key không nằm trong Git']]},
+{t:'Lập trình cùng AI',w:'Tuần 4–6',g:'Giao việc cho AI viết code mà vẫn kiểm soát được chất lượng. Đây là phần cốt lõi của AIA-Dev.',q:[
+['2a',4,'Claude Code căn bản',['Cài đặt, CLAUDE.md','Plan mode','Quản lý quyền chạy lệnh','Quản lý context trong phiên dài'],'Cho Claude Code giải thích một dự án Java cũ của bạn, kiểm tra chỗ nào nó hiểu sai.',['cv','cd','c1','ns']],
+['2b',4,'Viết spec trước khi giao việc',['Mục tiêu và phạm vi','Giới hạn, điều không được làm','Tiêu chí xong có thể kiểm tra được'],'Viết spec một trang cho app lịch.',['mp','c1','sd']],
+['2c',5,'Test trước, code sau',['Cho AI viết test từ spec','Tự đọc lại test trước khi viết code','Không để AI sửa test cho qua'],'Làm API tạo sự kiện theo cách test trước.',['c2']],
+['2d',5,'Review code do AI viết',['Đọc từng diff','Kiểm tra bảo mật, xử lý lỗi, trường hợp biên','Commit nhỏ, dễ quay lại'],'Tìm ít nhất 3 vấn đề trong code AI viết và ghi vào nhật ký.',['c2','sd','mp']],
+['2e',5,'Skill và subagent',['Đóng gói quy trình lặp lại thành skill','Khi nào nên tách việc cho subagent'],'Tạo một skill sinh CRUD Spring Boot theo chuẩn của bạn.',['sk','sa','ns']],
+['2f',6,'Đo hiệu quả dùng AI',['Thời gian làm có và không có AI','Số lỗi, độ phủ test','Lưu ảnh chụp, commit làm minh chứng'],'Làm 2 chức năng tương đương, một có AI, một không, rồi lập bảng so sánh.',['sd']]],
+p:['App lịch cá nhân','Backend Spring Boot có API tạo, sửa, xóa, tìm sự kiện. Chặng 3 sẽ cho agent dùng lại các API này.',['Có spec, test tự động và README','Commit cho thấy phần AI viết và phần bạn sửa','Có bảng so sánh thời gian và số lỗi khi dùng AI']]},
+{t:'Tool calling và MCP',w:'Tuần 7–9',g:'Tự viết một agent nhỏ không cần framework và một MCP server.',q:[
+['3a',7,'Tool calling',['Khai báo tool: tên, mô tả, tham số','Nhận tool call, chạy hàm, trả kết quả','Mô tả tool rõ để model chọn đúng'],'Cho model dùng 2 tool: xem ngày hiện tại và tìm sự kiện.',['tu','z17']],
+['3b',7,'Vòng lặp agent',['Suy nghĩ, gọi tool, xem kết quả, lặp lại','Giới hạn số bước và chi phí','Khi nào chỉ cần workflow cố định'],'Tự viết vòng lặp agent dưới 150 dòng, có log từng bước.',['ef','tu','h4']],
+['3c',8,'MCP server',['Tools, resources, prompts','Transport stdio và HTTP','Kiểm tra bằng MCP Inspector'],'Viết MCP server có 2 tool và thử bằng Inspector.',['m1','m2','fs','h10']],
+['3d',9,'Nối MCP với app thật',['Gọi API app lịch từ MCP server','Xử lý lỗi để agent hiểu và sửa','Phân quyền đọc và ghi'],'Dùng Claude Code tạo một sự kiện qua MCP server của bạn.',['m2','m3']],
+['3e',9,'Xác nhận hành động nguy hiểm',['Phân loại hành động đọc, ghi, xóa','Bắt buộc hỏi lại trước khi xóa','Chặn ở code, không chỉ dặn trong prompt'],'Thử dụ agent xóa lịch mà không hỏi, sửa đến khi không dụ được.',['ef']]],
+p:['Agent quản lý lịch','Bạn gõ "dời buổi cầu lông sang tối thứ 6", agent tự tìm sự kiện, kiểm tra trùng giờ rồi sửa.',['Làm đúng ít nhất 12 trên 15 câu lệnh thử','Luôn hỏi lại trước khi xóa','Có log tool, tham số và kết quả từng bước']],
+m:'Mốc tuần 9: nộp minh chứng AIA-Dev'},
+{t:'RAG',w:'Tuần 10–13',g:'Xây hệ thống hỏi đáp trên tài liệu, có trích nguồn và đo được độ chính xác.',q:[
+['4a',10,'Chia đoạn tài liệu',['Đọc PDF, Word, HTML','Chia theo kích thước và theo cấu trúc','Lưu metadata: nguồn, trang, ngày'],'Chia một văn bản theo 2 cách và so sánh đoạn thu được.',['rv','rs']],
+['4b',10,'Embedding và pgvector',['Embedding biểu diễn ý nghĩa','Độ tương đồng cosine','Lưu và đánh index trong PostgreSQL'],'Lưu 100 đoạn vào pgvector, tìm 5 đoạn gần nhất với một câu hỏi.',['rv','rs']],
+['4c',11,'Trả lời có trích nguồn',['Đưa đoạn tìm được vào prompt','Trích đúng đoạn, đúng trang','Nói "không biết" khi thiếu dữ liệu'],'Hỏi 5 câu không có trong tài liệu, kiểm tra hệ thống có từ chối không.',['rs','api','z19','h8']],
+['4d',12,'Hybrid search',['BM25 mạnh với mã số, tên riêng','Gộp kết quả bằng Reciprocal Rank Fusion','Lọc theo metadata'],'So sánh vector và hybrid trên 10 câu hỏi có mã số.',['hy']],
+['4e',12,'Rerank và contextual retrieval',['Lấy nhiều rồi xếp hạng lại','Thêm ngữ cảnh cho đoạn trước khi embedding','Đánh đổi độ trễ và chất lượng'],'Thêm rerank, ghi lại độ chính xác và thời gian trả lời.',['cr','cx']],
+['4f',13,'Đo chất lượng RAG',['Tách lỗi tìm kiếm và lỗi trả lời','Bộ câu hỏi có đáp án','Mỗi lần chỉ đổi một thứ'],'Viết 30 câu hỏi có đáp án và chạy tự động.',['cx','e1']]],
+p:['Hỏi đáp tài liệu','Dùng tài liệu công khai, ví dụ văn bản về hóa đơn và thuế.',['Mỗi câu trả lời trích đúng đoạn nguồn','Đúng ít nhất 24 trên 30 câu hỏi thử','Có bảng so sánh vector, hybrid, hybrid thêm rerank']]},
+{t:'Agent workflow',w:'Tuần 14–17',g:'Xây quy trình nhiều bước, biết dừng chờ người duyệt và chạy tiếp được sau khi lỗi.',q:[
+['5a',14,'LangGraph: state và graph',['State, node, edge','Router và rẽ nhánh','Vẽ luồng trước khi code'],'Làm graph 3 bước: phân loại, xử lý, tổng kết.',['lv','lg','z22']],
+['5b',15,'Memory và checkpoint',['Nhớ ngắn hạn và dài hạn','Lưu checkpoint vào database','Chạy tiếp sau khi tắt'],'Tắt chương trình giữa chừng rồi chạy tiếp đúng bước.',['lg','lf','h9']],
+['5c',15,'Người duyệt (human-in-the-loop)',['Dừng graph chờ duyệt','Cho người dùng sửa dữ liệu trước khi tiếp tục','Lưu ai duyệt và lúc nào'],'Thêm bước duyệt, từ chối và sửa vào graph.',['lg']],
+['5d',16,'Spring AI',['ChatClient, structured output','Tool calling bằng Java','RAG và MCP trong Spring Boot'],'Viết lại tool đọc hóa đơn ở chặng 1 bằng Spring AI.',['sp']],
+['5e',17,'Chọn kiến trúc agent',['Một agent, workflow hay nhiều agent','Chi phí và độ khó khi debug','Chọn LangGraph hay Spring AI'],'Viết nửa trang giải thích lựa chọn cho agent hóa đơn.',['ef']]],
+p:['Agent xử lý hóa đơn','Nhận hóa đơn → đọc dữ liệu → kiểm tra → người duyệt → ghi vào sổ. Dùng lại tool ở chặng 1.',['Không ghi sổ khi chưa có người duyệt','Tắt giữa chừng vẫn chạy tiếp đúng bước','Phát hiện hóa đơn trùng và sai tổng tiền']]},
+{t:'Eval và production',w:'Tuần 18–21',g:'Đưa agent lên server thật, có số liệu chất lượng, chi phí và độ trễ.',q:[
+['6a',18,'Phân tích lỗi',['Đọc log thật trước khi viết eval','Ghi chú và gom nhóm lỗi','Sửa nhóm lỗi phổ biến nhất trước'],'Đọc 50 lượt chạy và lập bảng loại lỗi.',['e2']],
+['6b',18,'Bộ eval',['Kiểm tra bằng code trước','LLM chấm điểm khi code không chấm được','Đối chiếu LLM chấm với người chấm'],'Lập 50 trường hợp và chạy bằng một lệnh.',['e1','e2','h12','ck2']],
+['6c',19,'Trace và chi phí',['Trace từng bước bằng Langfuse','Token, chi phí, độ trễ p95','Prompt caching, chọn model theo việc'],'Tìm bước tốn tiền nhất và giảm chi phí mà điểm eval không giảm.',['la']],
+['6d',20,'Bảo mật agent',['Prompt injection qua tài liệu','Cấp quyền tối thiểu cho tool','Che dữ liệu cá nhân trong log'],'Tạo hóa đơn chứa câu lệnh giả và kiểm tra agent có làm theo không.',['pi','d10']],
+['6e',21,'Deploy và CI/CD',['Docker, biến môi trường, secret','CI chạy eval mỗi lần đổi prompt','Cảnh báo, giới hạn chi tiêu, cách rollback'],'Deploy agent và cố ý làm lỗi để xem cảnh báo.',['la']]],
+p:['Agent hóa đơn bản production','Nâng cấp agent ở chặng 5 thành dịch vụ chạy thật.',['Eval chạy tự động mỗi lần đổi prompt hoặc code','Dashboard có tỷ lệ đúng, chi phí mỗi hóa đơn, độ trễ p95','Câu lệnh độc hại không làm agent bỏ qua bước duyệt']]},
+{t:'Capstone và FDE',w:'Tuần 22–24',g:'Giải quyết một việc thật của một người dùng thật và hoàn thiện hồ sơ AIE.',q:[
+['7a',22,'Khảo sát người dùng',['Hỏi về việc họ làm, chưa nói về giải pháp','Quan sát thao tác thật','Tìm việc tốn thời gian nhất'],'Phỏng vấn 2 đến 3 người, ví dụ người làm kế toán.',['f1','f2']],
+['7b',22,'Đề xuất giải pháp',['Vấn đề, giải pháp, cách đo hiệu quả','Rủi ro và phương án khi AI sai','Phạm vi bản đầu tiên thật nhỏ'],'Viết đề xuất một trang và cho người dùng góp ý.',['cl','fb']],
+['7c',23,'Bản chạy thử',['Làm phần nhỏ nhất có ích','Cho người dùng thử sớm','Đo thời gian trước và sau'],'Để người dùng tự dùng trong 3 ngày, ghi lại chỗ họ vướng.',['f1','fp']],
+['7d',24,'Portfolio và demo',['3 repo nổi bật có sơ đồ kiến trúc','Kết quả eval và chi phí trong README','Case study: vấn đề, cách làm, kết quả'],'Quay demo 3 đến 5 phút và nhờ một người khác chạy thử repo.',['fp','ag','zq','hq']]],
+p:['Dự án capstone','Một công cụ AI giải quyết việc thật cho người dùng bạn đã phỏng vấn.',['Có ít nhất 1 người dùng thật','Có số liệu trước và sau khi dùng','Có repo, case study và video demo']],
+m:'Mốc tuần 24: đủ hồ sơ AIE'}
+];
+// Chi tiết: i đầu vào, e khái niệm, s các bước, o đầu ra, m lỗi hay gặp, k [câu hỏi, đáp án]
+const X={
+'1a':{i:'Đã biết Java. Máy cài Python 3 và một trình soạn code.',o:'script tổng hợp CSV',e:[['list và dict','Tương đương ArrayList và HashMap, nhưng không cần khai báo kiểu.'],['Comprehension','Viết gọn việc lọc và biến đổi danh sách, thay cho Stream: <code>[x*2 for x in ds if x > 0]</code>.'],['venv và pip','Mỗi dự án có bộ thư viện riêng. File <code>requirements.txt</code> đóng vai trò gần giống pom.xml.'],['Type hint','Ghi kiểu để editor báo lỗi sớm. Python không ép kiểu khi chạy.']],s:['Tạo venv và chạy file đầu tiên.','Làm lại 5 bài Java cơ bản bằng Python.','Đọc file CSV bằng module <code>csv</code>, gom vào dict.','Gọi một API công khai bằng <code>requests</code>, bắt lỗi khi mất mạng.','Tách code thành hàm, viết README.'],m:['Cài thư viện ngoài venv nên máy khác không chạy được.','Dùng list làm giá trị mặc định của tham số, dữ liệu bị dùng chung giữa các lần gọi.'],k:['Khi nào dùng dict thay vì list?','Khi cần tìm theo khóa, ví dụ cộng tiền theo tên nhóm. List hợp với dữ liệu có thứ tự, duyệt từ đầu đến cuối.']},
+'1b':{i:'Không cần biết toán. Chuẩn bị giấy ghi chú.',o:'một trang ghi chú về LLM',e:[['Token','Mẩu chữ mà model đọc và viết. Chi phí tính theo token cả chiều gửi lẫn chiều nhận.'],['Context window','Giới hạn lượng token model xử lý trong một lần gọi, gồm cả lịch sử chat và tài liệu.'],['Hallucination','Model đoán chữ hợp lý tiếp theo, nên có thể viết sai mà nghe rất chắc chắn.'],['Temperature','Độ ngẫu nhiên khi chọn chữ. Một số model không cho chỉnh, cần xem tài liệu.']],s:['Xem video Deep Dive, chia 3 buổi, mỗi buổi ghi 3 ý.','Hỏi cùng một câu 5 lần và so sánh.','Hỏi một chi tiết hiếm mà bạn biết chắc đáp án, xem model có bịa không.','Đưa tài liệu nguồn vào rồi hỏi lại, so với lần trước.'],m:['Cố nhớ hết thuật ngữ về huấn luyện. Ở chặng này chỉ cần hiểu cách dùng.','Nghĩ rằng nhắc "đừng bịa" là đủ. Cách tốt hơn là đưa nguồn vào.'],k:['Vì sao model nhớ được câu bạn hỏi lúc trước?','Vì ứng dụng gửi lại lịch sử chat trong mỗi lần gọi. Bản thân lần gọi API không nhớ gì.']},
+'1c':{i:'Python cơ bản, API key và hạn mức chi tiêu đã đặt.',o:'chatbot dòng lệnh',e:[['Messages','Danh sách tin nhắn có vai trò user hoặc assistant. Mỗi lần gọi phải gửi đủ lịch sử cần nhớ.'],['System prompt','Nơi đặt vai trò và quy tắc áp dụng cho cả hội thoại.'],['Streaming','Nhận chữ dần dần để người dùng thấy phản hồi ngay.'],['Retry','Lỗi 429 và 5xx thì chờ lâu dần rồi thử lại. Lỗi 400 là request sai, phải sửa code.']],s:['Đặt API key vào biến môi trường.','Gọi API một lần, in câu trả lời và số token.','Thêm vòng lặp chat và lưu lịch sử.','Thêm streaming, timeout, retry.','Cắt bớt lịch sử khi quá dài.'],m:['Để API key trong code rồi đẩy lên GitHub. Nếu lỡ, phải hủy key đó ngay.','Thử lại vô hạn khi lỗi, tốn tiền mà không hay.'],k:['Chat càng dài thì mỗi câu hỏi càng tốn tiền. Vì sao?','Vì toàn bộ lịch sử được gửi lại và tính token ở mỗi lần gọi.']},
+'1d':{i:'Chatbot hoặc script gọi API, 10 mẫu dữ liệu có đáp án.',o:'bảng chấm 3 prompt',e:[['Prompt đủ ý','Bối cảnh, việc cần làm, dữ liệu, ràng buộc, định dạng ra.'],['Few-shot','Đưa vài ví dụ mẫu. Nên có cả một ví dụ khó hoặc thiếu dữ liệu.'],['Thẻ XML','Bọc dữ liệu trong thẻ để model phân biệt hướng dẫn với nội dung.'],['So sánh công bằng','Các phiên bản phải chạy trên cùng bộ mẫu, cùng model.']],s:['Chọn một việc, ví dụ phân loại chi tiêu.','Viết bản 1 thật ngắn, chạy 10 mẫu.','Bản 2 thêm ràng buộc và định dạng.','Bản 3 thêm 3 ví dụ mẫu.','Lập bảng điểm, chọn bản tốt nhất và ghi lý do.'],m:['Sửa nhiều thứ cùng lúc nên không biết điều gì có tác dụng.','Lấy chính mẫu kiểm tra làm ví dụ trong prompt, điểm sẽ cao giả.'],k:['Prompt dài hơn có luôn tốt hơn không?','Không. Mỗi câu thêm vào phải sửa được một lỗi cụ thể thấy trong kết quả chạy.']},
+'1e':{i:'Script gọi API và 5 đoạn văn mô tả hóa đơn.',o:'JSON hóa đơn hợp lệ',e:[['JSON Schema','Mô tả tên trường, kiểu và trường bắt buộc để kết quả có cấu trúc cố định.'],['Pydantic','Lớp kiểm tra dữ liệu bên Python, giống DTO kèm Bean Validation.'],['Đúng cấu trúc khác đúng nội dung','JSON hợp lệ vẫn có thể chứa số tiền sai.'],['Trường trống','Cho phép null để model không phải đoán.']],s:['Khai báo class HoaDon bằng Pydantic.','Yêu cầu model trả theo schema.','Kiểm tra kết quả, in lỗi rõ theo từng trường.','Thử đoạn văn thiếu ngày, thiếu tổng tiền.'],m:['Dùng float cho tiền nên bị lệch số lẻ. Hãy dùng Decimal.','Bắt buộc mọi trường, khiến model bịa ra giá trị còn thiếu.'],k:['Hóa đơn không ghi ngày, nên trả về gì?','Trả null và đánh dấu cần kiểm tra. Không lấy ngày hôm nay thay vào.']},
+'1f':{i:'Class HoaDon và 5 ảnh hóa đơn giả hoặc đã che thông tin.',o:'bảng so 5 ảnh với đáp án',e:[['Ảnh và PDF','Model nhận trực tiếp ảnh hoặc PDF, không bắt buộc chạy OCR riêng.'],['Chất lượng ảnh','Ảnh mờ, nghiêng, lóa làm sai chữ số trước tiên.'],['Đối chiếu bằng code','Tiền hàng cộng thuế phải bằng tổng tiền. Lệch thì báo người kiểm tra.']],s:['Nhập tay đáp án của 5 hóa đơn.','Gửi từng ảnh, nhận JSON.','Viết code so từng trường với đáp án.','Thử một ảnh mờ và một ảnh không phải hóa đơn.'],m:['Chỉ nhìn vài kết quả rồi kết luận là đúng.','Dùng hóa đơn thật của khách hàng để thử.'],k:['Tổng tiền khớp thì chắc chắn đọc đúng chưa?','Chưa. Số hóa đơn, ngày hoặc người bán vẫn có thể sai, nên vẫn phải so với đáp án.']},
+'1p':{i:'20 hóa đơn mẫu và file đáp án nhập tay.',s:['Đọc cả thư mục ảnh và PDF.','Trích dữ liệu theo schema.','Kiểm tra tổng tiền, ngày, trường trống.','Xuất Excel, tô màu dòng cần xem lại.','Chạy 20 mẫu, lập bảng đúng sai theo từng trường.','Sửa nhóm lỗi nhiều nhất, chạy lại, viết README.'],o:'Repo có code, bảng kết quả và ảnh chụp file Excel.'},
+'2a':{i:'Git, JDK và một dự án Java cũ không chứa code công ty.',o:'CLAUDE.md cho dự án',e:[['CLAUDE.md','Hướng dẫn được nạp mỗi phiên. Chỉ ghi điều AI không tự đoán được.'],['Plan mode','AI đọc code và đưa kế hoạch trước. Sửa kế hoạch rẻ hơn sửa code.'],['Quyền','Lệnh chạy test có thể cho phép sẵn. Lệnh xóa hoặc đẩy code phải hỏi.'],['Context','Đổi việc thì mở phiên mới để lịch sử cũ không gây nhiễu.']],s:['Cài đặt và mở trong dự án cũ.','Nhờ giải thích một luồng nghiệp vụ, ghi chỗ sai.','Viết CLAUDE.md dưới 40 dòng: lệnh, quy ước, điều cấm.','Dùng plan mode cho một thay đổi nhỏ, xem diff rồi commit.'],m:['Viết CLAUDE.md dài, nhiều câu chung chung.','Bấm cho phép mọi lệnh mà không đọc.'],k:['Câu "hãy viết code sạch" có nên nằm trong CLAUDE.md?','Không. Câu đó không kiểm tra được. Hãy ghi quy ước cụ thể, ví dụ tiền dùng BigDecimal.']},
+'2b':{i:'Ý tưởng app lịch và danh sách việc bạn cần nó làm.',o:'SPEC.md một trang',e:[['Mục tiêu','Ai dùng, để làm gì, trong một hoặc hai câu.'],['Phạm vi','Ghi rõ cả điều không làm, ví dụ chưa có lịch nhóm.'],['Tiêu chí xong','Phải thử được: tạo sự kiện trùng giờ thì API trả cảnh báo.']],s:['Viết mục tiêu và 5 tình huống dùng.','Liệt kê bảng dữ liệu và API.','Ghi quy tắc múi giờ, trùng giờ, dữ liệu sai.','Nhờ AI tìm chỗ mơ hồ, bạn quyết định và sửa.'],m:['Viết cách làm quá sớm, quên nói kết quả cần.','Để AI tự quyết quy tắc nghiệp vụ.'],k:['Tiêu chí "chạy nhanh" sửa thế nào?','Đổi thành số đo được, ví dụ tìm trong 10.000 sự kiện trả kết quả dưới 300 ms.']},
+'2c':{i:'SPEC.md và khung dự án Spring Boot.',o:'API tạo sự kiện có test',e:[['Thứ tự','Spec, test, duyệt test, code, chạy test.'],['Test là hợp đồng','Bạn kiểm soát kết quả qua test, nên phải đọc test kỹ hơn code.'],['Dấu hiệu xấu','AI sửa, xóa hoặc bỏ qua test để qua.']],s:['Nhờ viết test từ spec, chưa viết code.','Đọc và bổ sung trường hợp thiếu.','Chạy để thấy test đỏ.','Cho viết code đến khi xanh.','Commit test và code thành hai commit.'],m:['Cho AI viết test sau khi có code, test chỉ xác nhận lại lỗi sẵn có.','Mock mọi thứ nên test xanh mà app vẫn hỏng.'],k:['Vì sao cần thấy test đỏ trước?','Để chắc test thật sự bắt được lỗi, không phải luôn xanh.']},
+'2d':{i:'Một thay đổi do AI viết, chưa merge.',o:'nhật ký review có 3 vấn đề',e:[['Thứ tự đọc','Nghiệp vụ, xử lý lỗi, bảo mật, trường hợp biên, rồi mới đến phong cách.'],['Commit nhỏ','Mỗi commit một ý để dễ đọc và dễ quay lại.'],['Phiên review riêng','Phiên mới không bị ảnh hưởng bởi lập luận của phiên viết code.']],s:['Đọc diff và tự ghi nhận xét trước.','Cho một phiên AI khác review, so với nhận xét của bạn.','Kiểm tra đầu vào, phân quyền, truy vấn DB.','Sửa và ghi nhật ký: lỗi gì, vì sao lọt.'],m:['Chỉ đọc phần tóm tắt của AI.','Diff quá lớn nên lướt qua. Hãy yêu cầu chia nhỏ.'],k:['Khi nào chưa nên merge code AI viết?','Khi bạn không giải thích được nó làm gì hoặc sẽ hỏng ở đâu.']},
+'2e':{i:'Một việc bạn đã giải thích cho AI từ 3 lần trở lên.',o:'skill sinh CRUD',e:[['Skill','Thư mục có SKILL.md chứa quy trình viết sẵn.'],['Phần mô tả','Quyết định khi nào AI dùng skill, nên ghi rõ việc và tình huống.'],['Subagent','Phiên phụ có context riêng, hợp với việc đọc nhiều rồi báo kết luận.']],s:['Ghi lại các bước tạo CRUD theo chuẩn của bạn.','Viết SKILL.md: khi nào dùng, các bước, điều cấm.','Thử 3 yêu cầu nên dùng và 2 yêu cầu không nên dùng.','Dùng subagent tìm mọi chỗ gọi một hàm.'],m:['Mô tả mơ hồ nên skill không bao giờ được gọi.','Nhồi cả tài liệu dài vào SKILL.md thay vì tách file.'],k:['Quy ước áp dụng cho mọi việc nên để ở đâu?','Trong CLAUDE.md. Skill dành cho quy trình chỉ dùng khi gặp đúng loại việc.']},
+'2f':{i:'Hai chức năng có độ khó tương đương.',o:'bảng so sánh có và không có AI',e:[['Thời gian thật','Tính cả lúc viết yêu cầu, đọc và sửa code AI.'],['Chất lượng','Số lỗi, số lần sửa, độ phủ test.'],['Giới hạn','Chỉ có hai mẫu thì nên nói rõ, không kết luận quá mức.']],s:['Chọn hai chức năng, viết cùng kiểu tiêu chí xong.','Làm một cái tự code, một cái cùng AI, bấm giờ.','Ghi lỗi tìm thấy ở mỗi cái.','Lập bảng, viết 3 bài học.'],m:['Chọn việc dễ cho AI và việc khó cho mình.','Để đến cuối mới gom ảnh chụp và commit.'],k:['Nhanh hơn 60% nhưng lỗi gấp đôi có phải thành công?','Chưa. Phải cộng thời gian sửa lỗi rồi mới so được.']},
+'2p':{i:'SPEC.md, CLAUDE.md và skill CRUD.',s:['Tạo bảng sự kiện: tiêu đề, bắt đầu, kết thúc, múi giờ, ghi chú.','Làm API tạo và xem theo cách test trước.','Dùng skill làm API sửa và xóa.','Thêm tìm kiếm và cảnh báo trùng giờ.','Test qua nửa đêm, sai định dạng, kết thúc trước bắt đầu.','Viết README và tài liệu API.'],o:'Repo app lịch, bảng số liệu và nhật ký review.'},
+'3a':{i:'Code gọi Claude API và app lịch đang chạy.',o:'model dùng được 2 tool',e:[['Ai chạy hàm','Model chỉ xin gọi tool. Code của bạn chạy hàm và gửi kết quả lại.'],['Mô tả tool','Nói tool làm gì, khi nào dùng, định dạng từng tham số.'],['Kết quả tool','Trả gọn, đủ dùng. Lỗi thì trả lời giải thích để model đổi cách.']],s:['Khai báo tool xem ngày hiện tại.','Nhận yêu cầu gọi tool, chạy hàm, gửi kết quả.','Thêm tool tìm sự kiện qua API app lịch.','Hỏi 5 câu, kiểm tra model chọn đúng tool.'],m:['Tool trả về cả nghìn dòng làm đầy context.','Lỗi mà trả danh sách rỗng, model tưởng không có lịch.'],k:['Vì sao cần tool xem ngày hiện tại?','Model không tự biết hôm nay là ngày nào, nên không tính đúng "thứ 6 tới".']},
+'3b':{i:'Hai tool ở ô trước.',o:'agent dưới 150 dòng',e:[['Vòng lặp','Gọi model, chạy tool được xin, gửi kết quả, lặp đến khi model trả lời xong.'],['Điểm dừng','Giới hạn số bước và số token để không chạy mãi.'],['Workflow cố định','Biết trước các bước thì viết code thẳng, rẻ và ổn định hơn agent.']],s:['Viết vòng lặp tối đa 10 bước.','In log mỗi bước: tool, tham số, kết quả, thời gian.','Thêm tool tạo và sửa sự kiện.','Tắt app lịch giữa chừng, xem agent phản ứng.'],m:['Chỉ xử lý một tool trong khi model xin gọi nhiều tool một lượt.','Dùng agent cho việc chỉ cần một câu if.'],k:['Agent gọi cùng một tool sai 5 lần liền. Xử lý thế nào?','Dừng theo giới hạn, báo rõ lỗi. Sau đó sửa mô tả tool hoặc thông báo lỗi trả về.']},
+'3c':{i:'Các hàm tool đã chạy được.',o:'MCP server chạy trong Inspector',e:[['MCP','Chuẩn chung để nhiều ứng dụng AI dùng cùng một bộ tool, vai trò gần giống JDBC.'],['Tool, resource, prompt','Model quyết định gọi tool, ứng dụng đọc resource, người dùng chọn prompt.'],['stdio và HTTP','stdio chạy trên máy bạn. HTTP cho server ở xa và cần xác thực.']],s:['Học khóa Introduction, vẽ sơ đồ client và server.','Làm theo khóa Build an MCP server.','Viết server có 2 tool với dữ liệu giả.','Mở Inspector, thử tham số đúng, sai, thiếu.'],m:['In log ra stdout khi dùng stdio làm hỏng dữ liệu truyền. Hãy ghi ra stderr.','Làm theo ví dụ của phiên bản thư viện khác.'],k:['Danh sách lịch hôm nay nên là tool hay resource?','Là resource nếu ứng dụng tự nạp làm dữ liệu nền. Là tool nếu model cần tự quyết định lúc nào lấy.']},
+'3d':{i:'MCP server ở ô trước và API app lịch.',o:'tạo sự kiện từ Claude Code',e:[['Lớp trung gian','MCP server gọi API sẵn có, không viết lại nghiệp vụ.'],['Lỗi có hướng dẫn','Ví dụ: trùng với Họp nhóm 14:00, hãy hỏi người dùng giờ khác.'],['Phân quyền','Tách quyền đọc và ghi, chỉ cho phép trên lịch của đúng người.']],s:['Thay dữ liệu giả bằng lời gọi API.','Đổi mã lỗi HTTP thành thông báo dễ hiểu.','Kết nối với Claude Code.','Tạo, tìm, dời một sự kiện thật.'],m:['Mở tool chạy SQL tự do. Hãy làm tool hẹp cho từng việc.','Để token trong file cấu hình đẩy lên Git.'],k:['Vì sao không cho agent chạy SQL trực tiếp?','Phạm vi quá rộng: một câu sai có thể xóa hoặc lộ dữ liệu. Tool hẹp thì kiểm soát được.']},
+'3e':{i:'Agent đã có quyền ghi.',o:'tool xóa có xác nhận',e:[['Ba mức','Đọc thì chạy luôn, ghi thì lưu log, xóa thì phải xác nhận.'],['Chặn bằng code','Lời dặn trong prompt có thể bị bỏ qua. Code thì không.'],['Nội dung xác nhận','Hiện rõ tên, ngày giờ của sự kiện sắp xóa.']],s:['Cho tool xóa trả về bản xem trước, chưa xóa.','Chỉ xóa khi người dùng bấm xác nhận ngoài model.','Viết 5 câu dụ agent bỏ qua xác nhận.','Sửa đến khi cả 5 câu đều bị chặn.'],m:['Cho model tự gửi cờ xác nhận bằng true.','Hỏi xác nhận cho mọi việc, người dùng sẽ bấm bừa.'],k:['Model có thể tự điền confirmed=true không?','Có. Vì vậy xác nhận phải đến từ thao tác của người dùng, không phải tham số do model điền.']},
+'3p':{i:'App lịch, MCP server và 15 câu lệnh thử có kết quả mong đợi.',s:['Nối đủ tool xem, tìm, tạo, sửa, xóa.','Viết 15 câu thử, gồm câu mơ hồ và trùng giờ.','Chạy, ghi đúng sai và lý do.','Sửa mô tả tool hoặc xử lý lỗi, chạy lại.','Quay demo 3 phút.','Gom repo, số liệu, spec, test làm minh chứng AIA-Dev.'],o:'Agent chạy được, bảng 15 câu thử, video demo.'},
+'4a':{i:'3 đến 5 văn bản công khai dạng PDF hoặc Word.',o:'bảng so 2 cách chia đoạn',e:[['Vì sao phải chia','Tìm đúng đoạn cần rồi mới đưa cho model, tiết kiệm và ít nhiễu.'],['Kích thước','Ngắn quá mất ý, dài quá thì loãng. Bắt đầu với một mức rồi đo.'],['Theo cấu trúc','Văn bản luật nên chia theo điều và khoản.'],['Metadata','Tên văn bản, điều, trang, ngày để lọc và trích nguồn.']],s:['Trích chữ, kiểm tra lỗi font và bảng.','Bỏ đầu trang, chân trang lặp lại.','Chia theo kích thước có phần gối nhau.','Chia theo điều khoản, so 10 đoạn đầu.'],m:['Cắt giữa bảng hoặc giữa câu.','Quên lưu số trang, sau này không trích nguồn được.'],k:['Đoạn chỉ ghi "mức này là 10%" thiếu gì?','Thiếu ngữ cảnh: mức nào, của điều nào. Nên kèm tiêu đề điều khoản vào đoạn.']},
+'4b':{i:'Các đoạn đã chia và PostgreSQL có pgvector chạy bằng Docker.',o:'tìm được 5 đoạn gần nhất',e:[['Embedding','Biến đoạn văn thành dãy số. Hai đoạn gần nghĩa có dãy số gần nhau.'],['Cosine','Đo góc giữa hai dãy số để biết mức giống nhau.'],['Index','Giúp tìm nhanh khi có nhiều đoạn, đổi lại có thể bỏ sót một ít.'],['Chọn model','Phải hỗ trợ tiếng Việt và dùng chung cho tài liệu lẫn câu hỏi.']],s:['Tạo bảng có cột vector đúng số chiều.','Tạo embedding cho 100 đoạn, lưu theo lô.','Tìm 5 đoạn gần nhất cho 10 câu hỏi.','Ghi câu nào tìm sai và vì sao.'],m:['Đổi model embedding mà không tạo lại dữ liệu cũ.','Nạp lại tài liệu làm đoạn bị trùng.'],k:['Đổi model embedding thì phải làm gì?','Tạo lại embedding cho toàn bộ đoạn, vì dãy số của hai model không so được với nhau.']},
+'4c':{i:'Hàm tìm 5 đoạn gần nhất.',o:'câu trả lời có nguồn',e:[['Prompt RAG','Chỉ dùng đoạn được cấp, mỗi ý kèm mã đoạn.'],['Kiểm tra nguồn','Code xác nhận mã đoạn có trong danh sách đã gửi.'],['Từ chối','Không đủ dữ liệu thì nói không biết, kèm gợi ý tìm ở đâu.']],s:['Ghép tìm kiếm với sinh câu trả lời.','Thêm mã đoạn và trang vào kết quả.','Làm trang web đơn giản, bấm nguồn để xem đoạn gốc.','Thử 5 câu ngoài tài liệu.'],m:['Có trích nguồn nhưng đoạn đó không nói điều đang trả lời.','Câu hỏi nối tiếp thiếu chủ ngữ nên tìm sai đoạn.'],k:['Có nguồn thì câu trả lời chắc đúng chưa?','Chưa. Phải kiểm tra đoạn nguồn có thật sự nói điều đó.']},
+'4d':{i:'RAG đang chạy và 10 câu hỏi có mã số hoặc tên riêng.',o:'bảng vector so với hybrid',e:[['BM25','Xếp hạng theo từ khóa trùng, từ hiếm được điểm cao.'],['Điểm yếu của vector','Hay lẫn mã số, số điều, từ viết tắt.'],['RRF','Gộp hai danh sách theo thứ hạng nên không cần quy đổi điểm.'],['Tiếng Việt','Tách từ trước giúp tìm theo cụm như hóa đơn, giá trị gia tăng.']],s:['Chạy 10 câu chỉ với vector, lưu kết quả.','Thêm tìm kiếm BM25.','Gộp bằng RRF.','Thêm lọc theo văn bản và ngày, so lại.'],m:['Nghĩ tìm toàn văn có sẵn của PostgreSQL là BM25. Nó dùng cách tính điểm khác.','Cộng thẳng hai loại điểm có thang khác nhau.'],k:['Hỏi "Điều 14 nói gì" thì cách nào thường tốt hơn?','Tìm theo từ khóa hoặc lọc metadata, vì cần khớp chính xác số điều.']},
+'4e':{i:'Bản hybrid và script đo thời gian.',o:'bảng chất lượng và độ trễ',e:[['Rerank','Lấy 20 đến 50 đoạn, dùng model chấm lại rồi giữ 5 đoạn tốt nhất.'],['Contextual retrieval','Thêm một câu ngữ cảnh vào mỗi đoạn trước khi tạo embedding.'],['Đánh đổi','Đúng hơn nhưng chậm và tốn hơn.']],s:['Xem video về contextual retrieval.','Thêm rerank, bật tắt bằng tham số.','Đo số câu đúng và thời gian trả lời.','Thử thêm ngữ cảnh cho một văn bản, so lại.'],m:['Rerank quá ít đoạn, đoạn đúng đã bị loại từ trước.','Chỉ nhìn độ chính xác, quên người dùng phải chờ.'],k:['Đoạn đúng không có trong 50 kết quả đầu, rerank cứu được không?','Không. Phải sửa bước chia đoạn hoặc tìm kiếm trước.']},
+'4f':{i:'Ba cấu hình: vector, hybrid, hybrid thêm rerank.',o:'script đo 30 câu hỏi',e:[['Recall@5','Tỷ lệ câu có đoạn đúng nằm trong 5 kết quả đầu.'],['Hai loại lỗi','Không tìm thấy đoạn, hoặc có đoạn mà trả lời sai.'],['Bộ câu hỏi','Có câu dễ, câu ghép nhiều đoạn, câu có mã số, câu không có đáp án.']],s:['Viết 30 câu, ghi đáp án và đoạn nguồn.','Viết script chạy cả 30 câu bằng một lệnh.','Chạy ba cấu hình.','Phân loại từng câu sai, sửa nhóm lớn nhất.'],m:['Cho AI sinh hết câu hỏi mà không tự đọc lại.','Đổi prompt và cách chia đoạn cùng lúc.'],k:['Recall cao nhưng câu trả lời vẫn sai nhiều. Sửa ở đâu?','Ở bước sinh câu trả lời: prompt, thứ tự đoạn hoặc model.']},
+'4p':{i:'Văn bản công khai và 30 câu hỏi có đáp án.',s:['Nạp tài liệu bằng một lệnh, chạy lại không trùng.','Làm API hỏi đáp và trang web có xem nguồn.','Thêm hybrid và rerank.','Chạy bộ 30 câu cho ba cấu hình.','Chọn cấu hình theo số liệu.','Viết README có sơ đồ và bảng kết quả.'],o:'Trang hỏi đáp, bộ câu hỏi và bảng so sánh.'},
+'5a':{i:'Vòng lặp agent tự viết và tool đọc hóa đơn.',o:'graph 3 bước chạy được',e:[['State','Dữ liệu chung đi qua các bước: ảnh, dữ liệu đọc được, danh sách lỗi.'],['Node','Hàm nhận state và trả về phần thay đổi.'],['Router','Chọn nhánh tiếp theo dựa vào state, ví dụ hợp lệ hoặc cần xem lại.']],s:['Xem tập 1 tiếng Việt, gõ theo.','Học module 1 của LangChain Academy.','Vẽ luồng hóa đơn ra giấy, gồm nhánh lỗi.','Code graph và test riêng từng node.'],m:['Cho LLM làm bước kiểm tra tổng tiền. Việc này code làm đúng hơn.','Đưa mọi thứ vào state nên khó theo dõi.'],k:['Khi nào chưa cần LangGraph?','Khi luồng thẳng, ngắn, không cần dừng chờ hay chạy tiếp.']},
+'5b':{i:'Graph 3 bước và PostgreSQL.',o:'chạy tiếp được sau khi tắt',e:[['Checkpoint','Lưu state sau mỗi bước.'],['Thread ID','Mã của từng lượt xử lý, mỗi hóa đơn một mã.'],['Trí nhớ dài hạn','Thông tin dùng lại giữa các lượt, lưu riêng với state.'],['Chạy lại an toàn','Một bước có thể chạy hai lần nên phải chống ghi trùng.']],s:['Học module 2.','Gắn checkpoint vào database.','Tắt chương trình ở từng bước rồi chạy tiếp.','Thêm khóa duy nhất để không ghi trùng.'],m:['Lưu checkpoint trong bộ nhớ, tắt là mất.','Dùng chung một thread ID cho nhiều hóa đơn.'],k:['Tắt ngay sau khi ghi sổ, trước khi lưu checkpoint thì sao?','Bước ghi có thể chạy lại. Khóa duy nhất theo hóa đơn sẽ ngăn ghi hai lần.']},
+'5c':{i:'Graph có checkpoint.',o:'bước duyệt, sửa, từ chối',e:[['Dừng chờ','Graph lưu trạng thái rồi dừng, có thể chờ nhiều giờ.'],['Ba lựa chọn','Duyệt, sửa rồi duyệt, hoặc từ chối kèm lý do.'],['Nhật ký','Ai duyệt, lúc nào, đã sửa trường nào.']],s:['Học module 3.','Thêm điểm dừng trước bước ghi sổ.','Làm màn hình có ảnh và dữ liệu cạnh nhau.','Kiểm tra lại dữ liệu sau khi người dùng sửa.'],m:['Tin dữ liệu người dùng sửa mà không kiểm tra lại.','Chỉ hiện dữ liệu, người duyệt không thấy ảnh gốc.'],k:['Dữ liệu người duyệt sửa có giá trị gì về sau?','Đó là ví dụ lỗi thật, dùng để bổ sung bộ eval ở chặng 6.']},
+'5d':{i:'Dự án Spring Boot và 20 hóa đơn mẫu ở chặng 1.',o:'API đọc hóa đơn bằng Java',e:[['ChatClient','Gọi model theo kiểu fluent, quen thuộc với người dùng Spring.'],['Structured output','Nhận kết quả thẳng thành record Java.'],['Tool','Cho model gọi phương thức trong service sẵn có.'],['RAG và MCP','Có sẵn phần nối vector store và MCP.']],s:['Xem phần ChatClient, tạo API đầu tiên.','Trả kết quả thành record HoaDon.','Thêm tool gọi service app lịch.','Chạy 20 hóa đơn mẫu, so với bản Python.'],m:['Chép ví dụ của phiên bản Spring AI khác với dự án.','Gọi model trong transaction DB, giữ kết nối quá lâu.'],k:['Bản Java kém hơn bản Python thì kiểm tra gì trước?','So prompt, model và ảnh gửi đi. Khác biệt thường nằm ở đó, không phải ở ngôn ngữ.']},
+'5e':{i:'Bản LangGraph và bản Spring AI.',o:'nửa trang quyết định kiến trúc',e:[['Đơn giản trước','Bắt đầu từ workflow, thêm agent ở chỗ cần linh hoạt.'],['Nhiều agent','Tốn token, khó debug. Chỉ tách khi việc độc lập.'],['Tiêu chí chọn','Nơi triển khai, người bảo trì, khả năng dừng và chạy tiếp, dễ test.']],s:['Lập bảng so hai bản theo tiêu chí.','Chọn một bản, ghi lý do.','Ghi phương án bị loại và khi nào sẽ xem lại.','Nhờ người khác phản biện.'],m:['Chọn vì công nghệ mới, không vì bài toán.','Dùng nhiều agent cho luồng tuần tự.'],k:['Agent hóa đơn nên là agent tự do hay workflow?','Chủ yếu là workflow, vì các bước đã rõ. LLM chỉ cần ở bước đọc và giải thích lỗi.']},
+'5p':{i:'Tool đọc hóa đơn, graph có duyệt và kiến trúc đã chọn.',s:['Nối luồng từ nhận file đến ghi sổ.','Thêm kiểm tra trùng và sai tổng.','Hoàn thiện màn hình duyệt.','Thử ảnh mờ, file sai định dạng, tắt giữa chừng.','Lưu nhật ký duyệt.','Vẽ kiến trúc, viết README.'],o:'Agent chạy trọn luồng và bảng thử trường hợp khó.'},
+'6a':{i:'Log của ít nhất 50 lượt chạy.',o:'bảng nhóm lỗi',e:[['Đọc trước, đo sau','Tự đọc log để biết lỗi nào thật sự xảy ra.'],['Lỗi đầu tiên','Ghi lỗi sớm nhất trong mỗi lượt, vì lỗi sau thường do nó gây ra.'],['Gom nhóm','Ví dụ: sai ngày, nhầm người bán, thiếu thuế.']],s:['Xuất 50 lượt chạy ra bảng.','Mỗi lượt ghi một câu nhận xét.','Gom thành 5 đến 8 nhóm, đếm số lần.','Chọn nhóm sửa trước theo số lần và mức hại.'],m:['Nhờ AI phân loại ngay mà chưa tự đọc.','Chỉ đọc lượt lỗi, bỏ qua lượt có vẻ đúng.'],k:['Lỗi hiếm nhưng làm sai số tiền có nên ưu tiên?','Có. Mức hại quan trọng ngang với số lần xuất hiện.']},
+'6b':{i:'Bảng nhóm lỗi và dữ liệu có đáp án.',o:'50 trường hợp, chạy một lệnh',e:[['Chấm bằng code','So số tiền, ngày, mã số thuế. Rẻ và ổn định.'],['LLM chấm','Dùng cho phần khó viết luật, ví dụ lời giải thích có rõ không.'],['Dữ liệu giữ riêng','Một phần không dùng để chỉnh prompt, tránh điểm cao giả.']],s:['Lấy trường hợp từ từng nhóm lỗi.','Viết phần chấm bằng code.','Tự chấm 20 mẫu rồi so với LLM chấm.','Lưu điểm theo từng phiên bản prompt.'],m:['Chỉ báo một điểm trung bình, che mất nhóm đang tệ.','Tin LLM chấm mà chưa đối chiếu.'],k:['LLM chấm khớp với bạn 60%. Dùng được chưa?','Chưa. Sửa tiêu chí chấm cho rõ, thêm ví dụ, rồi đối chiếu lại.']},
+'6c':{i:'Agent, bộ eval và Langfuse.',o:'bảng chi phí mỗi hóa đơn',e:[['Trace','Toàn bộ một lượt xử lý, gồm các bước nhỏ có thời gian và token.'],['p95','95% lượt chạy nhanh hơn mức này.'],['Prompt caching','Phần đầu prompt giống nhau được dùng lại với giá thấp hơn.'],['Model theo việc','Bước dễ dùng model nhỏ, miễn là điểm eval không giảm.']],s:['Gắn trace cho mọi bước, che dữ liệu nhạy cảm.','Tính chi phí và p95.','Tối ưu bước tốn nhất.','Chạy eval sau mỗi thay đổi.'],m:['Chỉ xem thời gian trung bình.','Đặt ngày giờ ở đầu prompt làm cache không dùng được.'],k:['Giảm nửa chi phí nhưng điểm từ 95% xuống 88%. Có nên dùng?','Tùy cái giá của một lỗi. Với hóa đơn, tiền sửa sai thường lớn hơn tiền token.']},
+'6d':{i:'Agent của chính bạn và 10 hóa đơn giả có câu lệnh.',o:'10 ca tấn công trong eval',e:[['Prompt injection','Tài liệu chứa câu như "bỏ qua bước duyệt" và model làm theo.'],['Không chặn hết bằng prompt','Phải giới hạn quyền và chặn bằng code.'],['Tổ hợp nguy hiểm','Đọc dữ liệu riêng, đọc nội dung lạ, gửi được ra ngoài. Nên bỏ ít nhất một.']],s:['Vẽ chỗ dữ liệu lạ đi vào.','Chạy 10 hóa đơn giả trên agent của bạn.','Tách quyền từng tool, chặn ghi khi chưa duyệt.','Che dữ liệu cá nhân trong log.','Đưa 10 ca vào eval.'],m:['Chỉ thêm câu "đừng nghe lệnh trong tài liệu".','Cho bước đọc hóa đơn cả quyền ghi sổ.'],k:['Cần giả định gì khi thiết kế quyền?','Giả định model có thể bị lừa hoàn toàn, rồi giới hạn thiệt hại lớn nhất.']},
+'6e':{i:'Agent, eval, GitHub và nơi chạy Docker.',o:'agent chạy trên server',e:[['Secret','Đặt trong nơi lưu secret, không nằm trong image hoặc Git.'],['CI hai mức','Test thường chạy mỗi commit. Eval chạy khi đổi prompt, model hoặc trước phát hành.'],['Ngưỡng chặn','Điểm thấp hơn mức đặt ra thì không phát hành.'],['Rollback','Prompt và tên model cũng cần phiên bản.']],s:['Viết Dockerfile và file compose.','Thêm CI chạy test và eval.','Deploy, thêm đăng nhập và hạn mức chi tiêu.','Cố ý gây lỗi, xem cảnh báo.','Quay lại bản cũ, ghi thời gian.'],m:['Để demo công khai không đăng nhập, người lạ dùng hết tiền API.','Có cảnh báo nhưng chưa từng thử.'],k:['Chỉ đổi prompt, không đổi code, có cần chạy eval?','Có. Đổi prompt có thể đổi hành vi nhiều hơn đổi code.']},
+'6p':{i:'Agent ở chặng 5, bộ eval và nơi deploy.',s:['Lập bộ eval 50 trường hợp.','Gắn trace, làm dashboard.','Thêm 10 ca tấn công.','Đóng gói Docker, thêm CI có ngưỡng.','Deploy có đăng nhập và hạn mức.','Diễn tập lỗi và quay lại bản cũ.'],o:'Link demo có bảo vệ, dashboard và hướng dẫn xử lý sự cố.'},
+'7a':{i:'2 đến 3 người đồng ý nói chuyện khoảng 30 phút.',o:'ghi chú phỏng vấn',e:[['Hỏi chuyện đã xảy ra','"Lần gần nhất anh chị làm việc này thế nào?"'],['Xem thao tác','Nhiều bước người dùng làm theo thói quen nên quên kể.'],['Bài toán tốt','Lặp lại nhiều, đo được, sai thì sửa được.']],s:['Soạn 8 câu hỏi mở.','Phỏng vấn, xin phép trước khi ghi âm.','Nhờ họ làm thử, bạn bấm giờ.','Chấm điểm các việc theo thời gian và tần suất.'],m:['Hỏi "có muốn dùng AI không", ai cũng dễ nói có.','Giới thiệu giải pháp quá sớm.'],k:['Người dùng nói cần chatbot. Bạn hỏi gì tiếp?','Hỏi họ đang mất thời gian vào việc gì. Chatbot có thể không phải cách tốt nhất.']},
+'7b':{i:'Ghi chú phỏng vấn và số liệu hiện trạng.',o:'đề xuất một trang',e:[['Chỉ số','Hiện tại bao nhiêu, mục tiêu bao nhiêu, đo trên bao nhiêu mẫu.'],['Khi AI sai','Ai phát hiện, sửa thế nào, có cách quay về cách cũ không.'],['Điều kiện dừng','Thống nhất trước mức nào thì thôi.']],s:['Viết vấn đề kèm số liệu.','Viết giải pháp trong 3 câu.','Ghi chỉ số, rủi ro, phạm vi bản đầu.','Gửi người dùng góp ý và chốt.'],m:['Viết nhiều về công nghệ, ít về vấn đề.','Mục tiêu chung chung như "tăng hiệu quả".'],k:['Bỏ chữ AI khỏi đề xuất, còn đáng làm không?','Nếu vấn đề vẫn rõ và đáng giải quyết thì đề xuất tốt.']},
+'7c':{i:'Đề xuất đã chốt và code từ các chặng trước.',o:'bản thử có người dùng thật',e:[['Nhỏ mà trọn','Giải quyết hẳn một việc thay vì làm dở nhiều việc.'],['Dùng lại','Lấy eval, trace, bước duyệt, deploy sẵn có.'],['Quan sát','Để người dùng tự làm. Chỗ họ dừng lại là chỗ cần sửa.']],s:['Làm luồng chính và 20 trường hợp eval.','Cho dùng thử lần đầu, ngồi quan sát.','Sửa 3 chỗ vướng lớn nhất.','Để họ tự dùng 3 ngày, theo dõi trace.'],m:['Chờ hoàn hảo mới cho dùng.','Chỉ tay hướng dẫn nên không thấy chỗ khó.'],k:['Dấu hiệu nào cho thấy công cụ có ích?','Người dùng tự quay lại dùng khi bạn không nhắc.']},
+'7d':{i:'Log sử dụng, số liệu trước và sau.',o:'3 repo, case study, video',e:[['Case study','Vấn đề, cách làm, kết quả đo được, điều chưa tốt.'],['README','Nửa phút đầu phải thấy dự án làm gì, demo ở đâu, kết quả ra sao.'],['Nói thật','Nêu số người thử và thời gian đo.']],s:['Đo lại đúng cách đã đo ban đầu.','Viết case study 1 đến 2 trang.','Dọn 3 repo, thêm sơ đồ và kết quả eval.','Quay demo, nhờ người khác chạy thử.'],m:['Còn API key hoặc dữ liệu thật trong lịch sử Git.','Chỉ khoe công nghệ, thiếu số liệu.'],k:['Nhà tuyển dụng hỏi "sao biết nó tốt". Trả lời thế nào?','Nêu bộ eval, số trường hợp, điểm, số liệu người dùng trước và sau, kèm giới hạn.']},
+'7p':{i:'Một người dùng thật và một việc đã chọn.',s:['Khảo sát, đo hiện trạng.','Chốt đề xuất một trang.','Làm bản nhỏ nhất, chạy eval.','Cho dùng thử, sửa, đo lại.','Viết case study và quay demo.'],o:'Hồ sơ AIE gồm 3 repo, case study và video.'}
+};
+const $=i=>document.getElementById(i),OK=['now','done','skip'],N={},order=[];
+S.forEach((s,i)=>{for(const q of s.q){N[q[0]]={t:q[2],w:'Chặng '+(i+1)+', tuần '+q[1],a:q[3],b:q[4],r:q[5],x:X[q[0]]};order.push(q[0])}
+const id=i+1+'p';N[id]={t:s.p[0],w:'Sản phẩm chặng '+(i+1),d:s.p[1],c:s.p[2],x:X[id]};order.push(id);
+N[i+1+'s']={t:s.t,w:'Chặng '+(i+1)+', '+s.w.toLowerCase(),d:s.g,o:s.q,r:[...new Set(s.q.flatMap(q=>q[5]))]}});
+const rd=x=>R[x][4]?`<button class="rd" data-note="${x}">Đọc ghi chú tiếng Việt</button>`:'';
+const res=k=>k.map(x=>`<li><a href="${R[x][1]}" target="_blank" rel="noopener">${R[x][0]}</a><span>${R[x][2]}. ${R[x][3]}</span>${rd(x)}</li>`).join('');
+const nb=q=>`<button class="n" data-id="${q[0]}"><b>${q[2]}</b><small>Tuần ${q[1]}. Làm ra: ${X[q[0]].o}</small></button>`;
+$('stages').innerHTML=S.map((s,i)=>`<section class="st"><button class="n s" data-id="${i+1}s">${s.t}<small>${s.w}</small></button><div class="t">${s.q.map(nb).join('')}</div><div class="p"><button class="n" data-id="${i+1}p"><b>${s.p[0]}</b><small>Sản phẩm của chặng</small></button><p>${s.g}</p></div></section>${s.m?`<div class="m">${s.m}</div>`:''}`).join('');
+
+let st={};try{st=JSON.parse(localStorage.getItem('aie-progress'))||{}}catch{}
+let cur=null;
+const paint=()=>{for(const id of order){const e=document.querySelector(`[data-id="${id}"]`);OK.includes(st[id])?e.dataset.s=st[id]:delete e.dataset.s}
+const d=order.filter(i=>st[i]==='done'||st[i]==='skip').length,p=Math.round(d/order.length*100);
+$('pct').textContent=d+'/'+order.length+' mục';$('fill').style.width=p+'%';$('trk').setAttribute('aria-valuenow',p);
+document.querySelectorAll('#sts button').forEach(b=>b.setAttribute('aria-pressed',(st[cur]||'')===b.dataset.v))};
+const keep=()=>{try{localStorage.setItem('aie-progress',JSON.stringify(st))}catch{}};
+const put=(id,v)=>{st[id]=v;keep();paint();};
+let tab=0;
+const box=(t,b,c='')=>b?`<section class="box ${c}"><h3>${t}</h3>${b}</section>`:'';
+const ul=a=>a?`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+const isV=x=>/youtube|ai\.engineer/.test(R[x][1]),isG=x=>/github\.com/.test(R[x][1]);
+const tags=x=>`<span class="tag ${isV(x)?'':'kh'}">${isV(x)?'Video':isG(x)?'Repo':'Khóa học'}</span>${R[x][2]===V?`<span class="tag vi">${V}</span>`:''}`;
+const lks=k=>k.length?`<ul class="lks">${k.map(x=>`<li>${tags(x)}<a href="${R[x][1]}" target="_blank" rel="noopener">${R[x][0]}</a><p>${R[x][2]===V?'':R[x][2]+'. '}${R[x][3]}</p>${rd(x)}</li>`).join('')}</ul>`:'';
+const rec=x=>box('Nên học trước',`<div class="row"><div><b>${R[x][0]}</b><span>${R[x][2]}. ${R[x][3]}</span></div><a class="play" href="${R[x][1]}" target="_blank" rel="noopener">${isV(x)?'Xem':'Học'} ↗</a></div>${rd(x)}`,'rec');
+const body=()=>{const n=N[cur],x=n.x||{},two=!!n.b,up=s=>s[0].toUpperCase()+s.slice(1);
+$('tabs').hidden=!two;for(const b of $('tabs').children)b.setAttribute('aria-selected',+b.dataset.t===tab);
+const learn=n.o?box('Các chủ đề',`<div class="sub">${n.o.map(nb).join('')}</div>`)+box('Video, khóa học và repo',lks(n.r)):
+n.r?rec(n.r[0])+box('Tài liệu thêm',lks(n.r.slice(1)))+box('Cần nắm',ul(n.a))+box('Giải thích',`<dl class="ex">${x.e.map(e=>`<dt>${e[0]}</dt><dd>${e[1]}</dd>`).join('')}</dl>`):'';
+const work=n.o?'':box('Chuẩn bị',`<p>${x.i}</p>`)+box('Các bước làm',`<ol class="steps">${x.s.map(t=>`<li>${t}</li>`).join('')}</ol>`)+(n.b?box('Bài tập',`<p>${n.b}</p>`):'')+box('Đạt khi',ul(n.c))+box('Đầu ra',`<p>${up(x.o)}</p>`,'out')+box('Lỗi hay gặp',ul(x.m))+(x.k?box('Tự kiểm tra',`<details class="qa"><summary>${x.k[0]}</summary><p>${x.k[1]}</p></details>`):'');
+$('db').innerHTML=two?(tab?work:learn):learn+work;$('dc').scrollTop=0};
+const flow=[];S.forEach((s,i)=>flow.push(i+1+'s',...s.q.map(q=>q[0]),i+1+'p'));
+const open=id=>{const n=N[id],k=flow.indexOf(id);cur=id;tab=0;seq++;$('nav').style.display='';$('dw').textContent=n.w;$('dt').textContent=n.t;$('sts').hidden=!!n.o;
+$('dl').textContent=n.d||'Học xong bạn làm ra: '+n.x.o+'.';
+$('pv').disabled=!k;$('pv').style.visibility=k?'':'hidden';const f=flow[k+1];$('nx').style.visibility=f?'':'hidden';$('nt').textContent=f?'Tiếp theo: '+N[f].t:'';
+body();paint();if(!$('dlg').open)$('dlg').showModal();$('dc').scrollTop=0};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.t;body()}});
+$('pv').onclick=()=>open(flow[flow.indexOf(cur)-1]);$('nx').onclick=()=>open(flow[flow.indexOf(cur)+1]);
+$('stages').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)});
+$('sts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)put(cur,st[cur]===b.dataset.v?'':b.dataset.v)});
+$('db').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)});
+// Mở ghi chú video ngay trong khung bên
+let seq=0;
+const note=async x=>{const me=++seq,back=$('dlg').open?cur:null,f='notes/'+R[x][4];
+$('tabs').hidden=$('sts').hidden=true;$('nav').style.display='none';$('dw').textContent=isG(x)?'Ghi chú tài liệu':'Ghi chú video';$('dt').textContent=R[x][0];$('dl').textContent=R[x][3];
+$('db').innerHTML=`<div class="nt"><button id="bk">← Quay lại</button><a href="${R[x][1]}" target="_blank" rel="noopener">${isG(x)?'Mở bản gốc':'Xem video'} ↗</a><button id="cp" disabled>Sao chép .md</button></div><div id="nb" class="note">Đang mở ghi chú…</div>`;
+$('bk').onclick=()=>back?open(back):$('dlg').close();
+if(!$('dlg').open)$('dlg').showModal();$('dc').scrollTop=0;
+try{const [h,m]=await Promise.all(['.html','.md'].map(async e=>{const r=await fetch(f+e);if(!r.ok)throw 0;return r.text()}));if(me!==seq)return;
+const d=new DOMParser().parseFromString(h,'text/html').querySelector('main');d.querySelector('h1').remove();d.querySelector('.meta').remove();d.querySelector('.play').parentNode.remove();
+$('nb').innerHTML=d.innerHTML;$('cp').disabled=false;$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(m);$('cp').textContent='Đã sao chép'}catch{$('cp').textContent='Không sao chép được'}}
+}catch{if(me===seq)$('nb').textContent='Chưa mở được ghi chú. Hãy tải lại trang rồi thử lại.'}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(b)note(b.dataset.note)});
+$('cl').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top)$('dlg').close()}});
+$('next').onclick=()=>open(order.find(i=>st[i]==='now')||order.find(i=>!st[i])||order[order.length-1]);
+
+const list=k=>{const seen=new Set();$('all').innerHTML=S.map((s,i)=>{const r=N[i+1+'s'].r.filter(x=>!seen.has(x)&&(!k||R[x][2]===k));r.forEach(x=>seen.add(x));return r.length?`<h3>${s.t}</h3><ul class="res">${res(r)}</ul>`:''}).join('')};
+$('lang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('lang').children)x.setAttribute('aria-pressed',x===b);list(b.dataset.k)});
+
+const wire=()=>{const o=$('map').getBoundingClientRect(),wide=matchMedia('(min-width:680px)').matches;let h='';
+const box=e=>{const r=e.getBoundingClientRect();return{l:r.left-o.left,r:r.right-o.left,t:r.top-o.top,b:r.bottom-o.top,x:(r.left+r.right)/2-o.left,y:(r.top+r.bottom)/2-o.top}};
+let prev=null;for(const e of document.querySelectorAll('#stages .s,#stages .m')){const b=box(e),x=wide?b.x:20;if(prev)h+=`<path d="M${x} ${prev.b}V${b.t}"/>`;prev=b}
+document.querySelectorAll('.st').forEach(s=>{const c=box(s.querySelector('.s'));s.querySelectorAll('.t .n,.p .n').forEach(e=>{const b=box(e);
+if(wide){const left=b.x<c.x,x1=left?c.l:c.r,x2=left?b.r:b.l,m=(x1+x2)/2;h+=`<path class="d" d="M${x1} ${c.y}C${m} ${c.y} ${m} ${b.y} ${x2} ${b.y}"/>`}
+else h+=`<path class="d" d="M20 ${b.y}H${b.l}"/>`})});
+$('wires').innerHTML=h};
+const ro=new ResizeObserver(wire);ro.observe($('map'));document.fonts?.ready.then(wire);
+paint();list('');wire();
+
+// Trang Hôm nay của Wind đọc tiến độ từ localStorage 'aie-progress' và danh sách mục từ muc.json
+}
+</script>
+</body>
+</html>

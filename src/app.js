@@ -1158,7 +1158,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const sub = tab === "goals" ? `${S.goals.length} mục tiêu` : `${S.courses.length} môn · ${active} đang học · ${left ? `${left} buổi hôm nay` : "hôm nay xong rồi"}`;
     const tabs = [["today", "Hôm nay"], ["courses", "Môn học"], ["goals", "Mục tiêu"]];
     main.innerHTML = `
-      <div class="page-head"><h1>Lộ trình học</h1><div class="sub">${sub}</div><div class="spacer"></div>
+      <div class="page-head"><h1>Môn học</h1><div class="sub">${sub}</div><div class="spacer"></div>
         <div class="seg">${tabs.map(([k, v]) => `<button class="${tab === k ? "on" : ""}" data-act="studyTab" data-v="${k}">${v}</button>`).join("")}</div>
         ${tab === "goals" ? `<button class="btn primary" data-act="newGoal">+ Mục tiêu</button>` : `<div class="row" style="gap:10px"><button class="btn" data-act="studyCfg">Lịch học</button><button class="btn primary" data-act="newCourse">+ Môn học</button></div>`}</div>
       <div class="scroll" style="flex:1" data-keep-scroll="study-${tab}">
@@ -1960,7 +1960,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   const setTab = () => { const t = localStorage.getItem(SET_TAB_KEY); return SET_GROUPS.some(g => g[0] === t) ? t : "general"; };
   const row = (title, sub, control = "", attrs = "") => `<div class="panel setting" ${attrs}><div class="t"><b>${title}</b><small>${sub}</small></div>${control}</div>`;
   const SHORTCUTS = [
-    ["N", "Thêm việc"], ["Ctrl + K", "Thêm nhanh trong Kế hoạch"], ["1 … 9", "Chuyển trang: Hôm nay, Planner, Tin tức, Ý tưởng, Phỏng vấn Java, System Design, Lộ trình học, Ghi chú, Thói quen"],
+    ["N", "Thêm việc"], ["Ctrl + K", "Thêm nhanh trong Kế hoạch"], ["1 … 9", "Chuyển trang: Hôm nay, Planner, Tin tức, Ý tưởng, Phỏng vấn Java, System Design, Môn học, Ghi chú, Thói quen"],
     ["Ctrl + J", "Tạo việc bằng AI"], ["Alt + ←", "Quay lại màn hình trước"], ["Esc", "Đóng hộp thoại"], ["Ctrl + Enter", "Lưu ô Ghi nhanh thành ghi chú"],
   ];
   const kbd = s => s.split(" ").map(p => /^[+…]$/.test(p) ? `<span class="muted">${p}</span>` : `<kbd>${esc(p)}</kbd>`).join(" ");

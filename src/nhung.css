@@ -50,3 +50,10 @@
 .w-sd .tiep, .w-sd .cham button[aria-pressed=true], .w-sd #v-bp button[aria-pressed=true] { background: var(--okbg); border-color: var(--okbg); box-shadow: none; }
 .w-sd #top .tab a[aria-current], .w-sd .tab a[aria-current] { background: color-mix(in srgb, var(--ambbg) 45%, var(--pan)); color: var(--ink); border-color: var(--okbg); box-shadow: none; }
 @media (min-width: 760px) and (max-width: 1179px) { .w-sd #top > .tab { display: flex; flex: 1; } .w-sd #top .tab a { padding: 0 11px; font-size: 14.5px; } .w-sd #top .tab svg { display: none; } }
+
+/* ---- Lộ trình AIE: bảng màu cỏ, giữ màu riêng cho chặng, sản phẩm, đang học ---- */
+:root.w-lt { --bg: light-dark(#f0f7ee,#131a14); --ink: light-dark(#36423a,#e2ebe0); --mut: light-dark(#4f5f53,#bccbbb); --line: light-dark(#2c5c34,#a9dcae); --wire: light-dark(#7dba80,#4f7a56); --hair: light-dark(#d5e8d2,#35463a); --main: light-dark(#c8e3c5,#35513a); --maine: light-dark(#7dba80,#5f9a68); --sub: light-dark(#ffffff,#243026); --edge: light-dark(#d5e8d2,#35463a); --prod: light-dark(#fdf3cf,#3b3a1d); --prode: light-dark(#e6d083,#6b6531); --card: light-dark(#ffffff,#1e281f); --ok: light-dark(#e2f0df,#28452c); --oke: light-dark(#7dba80,#4f7a56); --off: light-dark(#e6ebe4,#262e27); }
+.w-lt body { font-family: Mali, "Comic Sans MS", system-ui, sans-serif; }
+.w-lt h1, .w-lt h2, .w-lt .vid h3 { font-family: Pacifico, cursive; font-weight: 400; line-height: 1.5; color: var(--line); }
+.w-lt header { padding-block: 22px 12px; } .w-lt .s.n, .w-lt .s.n small { color: light-dark(#2c5c34,#e2ebe0); }
+.w-lt .n, .w-lt .box { border-width: 1.5px; border-radius: 16px; } .w-lt .rec h3 { color: var(--line); }

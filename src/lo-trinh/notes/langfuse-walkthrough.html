@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo Langfuse</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Demo Langfuse</h1>
+<p class="meta">Langfuse · 14:56</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=THfB4p2xCFY">Xem video gốc ↗</a></p>
+<p>Ghi chú từ video demo của Marc, đồng sáng lập Langfuse.</p>
+<h2>Tóm tắt</h2>
+<p>Làm demo agent thì dễ, chạy ổn định mới khó. Langfuse ghi lại từng bước agent chạy, giúp tìm lượt có vấn đề, biến lỗi thật thành bộ kiểm thử, rồi so phiên bản mới với bản cũ. Không cần cài hết ngay, hãy bắt đầu bằng trace.</p>
+<h2>Vòng lặp cải tiến (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=674">11:14</a>)</h2>
+<pre><code class="language-text">sửa agent -&gt; thử trên dataset -&gt; phát hành -&gt; xem trace -&gt; cảnh báo -&gt; sửa tiếp
+</code></pre>
+<h2>Ý chính</h2>
+<h3>1. Trace (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=69">1:09</a>)</h3>
+<ul>
+<li>Thấy câu hỏi, đoạn tài liệu tìm được, tool đã gọi, câu trả lời, kèm token, chi phí và thời gian từng bước.</li>
+<li>Trả lời sai có nhiều nguyên nhân: tìm sai tài liệu, không tìm, hoặc tìm đúng mà model hiểu sai. Trace cho biết sai ở đâu (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=130">2:10</a>).</li>
+<li>Dùng chuẩn OpenTelemetry nên gửi được dữ liệu từ nhiều ngôn ngữ. Có SDK riêng cho Python và TypeScript (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=194">3:14</a>).</li>
+</ul>
+<h3>2. Tìm lượt đáng xem (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=258">4:18</a>)</h3>
+<ul>
+<li>Chấm tự động bằng code hoặc LLM. Ví dụ trong video: người dùng phản bác, hỏi ngoài phạm vi, hoặc than phiền thì đánh dấu.</li>
+<li>Người đọc lại các lượt bị đánh dấu, cộng thêm một ít lượt ngẫu nhiên (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=385">6:25</a>).</li>
+</ul>
+<h3>3. Dashboard và cảnh báo (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=431">7:11</a>)</h3>
+<ul>
+<li>Đặt ngưỡng cho chi phí, độ trễ hoặc phản hồi xấu, gửi về Slack hoặc webhook.</li>
+</ul>
+<h3>4. Dataset và thử nghiệm (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=476">7:56</a>)</h3>
+<ul>
+<li>Dataset là danh sách đầu vào kèm kết quả mong đợi, lấy từ các lỗi thật.</li>
+<li>Chạy trong CI để mỗi thay đổi được so với bản cũ (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=539">8:59</a>).</li>
+</ul>
+<h3>5. Quản lý prompt (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=605">10:05</a>)</h3>
+<ul>
+<li>Prompt có phiên bản, đổi nhãn là dùng bản mới mà không cần triển khai lại app. Mỗi trace ghi rõ dùng bản prompt nào.</li>
+</ul>
+<h3>6. Tự chạy (<a target="_blank" rel="noopener" href="https://youtu.be/THfB4p2xCFY?t=757">12:37</a>)</h3>
+<ul>
+<li>Chạy trên máy bằng Docker Compose, hoặc dùng bản cloud có gói miễn phí.</li>
+</ul>
+<h2>Thứ tự nên làm</h2>
+<ol>
+<li>Gắn trace cho agent hóa đơn.</li>
+<li>Đọc lượt sai, ghi chú.</li>
+<li>Thêm một hai bộ chấm.</li>
+<li>Tạo dataset từ lỗi thật và chạy trong CI.</li>
+</ol>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Đây là video của chính hãng nên chỉ nói điểm mạnh.</li>
+<li>Trace chứa nội dung người dùng. Hóa đơn phải che thông tin trước khi gửi, hoặc tự chạy trên máy mình.</li>
+<li>Bạn dùng Java: đi theo hướng OpenTelemetry thay vì SDK.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Observability</td>
+<td>Khả năng nhìn thấy bên trong hệ thống</td>
+</tr>
+<tr>
+<td>Annotation queue</td>
+<td>Hàng đợi cho người đọc và chấm</td>
+</tr>
+<tr>
+<td>Golden dataset</td>
+<td>Bộ mẫu chuẩn</td>
+</tr>
+<tr>
+<td>Regression</td>
+<td>Sửa chỗ này làm hỏng chỗ khác</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG cơ bản trong 20 phút</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>RAG cơ bản trong 20 phút</h1>
+<p class="meta">Việt Nguyễn AI · 25:19</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=NQOYXmZxqvI">Xem video gốc ↗</a></p>
+<p>Ghi chú từ video tiếng Việt của Việt Nguyễn AI. Nên xem đầu tiên trong chặng RAG.</p>
+<h2>Tóm tắt</h2>
+<p>Model không biết tài liệu nội bộ của bạn, và khi không biết nó có thể bịa. RAG giải quyết bằng cách tìm đoạn tài liệu liên quan trước, rồi đưa đoạn đó cho model trả lời. Việc chuẩn bị gồm chia nhỏ, đổi thành vector và lưu lại.</p>
+<h2>Vì sao cần RAG</h2>
+<ul>
+<li>Model có mốc dừng kiến thức, không biết việc xảy ra sau đó (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=67">1:07</a>).</li>
+<li>Hợp đồng, hồ sơ nội bộ không có trên mạng nên model không thể biết (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=195">3:15</a>).</li>
+<li>Đính kèm file mỗi lần hỏi thì bất tiện, và số file bị giới hạn (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=261">4:21</a>).</li>
+</ul>
+<h2>Luồng chạy</h2>
+<pre><code class="language-text">CHUẨN BỊ (một lần)
+tài liệu -&gt; chia đoạn -&gt; embedding -&gt; vector database
+
+KHI CÓ CÂU HỎI
+câu hỏi -&gt; embedding -&gt; tìm đoạn gần nhất
+        -&gt; ghép câu hỏi và đoạn vào prompt -&gt; model trả lời
+</code></pre>
+<h2>Ý chính</h2>
+<h3>1. Chia đoạn (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=638">10:38</a>)</h3>
+<ul>
+<li>Theo số token, theo câu hoặc theo đoạn văn: dễ làm nhưng có thể cắt ngang ý.</li>
+<li>Theo ngữ nghĩa: sang ý mới thì sang đoạn mới (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=769">12:49</a>).</li>
+</ul>
+<h3>2. Embedding (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=893">14:53</a>)</h3>
+<ul>
+<li>Biến đoạn văn thành dãy số để máy so sánh được ý nghĩa.</li>
+</ul>
+<div class="tb"><table>
+<thead>
+<tr>
+<th></th>
+<th>Gọi qua API</th>
+<th>Tự chạy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ưu</td>
+<td>Dễ dùng, chất lượng thường cao</td>
+<td>Dữ liệu không ra ngoài, chạy không cần mạng</td>
+</tr>
+<tr>
+<td>Nhược</td>
+<td>Phải gửi dữ liệu cho bên thứ ba</td>
+<td>Cần GPU, tự lo hạ tầng</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3. Vector database (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=1078">17:58</a>)</h3>
+<ul>
+<li>Nơi lưu và tìm vector nhanh. Bản miễn phí đủ cho dự án nhỏ.</li>
+</ul>
+<h3>4. Tìm và trả lời (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=1141">19:01</a>)</h3>
+<ul>
+<li>Câu hỏi phải dùng <strong>đúng model embedding</strong> đã dùng cho tài liệu.</li>
+<li>Độ giống nhau thường đo bằng cosine: góc giữa hai vector càng nhỏ càng giống (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=1205">20:05</a>).</li>
+<li>Các đoạn tìm được đưa vào prompt làm ngữ cảnh (<a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=1269">21:09</a>).</li>
+</ul>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Từ <a target="_blank" rel="noopener" href="https://youtu.be/NQOYXmZxqvI?t=1329">22:09</a> đến hết là giới thiệu khóa học, có thể dừng ở đó.</li>
+<li>Video chỉ nói tổng quan, chưa có code. RAG giảm việc bịa chứ không xóa hẳn.</li>
+<li>Phụ đề tự động nghe "RAG" thành "drag" hoặc "grap", "chunk" thành "trang".</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chunking</td>
+<td>Chia tài liệu thành đoạn nhỏ</td>
+</tr>
+<tr>
+<td>Knowledge base</td>
+<td>Kho tài liệu của bạn</td>
+</tr>
+<tr>
+<td>Embedding</td>
+<td>Dãy số biểu diễn ý nghĩa</td>
+</tr>
+<tr>
+<td>Cosine similarity</td>
+<td>Cách đo hai vector giống nhau</td>
+</tr>
+<tr>
+<td>Hallucination</td>
+<td>Model trả lời sai mà nghe như thật</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

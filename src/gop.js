@@ -12,7 +12,7 @@ window.WindGop = ctx => {
 
   // ---------- Khung chứa ba trang con ----------
   // Tên file là trang.html (không phải index.html) để đường dẫn tương đối vẫn đúng khi Vercel bỏ đuôi .html
-  const KHUNG = { java: ["Phỏng vấn Java", "phong-van/trang.html"], sd: ["System Design", "system-design/trang.html"], ideas: ["Ý tưởng", "y-tuong/trang.html"] };
+  const KHUNG = { java: ["Phỏng vấn Java", "phong-van/trang.html"], sd: ["System Design", "system-design/trang.html"], road: ["Lộ trình AIE", "lo-trinh/trang.html"], ideas: ["Ý tưởng", "y-tuong/trang.html"] };
   const khung = {};
   function moKhung(k, hash) {
     let f = khung[k];
@@ -29,6 +29,7 @@ window.WindGop = ctx => {
   function mauKhung(f) {
     try {
       const toi = document.documentElement.dataset.theme === "dark", r = f.contentDocument.documentElement;
+      if (r.classList.contains("w-lt")) r.dataset.theme = toi ? "dark" : "light";
       if (r.classList.contains("w-yt")) r.classList.toggle("toi", toi);
       if (r.classList.contains("w-sd")) { const m = toi ? "toi" : "sang"; if (r.dataset.mau !== m) { r.dataset.mau = m; f.contentWindow.eval("Scene.mau()"); } }
     } catch (e) { /* trang chưa sẵn sàng */ }
@@ -119,11 +120,15 @@ window.WindGop = ctx => {
   };
 
   // ---------- Hôm nay ----------
-  let bai = [];
-  const layBai = async () => { try { const r = await fetch("system-design/muc.json"); if (r.ok) { bai = await r.json(); if (ctx.view() === "home") ctx.veLai(); } } catch (e) { /* mở bằng file:// */ } };
+  let bai = [], buoc = [];
+  const layBai = async () => {
+    try { const r = await fetch("lo-trinh/muc.json"); if (r.ok) buoc = await r.json(); } catch (e) { /* mở bằng file:// */ }
+    try { const r = await fetch("system-design/muc.json"); if (r.ok) { bai = await r.json(); if (ctx.view() === "home") ctx.veLai(); } } catch (e) { /* mở bằng file:// */ } };
   function sd() { const t = doc("wsd-tien", {}), xong = bai.filter(b => (t[b[0]] || []).length >= b[2]).length, sau = bai.find(b => (t[b[0]] || []).length < b[2]); return { xong, sau, tong: bai.length }; }
+  // Lộ trình AIE: tiến độ do trang con lưu ở localStorage
+  function aie() { const t = doc("aie-progress", {}), xong = buoc.filter(b => ["done", "skip"].includes(t[b[0]])).length, sau = buoc.find(b => t[b[0]] === "now") || buoc.find(b => !t[b[0]]); return { xong, sau, tong: buoc.length }; }
   function home() {
-    const td = today(), viec = [], s = sd(), st = S();
+    const td = today(), viec = [], s = sd(), l = aie(), st = S();
     if (tinMoi().length) viec.push({ ten: "Đọc tin sáng", phu: `${tinMoi().length} tin, bản ${ngayGon(moiNhat())}`, xong: daDoc(), act: "homTin", id: "", mo: "news" });
     ctx.viecHomNay().forEach(v => viec.push({ ...v, act: "homTick" }));
     const xong = viec.filter(v => v.xong).length;
@@ -135,6 +140,7 @@ window.WindGop = ctx => {
         || `<p class="tin-trong">Thêm việc, hoặc mở Phỏng vấn Java để lịch học tự hiện ở đây.</p>`}</section>
       <section class="panel"><h3>Đang học tới đâu</h3>
         ${iv.length ? tien("Phỏng vấn Java", `${ivX}/${iv.length} chủ đề`, ivX / iv.length * 100, (n => n ? "Tiếp theo: " + n.what : "Đã học hết")(iv.filter(x => !x.done).sort((a, b) => (a.fixed || "").localeCompare(b.fixed || "")).find(x => (x.fixed || "") >= td) || iv.find(x => !x.done)), "java|#lich") : tien("Phỏng vấn Java", "", 0, "Mở để lấy lịch học", "java|#lich")}
+        ${tien("Lộ trình AIE", l.tong ? `${l.xong}/${l.tong} mục` : "", l.tong ? l.xong / l.tong * 100 : 0, l.sau ? `Tuần ${l.sau[2]}: ${l.sau[1]}` : l.tong ? "Đã học hết" : "Mở lộ trình", "road")}
         ${tien("System Design", s.tong ? `${s.xong}/${s.tong} bài` : "", s.tong ? s.xong / s.tong * 100 : 0, s.sau ? "Tiếp theo: " + s.sau[1] : s.tong ? "Đã học hết" : "Mở khóa học", "sd|" + (s.sau ? `#${s.sau[0]}-1` : ""))}</section></div>
       <section class="panel"><h3>Tin mới <button class="btn tiny" data-act="moTrang" data-id="news">Xem tất cả</button></h3>
         <div class="hom-tin">${baTin().map(t => `<div><small class="tin-ng">${esc(t.nguon || "")}${t.ngayDang ? ", " + esc(ngayGon(t.ngayDang)) : ""}</small><a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">${esc(t.tieuDe)}</a></div>`).join("") || `<p class="tin-trong">${Tin.xong ? "Chưa có tin." : "Đang tải tin…"}</p>`}</div></section></div>`;
@@ -144,7 +150,7 @@ window.WindGop = ctx => {
   function hub() {
     const o = (v, t, p) => `<button class="hub-o" data-act="moTrang" data-id="${v}">${icon(v)}<span><b>${t}</b><small>${p}</small></span></button>`;
     main.innerHTML = `<div class="page">${H1("Học tập", "Môn học và công cụ")}<div class="hub">
-      ${o("java", "Phỏng vấn Java", "Lịch học, câu hỏi, thi thử")}${o("sd", "System Design", "Bài học từng bước và khóa Git")}${o("study", "Lộ trình học", "Môn học, nhiệm vụ, buổi học")}
+      ${o("java", "Phỏng vấn Java", "Lịch học, câu hỏi, thi thử")}${o("sd", "System Design", "Bài học từng bước và khóa Git")}${o("road", "Lộ trình AIE", "24 tuần, 7 chặng, có ghi chú tiếng Việt")}${o("study", "Môn học", "Môn tự tạo, nhiệm vụ, buổi học")}
       ${o("notes", "Ghi chú", "Ghi nhanh và tìm lại")}${o("habits", "Thói quen", "Tick mỗi ngày")}${o("focus", "Tập trung", "Pomodoro")}${o("money", "Chi tiêu", "Thu chi trong tháng")}${o("settings", "Cài đặt", "Giao diện, sao lưu, tài khoản")}</div></div>`;
   }
 

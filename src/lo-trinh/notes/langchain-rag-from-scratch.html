@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Học RAG từ đầu</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Học RAG từ đầu</h1>
+<p class="meta">freeCodeCamp (Lance Martin, LangChain) · 2:33:10</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=sVcwVQRHIc8">Xem video gốc ↗</a></p>
+<p>Ghi chú từ khóa "Learn RAG From Scratch". Khóa gồm nhiều video ngắn, mỗi video một kỹ thuật.</p>
+<h2>Tóm tắt</h2>
+<p>RAG có ba bước: lập chỉ mục, tìm, sinh câu trả lời. Phần lớn khóa học là các cách sửa khi bước tìm bị sai: viết lại câu hỏi, chọn đúng nguồn, chia đoạn khôn hơn, và tự kiểm tra kết quả rồi tìm lại. Bạn không cần dùng hết, chỉ cần biết kỹ thuật nào chữa bệnh nào.</p>
+<h2>Bản đồ kỹ thuật</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Gặp vấn đề</th>
+<th>Kỹ thuật</th>
+<th>Cách làm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Câu hỏi diễn đạt lệch tài liệu</td>
+<td>Multi-Query <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=1334">22:14</a></td>
+<td>Viết lại thành nhiều câu, tìm cả, gộp kết quả</td>
+</tr>
+<tr>
+<td>Nhiều danh sách kết quả cần xếp hạng</td>
+<td>RAG Fusion <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=1700">28:20</a></td>
+<td>Như trên, thêm bước gộp thứ hạng (RRF)</td>
+</tr>
+<tr>
+<td>Câu hỏi gồm nhiều ý</td>
+<td>Decomposition <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=2037">33:57</a></td>
+<td>Tách thành câu nhỏ, trả lời lần lượt</td>
+</tr>
+<tr>
+<td>Câu hỏi quá chi tiết</td>
+<td>Step Back <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=2431">40:31</a></td>
+<td>Hỏi thêm một câu tổng quát hơn</td>
+</tr>
+<tr>
+<td>Câu hỏi ngắn, tài liệu dài</td>
+<td>HyDE <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=2844">47:24</a></td>
+<td>Cho model viết đoạn trả lời giả định rồi tìm bằng đoạn đó</td>
+</tr>
+<tr>
+<td>Có nhiều kho dữ liệu</td>
+<td>Routing <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=3127">52:07</a></td>
+<td>Model chọn kho hoặc prompt phù hợp</td>
+</tr>
+<tr>
+<td>Cần lọc theo ngày, tên</td>
+<td>Query Construction <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=3548">59:08</a></td>
+<td>Đổi câu hỏi thành bộ lọc metadata</td>
+</tr>
+<tr>
+<td>Đoạn nhỏ thiếu ngữ cảnh</td>
+<td>Multi Representation <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=3905">1:05:05</a></td>
+<td>Tìm trên bản tóm tắt, trả về tài liệu đầy đủ</td>
+</tr>
+<tr>
+<td>Ý nằm rải ở nhiều tài liệu</td>
+<td>RAPTOR <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=4299">1:11:39</a></td>
+<td>Gom nhóm và tóm tắt theo tầng</td>
+</tr>
+<tr>
+<td>Một vector cho cả đoạn quá thô</td>
+<td>ColBERT <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=4759">1:19:19</a></td>
+<td>So từng token của câu hỏi và tài liệu</td>
+</tr>
+</tbody>
+</table></div>
+<h2>RAG tự kiểm tra (<a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=5192">1:26:32</a>)</h2>
+<ul>
+<li><strong>CRAG:</strong> chấm từng đoạn tìm được. Không liên quan thì tìm trên web bù vào.</li>
+<li><strong>Adaptive RAG</strong> (<a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=6249">1:44:09</a>): phân loại câu hỏi trước, sau đó kiểm tra câu trả lời có dựa vào tài liệu và có đúng câu hỏi không.</li>
+<li>Làm bằng LangGraph vì có rẽ nhánh và vòng lặp. Anh khuyên vẽ luồng ra trước khi code (<a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=5680">1:34:40</a>).</li>
+</ul>
+<h2>Context dài có thay được RAG không (<a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=7922">2:12:02</a>)</h2>
+<ul>
+<li>Theo anh thì chưa. Thử nghiệm của anh cho thấy càng nhiều thông tin cần tìm và context càng dài thì model càng dễ bỏ sót, nhất là phần ở đầu.</li>
+<li>Nhét hết tài liệu vào prompt còn khó phân quyền và kiểm tra (<a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=8593">2:23:13</a>).</li>
+<li>Anh dự đoán RAG chuyển từ cắt đoạn nhỏ sang lấy cả tài liệu, có kiểm tra lại.</li>
+</ul>
+<h2>Nên xem đoạn nào</h2>
+<ol>
+<li><strong>Bắt buộc:</strong> <a target="_blank" rel="noopener" href="https://youtu.be/sVcwVQRHIc8?t=0">0:00</a> đến 22:14, phần nền tảng.</li>
+<li><strong>Theo roadmap:</strong> RAG Fusion và Query Construction, vì liên quan hybrid search và lọc metadata.</li>
+<li><strong>Khi làm chặng 5:</strong> CRAG và Adaptive RAG.</li>
+<li>Còn lại chỉ đọc bảng trên, gặp vấn đề mới xem.</li>
+</ol>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Khóa đăng tháng 4/2024. Cú pháp LangChain có thể đã đổi, nên học ý tưởng và tra code trong tài liệu mới.</li>
+<li>Thử nghiệm về context dài làm trên model năm 2024.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Retriever</td>
+<td>Bộ phận tìm tài liệu</td>
+</tr>
+<tr>
+<td>Top k</td>
+<td>Lấy k kết quả đầu</td>
+</tr>
+<tr>
+<td>Grounded</td>
+<td>Câu trả lời có căn cứ trong tài liệu</td>
+</tr>
+<tr>
+<td>Metadata filter</td>
+<td>Lọc theo thông tin đi kèm như ngày, tác giả</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

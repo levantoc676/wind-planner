@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xây agent với MCP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Xây agent với MCP</h1>
+<p class="meta">AI Engineer (Mahesh Murag, Anthropic) · 1:44:11</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=kQmXtrmQ5Zg">Xem video gốc ↗</a></p>
+<p>Ghi chú từ workshop "Building Agents with Model Context Protocol".</p>
+<h2>Tóm tắt</h2>
+<p>MCP là chuẩn chung để ứng dụng AI nối với công cụ và dữ liệu. Viết server một lần, ứng dụng nào hỗ trợ MCP cũng dùng được. Điểm quan trọng nhất của workshop là phân biệt <strong>ai điều khiển cái gì</strong>: model, ứng dụng hay người dùng.</p>
+<h2>Ý chính</h2>
+<h3>1. Vì sao cần chuẩn chung (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=67">1:07</a>)</h3>
+<ul>
+<li>Model chỉ tốt khi có đủ ngữ cảnh. Trước đây mỗi nhóm tự viết một kiểu kết nối riêng.</li>
+<li>Anh so sánh với API giữa web và backend. Trong công ty lớn, nó giống microservice: một nhóm lo server dữ liệu, các nhóm khác chỉ việc dùng (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=453">7:33</a>).</li>
+</ul>
+<h3>2. Ba phần của MCP (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=579">9:39</a>)</h3>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Phần</th>
+<th>Ai điều khiển</th>
+<th>Ví dụ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tool</td>
+<td>Model tự quyết khi nào gọi</td>
+<td>Tạo sự kiện, tìm kiếm</td>
+</tr>
+<tr>
+<td>Resource</td>
+<td>Ứng dụng quyết khi nào nạp</td>
+<td>File, danh sách việc</td>
+</tr>
+<tr>
+<td>Prompt</td>
+<td>Người dùng chọn</td>
+<td>Mẫu "tóm tắt pull request"</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Tool làm được nhiều việc, nhưng resource và prompt cho ứng dụng cách tương tác tốt hơn việc nhồi tất cả vào tool (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=1230">20:30</a>).</li>
+</ul>
+<h3>3. MCP và framework agent (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=1032">17:12</a>)</h3>
+<ul>
+<li>Không thay thế nhau. LangGraph lo vòng lặp và luồng xử lý, MCP lo phần kết nối công cụ và dữ liệu.</li>
+</ul>
+<h3>4. Agent là LLM có thêm khả năng (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=1613">26:53</a>)</h3>
+<ul>
+<li>Agent gồm LLM, công cụ và bộ nhớ, chạy trong vòng lặp. MCP là lớp dưới cùng cung cấp công cụ và dữ liệu.</li>
+<li>Demo (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=1802">30:02</a>): một agent điều phối ba agent con, gồm tìm kiếm, kiểm chứng và viết báo cáo. Người viết chỉ tập trung vào nhiệm vụ của từng agent.</li>
+</ul>
+<h3>5. Chia trách nhiệm (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=2645">44:05</a>)</h3>
+<ul>
+<li>Server ở gần hệ thống đích nhất, nên việc như thử lại khi lỗi hoặc xác thực nên nằm ở server.</li>
+<li>Nhiều công cụ quá thì gom nhóm và chỉ đưa ra nhóm cần dùng (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=2836">47:16</a>).</li>
+</ul>
+<h3>6. Khả năng nâng cao (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=3210">53:30</a>)</h3>
+<ul>
+<li><strong>Sampling:</strong> server nhờ LLM của phía client xử lý giúp. Client vẫn giữ quyền về chi phí và riêng tư.</li>
+<li><strong>Kết hợp:</strong> một chương trình vừa là client vừa là server, nên agent có thể gọi agent (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=3400">56:40</a>).</li>
+</ul>
+<h3>7. Chạy từ xa và tìm server (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=4440">1:14:00</a>)</h3>
+<ul>
+<li>Đăng nhập kiểu OAuth cho server từ xa, và một registry để tìm server đáng tin (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=4952">1:22:32</a>).</li>
+<li>Phải chọn lọc server, vì mức tin cậy ngày càng quan trọng (<a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=4686">1:18:06</a>).</li>
+</ul>
+<h2>Nên xem đoạn nào</h2>
+<ul>
+<li><strong>Xem kỹ:</strong> <a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=0">0:00</a> đến 26:53. Đây là phần cần cho bài MCP server.</li>
+<li><strong>Xem khi làm agent:</strong> <a target="_blank" rel="noopener" href="https://youtu.be/kQmXtrmQ5Zg?t=1613">26:53</a> đến 44:05.</li>
+<li><strong>Lướt:</strong> phần hỏi đáp và lộ trình sau đó.</li>
+</ul>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Workshop từ đầu năm 2025. Lúc đó đăng nhập và registry còn là kế hoạch, kết nối từ xa dùng SSE. Khi viết code, xem tài liệu MCP hiện tại.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Client / Server</td>
+<td>Bên dùng / bên cung cấp công cụ</td>
+</tr>
+<tr>
+<td>stdio</td>
+<td>Kết nối với server chạy trên cùng máy</td>
+</tr>
+<tr>
+<td>Composability</td>
+<td>Ghép nhiều phần nhỏ thành hệ thống</td>
+</tr>
+<tr>
+<td>Registry</td>
+<td>Nơi đăng ký và tìm server</td>
+</tr>
+<tr>
+<td>Orchestrator</td>
+<td>Agent điều phối</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

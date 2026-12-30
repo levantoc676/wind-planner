@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval cho sản phẩm AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Eval cho sản phẩm AI</h1>
+<p class="meta">Lenny&#x27;s Podcast (Hamel Husain, Shreya Shankar) · 1:46:32</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=BsWxPI9UM4c">Xem video gốc ↗</a></p>
+<p>Ghi chú từ tập podcast "Why AI evals are the hottest new skill for product builders".</p>
+<h2>Tóm tắt</h2>
+<p>Eval là cách đo chất lượng app AI một cách có hệ thống. Sai lầm lớn nhất là viết eval ngay. Hãy tự đọc khoảng 100 lượt chạy thật, ghi lỗi, gom nhóm, đếm, rồi chỉ viết eval cho những lỗi đáng lo.</p>
+<h2>Quy trình</h2>
+<pre><code class="language-text">đọc trace -&gt; ghi chú lỗi -&gt; gom nhóm -&gt; đếm -&gt; sửa lỗi dễ
+                                          \-&gt; viết eval cho lỗi khó -&gt; chạy đều đặn
+</code></pre>
+<h2>Ý chính</h2>
+<h3>1. Đọc trace và ghi chú (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=596">9:56</a>)</h3>
+<ul>
+<li>Mỗi lượt chỉ ghi <strong>lỗi đầu tiên</strong> nhìn thấy, rồi sang lượt khác (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=1340">22:20</a>).</li>
+<li>Ghi đủ rõ để người khác hiểu. "Dở" thì không dùng được, "mời xem nhà ảo dù không có dịch vụ này" thì được.</li>
+<li>Đừng nhờ AI làm bước này. Nó thiếu bối cảnh nên thường bảo mọi thứ ổn (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=1434">23:54</a>).</li>
+</ul>
+<h3>2. Một người quyết định (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=1516">25:16</a>)</h3>
+<ul>
+<li>Chọn một người hiểu nghiệp vụ để phán đúng sai, thay vì họp cả nhóm.</li>
+</ul>
+<h3>3. Đọc bao nhiêu thì đủ (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=1687">28:07</a>)</h3>
+<ul>
+<li>Mốc gợi ý là 100. Thực ra đọc đến khi không thấy loại lỗi mới nữa.</li>
+</ul>
+<h3>4. Gom nhóm và đếm (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=1899">31:39</a>)</h3>
+<ul>
+<li>Lúc này mới dùng AI: đưa ghi chú vào, nhờ đề xuất nhóm lỗi. Bạn sửa lại tên nhóm cho cụ thể.</li>
+<li>Thêm nhóm "không thuộc nhóm nào" để biết danh sách còn thiếu (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=2613">43:33</a>).</li>
+<li>Đếm bằng bảng tính là đủ (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=2679">44:39</a>).</li>
+</ul>
+<h3>5. Chọn cách chấm (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=2766">46:06</a>)</h3>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Cách</th>
+<th>Dùng khi</th>
+<th>Ví dụ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bằng code</td>
+<td>Có luật rõ, rẻ</td>
+<td>Đúng định dạng JSON, ngày hợp lệ</td>
+</tr>
+<tr>
+<td>LLM chấm</td>
+<td>Cần phán đoán</td>
+<td>Có nên chuyển cho người thật không</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Lỗi chỉ cần sửa prompt là hết thì có khi không cần eval.</li>
+</ul>
+<h3>6. LLM chấm phải đúng cách (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=3130">52:10</a>)</h3>
+<ul>
+<li>Mỗi bộ chấm một loại lỗi, chỉ trả lời <strong>đạt hoặc không đạt</strong>. Thang 1 đến 5 làm không ai biết 3,2 khác 3,7 thế nào.</li>
+<li>So kết quả với người chấm trước khi tin (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=3285">54:45</a>).</li>
+<li>Đừng chỉ nhìn tỷ lệ khớp chung (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=3506">58:26</a>). Nếu lỗi chỉ xảy ra 10%, bộ chấm luôn nói "đạt" cũng khớp 90%. Phải xem riêng hai kiểu chấm nhầm.</li>
+</ul>
+<h3>7. Bao nhiêu eval là vừa (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=3909">1:05:09</a>)</h3>
+<ul>
+<li>Ưu tiên lỗi dai dẳng và rủi ro cao, không cần đo mọi thứ.</li>
+<li>Lần đầu mất vài ngày đến một tuần, sau đó khoảng 30 phút mỗi tuần (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=5501">1:31:41</a>).</li>
+</ul>
+<h2>Hiểu lầm hay gặp (<a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=5053">1:24:13</a>)</h2>
+<ul>
+<li>Mua công cụ là xong.</li>
+<li>Không cần đọc dữ liệu.</li>
+<li>Chỉ có một cách làm đúng.</li>
+</ul>
+<h2>Nên xem đoạn nào</h2>
+<ul>
+<li><strong>Xem kỹ:</strong> <a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=596">9:56</a> đến 1:00:51, có demo thật.</li>
+<li><strong>Lướt:</strong> tranh luận về eval từ <a target="_blank" rel="noopener" href="https://youtu.be/BsWxPI9UM4c?t=4197">1:09:57</a>.</li>
+<li><strong>Bỏ qua:</strong> quảng cáo và phần hỏi nhanh cuối.</li>
+</ul>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trace</td>
+<td>Nhật ký đầy đủ một lượt chạy</td>
+</tr>
+<tr>
+<td>Error analysis</td>
+<td>Phân tích lỗi</td>
+</tr>
+<tr>
+<td>Open coding</td>
+<td>Ghi chú tự do từng lỗi</td>
+</tr>
+<tr>
+<td>Axial coding</td>
+<td>Gom ghi chú thành nhóm</td>
+</tr>
+<tr>
+<td>LLM as judge</td>
+<td>Dùng LLM để chấm</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

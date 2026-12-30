@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quy trình code với AI từ đầu đến cuối (mattpocock/skills)</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Quy trình code với AI từ đầu đến cuối</h1>
+<p class="meta">Matt Pocock · 17:17</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=M6mYodf0dJM">Xem video gốc ↗</a></p>
+<p>Ghi chú từ video của Matt Pocock. Tên lệnh đã đối chiếu với README của repo <code>mattpocock/skills</code>, vì phụ đề tự động nghe sai nhiều chỗ.</p>
+<h2>Tóm tắt</h2>
+<p>Đừng để AI code ngay. Trước hết cho AI phỏng vấn mình đến khi hai bên hiểu giống nhau. Việc nhỏ thì làm luôn trong phiên đó. Việc lớn thì viết thành spec (đích đến), chia thành ticket (đường đi), rồi làm từng ticket trong một phiên sạch. Cuối cùng, một agent khác soát lại code so với spec.</p>
+<h2>Quy trình</h2>
+<pre><code class="language-text">/grill-with-docs   AI hỏi, mình trả lời, chốt kế hoạch
+        |
+        +-- việc nhỏ, đủ trong 1 phiên ------&gt; /implement
+        |
+        +-- việc lớn, cần nhiều phiên
+                 |
+             /to-spec      viết ra kết quả cuối cùng
+                 |
+             /to-tickets   chia thành các phần nhỏ
+                 |
+             xóa context, /implement từng ticket
+                 |
+             /code-review  soát lại so với spec
+</code></pre>
+<h2>Ý chính</h2>
+<h3>1. Cài đặt (<a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=54">0:54</a>)</h3>
+<ul>
+<li>Trong video, anh cài bằng <code>npx skills@latest add mattpocock/skills</code> (cần Node.js).</li>
+<li>Làm việc nhóm thì cài theo project để cả nhóm dùng chung. Làm một mình thì cài global.</li>
+<li>Các skill này chủ yếu do người dùng tự gọi, nên tốn ít context: khoảng 660 token.</li>
+</ul>
+<h3>2. Cấu hình một lần cho mỗi repo (<a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=274">4:34</a>)</h3>
+<ul>
+<li>Chạy <code>/setup-matt-pocock-skills</code>.</li>
+<li>Chọn nơi lưu spec và ticket: GitHub, Jira, Linear hoặc file Markdown trong máy.</li>
+<li>Nhãn triage để mặc định. Tài liệu domain chọn "single context", trừ khi là monorepo lớn.</li>
+</ul>
+<h3>3. Không biết dùng skill nào thì hỏi (<a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=412">6:52</a>)</h3>
+<ul>
+<li><code>/ask-matt</code> trả lời nên dùng skill nào, theo thứ tự nào.</li>
+</ul>
+<h3>4. Để AI phỏng vấn mình (<a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=511">8:31</a>)</h3>
+<ul>
+<li>Ý tưởng ban đầu mơ hồ cũng được. <code>/grill-with-docs</code> đọc code rồi hỏi từng câu.</li>
+<li>Ví dụ trong video hết 6 câu, bình thường khoảng 20 câu.</li>
+<li>Anh không dùng plan mode cho bước này.</li>
+</ul>
+<h3>5. Giữ AI trong "vùng thông minh" (<a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=629">10:29</a>)</h3>
+<ul>
+<li>Theo kinh nghiệm của anh, quá khoảng 140.000 token thì AI kém đi rõ và dễ bịa.</li>
+<li>Đây là con số ước chừng của một người, với model anh dùng lúc đó. Đừng coi là chuẩn chung.</li>
+</ul>
+<h3>6. Spec và ticket (<a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=672">11:12</a>)</h3>
+<ul>
+<li><strong>Spec</strong> tả kết quả cuối: vấn đề, giải pháp, user story, quyết định kỹ thuật, cách test.</li>
+<li><strong>Ticket</strong> tả cách đi tới đó. Mỗi ticket vừa một phiên làm việc.</li>
+<li>AI chia quá nhỏ thì bảo gộp lại. Trong video anh gộp 3 ticket thành 1.</li>
+</ul>
+<h3>7. Làm và soát lại (<a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=831">13:51</a>)</h3>
+<ul>
+<li>Làm từng ticket, xóa context giữa các ticket.</li>
+<li><code>/implement</code> tự chạy type check, build, rồi gọi <code>/code-review</code>.</li>
+<li>Review theo hai hướng: có đúng spec không, và có đúng chuẩn code không.</li>
+<li>Review phải do agent khác làm. Agent vừa viết code thường thấy code của mình ổn.</li>
+</ul>
+<h2>Video đã cũ ở chỗ nào</h2>
+<p>Theo README của repo ngày 30/12/2026:</p>
+<ul>
+<li><strong>Claude Code</strong> giờ cài bằng plugin, tự cập nhật: <code>claude plugin install mattpocock-skills@claude-plugins-official</code>. Chỉ chọn một cách, cài cả hai thì mỗi skill bị trùng hai lần.</li>
+<li>File thuật ngữ <code>CONTEXT.md</code> đã đổi tên thành <code>GLOSSARY.md</code>.</li>
+<li>Có thêm <code>/implement-spec</code>: làm cả spec bằng nhiều agent song song.</li>
+</ul>
+<p>Lưu ý: lúc cài trong video, công cụ quét Socket có cảnh báo về <code>to-spec</code> và anh bỏ qua. Nên kiểm tra repo trước khi cài.</p>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Greenfield / Brownfield</td>
+<td>Dự án mới tinh / dự án đã có code sẵn</td>
+</tr>
+<tr>
+<td>Context window</td>
+<td>Lượng nội dung AI nhớ được trong một phiên</td>
+</tr>
+<tr>
+<td>Smart zone</td>
+<td>Vùng context mà AI còn làm việc tốt</td>
+</tr>
+<tr>
+<td>Spec</td>
+<td>Bản mô tả kết quả cần đạt</td>
+</tr>
+<tr>
+<td>Ticket</td>
+<td>Một phần việc nhỏ</td>
+</tr>
+<tr>
+<td>Issue tracker</td>
+<td>Nơi lưu công việc, như Jira hoặc GitHub Issues</td>
+</tr>
+<tr>
+<td>Acceptance criteria</td>
+<td>Điều kiện để coi là xong</td>
+</tr>
+<tr>
+<td>ADR</td>
+<td>File ghi lại một quyết định kiến trúc và lý do</td>
+</tr>
+<tr>
+<td>Sub-agent</td>
+<td>Agent phụ, có context riêng</td>
+</tr>
+<tr>
+<td>Code smell</td>
+<td>Dấu hiệu code có vấn đề về thiết kế</td>
+</tr>
+<tr>
+<td>Harness</td>
+<td>Phần mềm chạy agent, như Claude Code hoặc Cursor</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Nên mở video xem lại</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=558">9:18</a>: một phiên phỏng vấn trông thế nào.</li>
+<li><a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=718">11:58</a>: cấu trúc một spec.</li>
+<li><a target="_blank" rel="noopener" href="https://youtu.be/M6mYodf0dJM?t=782">13:02</a>: spec thật có 11 ticket con.</li>
+</ul>
+<h2>Bài tập: áp dụng vào Spring Boot</h2>
+<p>Phần này do Claude soạn, không có trong video. Làm được mà chưa cần cài skill nào.</p>
+<ol>
+<li>Chọn một tính năng nhỏ, ví dụ API hủy đơn hàng.</li>
+<li>Gửi AI: "Phỏng vấn tôi từng câu một về tính năng này đến khi rõ hết. Chưa được viết code."</li>
+<li>Bảo AI viết <code>spec.md</code>, gồm cả trường hợp hủy hai lần và hủy đơn đã giao.</li>
+<li>Mở phiên mới, chỉ đưa <code>spec.md</code>, yêu cầu viết test trước rồi mới code.</li>
+<li>Mở phiên thứ ba, đưa spec và diff, yêu cầu tìm chỗ lệch spec.</li>
+</ol>
+<p><strong>Kết quả cần có:</strong> <code>spec.md</code>, code có test chạy qua, và danh sách lỗi phiên review tìm ra.</p>
+</main>
+</body>
+</html>

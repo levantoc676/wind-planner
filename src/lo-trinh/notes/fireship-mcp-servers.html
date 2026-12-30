@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Các MCP server giúp code với AI đỡ tệ hơn</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Các MCP server giúp code với AI đỡ tệ hơn</h1>
+<p class="meta">Fireship · 5:44</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=PLKrSVuT-Dg">Xem video gốc ↗</a></p>
+<p>Ghi chú từ video "How to make vibe coding not suck" của Fireship. Kênh này nói nhanh và hay đùa, hợp để nắm tổng quan.</p>
+<h2>Tóm tắt</h2>
+<p>Code với AI giống đánh bạc: lúc chạy thì sướng, lúc hỏng thì cứ gõ lại prompt mãi mà vẫn không xong. Cách làm nó đáng tin hơn là cho AI truy cập tài liệu và dữ liệu thật qua MCP server, thay vì để nó đoán.</p>
+<h2>MCP là gì (<a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=99">1:39</a>)</h2>
+<p>Một chuẩn chung để AI viết code nói chuyện với hệ thống bên ngoài: app trên máy, server ở xa, hoặc API của bên khác.</p>
+<h2>Các nhóm MCP server trong video</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Ví dụ</th>
+<th>Giúp gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tài liệu framework (<a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=117">1:57</a>)</td>
+<td>Svelte</td>
+<td>Đọc đúng tài liệu, tự sửa lỗi cú pháp</td>
+</tr>
+<tr>
+<td>Thiết kế (<a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=152">2:32</a>)</td>
+<td>Figma</td>
+<td>Chuyển bản thiết kế thành code</td>
+</tr>
+<tr>
+<td>API thanh toán (<a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=169">2:49</a>)</td>
+<td>Stripe</td>
+<td>Tra tài liệu đúng phiên bản, xem dữ liệu</td>
+</tr>
+<tr>
+<td>Theo dõi lỗi (<a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=206">3:26</a>)</td>
+<td>Sentry</td>
+<td>Lấy lỗi lúc chạy để AI sửa</td>
+</tr>
+<tr>
+<td>Quản lý công việc (<a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=221">3:41</a>)</td>
+<td>Atlassian, GitHub</td>
+<td>Lấy ticket, sửa rồi đóng</td>
+</tr>
+<tr>
+<td>Hạ tầng cloud (<a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=245">4:05</a>)</td>
+<td>AWS, Cloudflare, Vercel</td>
+<td>Tạo tài nguyên trên cloud</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bạn cũng có thể tự viết MCP server riêng, vì đã có thư viện cho các ngôn ngữ phổ biến (<a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=278">4:38</a>).</p>
+<h2>Những chỗ cần cẩn thận</h2>
+<ul>
+<li>Anh đùa rằng nối Stripe vào thì một prompt có thể hoàn tiền nhầm cho 10.000 khách. Rủi ro này có thật: chỉ cấp quyền đọc hoặc dùng môi trường test khi mới thử.</li>
+<li>Nối cloud thì đặt hạn mức chi tiêu trước.</li>
+<li>MCP server là phần mềm của bên thứ ba, nên xem ai viết và nó xin quyền gì.</li>
+<li>Từ <a target="_blank" rel="noopener" href="https://youtu.be/PLKrSVuT-Dg?t=294">4:54</a> là quảng cáo cho nhà tài trợ.</li>
+<li>Video từ tháng 10/2025, một số server có thể đã đổi.</li>
+</ul>
+<h2>Nên bắt đầu với cái nào</h2>
+<p>Gợi ý của Claude cho người làm Java backend, không có trong video:</p>
+<ol>
+<li><strong>GitHub:</strong> đọc issue và pull request của chính bạn.</li>
+<li><strong>Công cụ theo dõi lỗi</strong> như Sentry, khi đã có app chạy thật.</li>
+<li><strong>MCP server tự viết</strong> cho app lịch, đúng bài thực hành ở chặng 3.</li>
+</ol>
+<p>Mỗi server đều chiếm context, nên chỉ bật cái đang dùng.</p>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tiếng Anh</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vibe coding</td>
+<td>Để AI viết code theo cảm tính, ít đọc lại</td>
+</tr>
+<tr>
+<td>Static analysis</td>
+<td>Kiểm tra code mà không cần chạy</td>
+</tr>
+<tr>
+<td>Runtime error</td>
+<td>Lỗi xuất hiện lúc chương trình chạy</td>
+</tr>
+<tr>
+<td>Provision</td>
+<td>Tạo và cấu hình tài nguyên</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>
