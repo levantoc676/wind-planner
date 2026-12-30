@@ -107,7 +107,7 @@ const TAI_TIENG = (() => {
       let buoc = "Đang chuẩn bị, lần đầu phải tải mô hình khoảng 45 MB";
       const dongHo = setInterval(() => noi(`${buoc}… ${Math.round((Date.now() - t0) / 1000)} giây`), 1000);
       const xong = (t, loi) => { clearInterval(dongHo); tho?.terminate(); tho = null; dung.remove(); nut.forEach(n => n.disabled = false); noi(t, loi); };
-      const dung = Object.assign(document.createElement("button"), { textContent: "Dừng", onclick: () => xong("Đã dừng.") });
+      const dung = Object.assign(document.createElement("button"), { className: "tt-dung", textContent: "Dừng", onclick: () => xong("Đã dừng.") });
       nut.forEach(n => n.disabled = true); nut[0].after(dung); noi(buoc + "…"); tho?.terminate();
       try { tho = new Worker("vendor/tach-ai.js", { type: "module" }); } catch { return xong("Trình duyệt này không chạy được AI. Thử Chrome hoặc Edge trên máy tính.", true); }
       const cua = tho;
