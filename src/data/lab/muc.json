@@ -38,5 +38,121 @@
     "Ba instance chia nhau 1.000 đơn"
    ]
   ]
+ },
+ {
+  "id": "ban-qua-ton-kho",
+  "ten": "Bán quá số lượng tồn kho",
+  "nhom": "Backend Java",
+  "mo": "Còn 100 món, 1.000 người cùng bấm mua. Vì sao bán ra nhiều hơn 100, và bốn cách chặn khác nhau ở đâu.",
+  "th": [
+   [
+    1,
+    "Đọc rồi mới ghi"
+   ],
+   [
+    2,
+    "UPDATE có điều kiện"
+   ],
+   [
+    3,
+    "Optimistic lock"
+   ],
+   [
+    4,
+    "Pessimistic lock"
+   ],
+   [
+    5,
+    "Deadlock khi mua nhiều món"
+   ],
+   [
+    6,
+    "Trừ kho bằng Redis"
+   ]
+  ]
+ },
+ {
+  "id": "tao-don-hai-lan",
+  "ten": "Bấm nút hai lần, tạo hai đơn",
+  "nhom": "Backend Java",
+  "mo": "Mạng chậm, khách bấm Đặt hàng liên tục hoặc app tự gửi lại. Làm sao để chỉ có một đơn.",
+  "th": [
+   [
+    1,
+    "Không chặn gì"
+   ],
+   [
+    2,
+    "Kiểm tra trước rồi mới thêm"
+   ],
+   [
+    3,
+    "Để database chặn bằng khoá chính"
+   ],
+   [
+    4,
+    "Cùng khoá nhưng khác nội dung"
+   ],
+   [
+    5,
+    "Request đầu chết giữa chừng"
+   ]
+  ]
+ },
+ {
+  "id": "cache-lech-db",
+  "ten": "Cache và DB lệch nhau, cache làm sập DB",
+  "nhom": "Backend Java",
+  "mo": "Đổi giá rồi mà khách vẫn thấy giá cũ, hoặc cache hết hạn một cái là DB quá tải. Năm lỗi hay gặp với Redis.",
+  "th": [
+   [
+    1,
+    "Cập nhật DB mà quên xoá cache"
+   ],
+   [
+    2,
+    "Xoá cache sai thứ tự"
+   ],
+   [
+    3,
+    "Nhiều người cùng hỏi lúc cache vừa hết hạn"
+   ],
+   [
+    4,
+    "Hỏi liên tục thứ không tồn tại"
+   ],
+   [
+    5,
+    "Nhiều key hết hạn cùng lúc"
+   ]
+  ]
+ },
+ {
+  "id": "kafka-trung-mat-message",
+  "ten": "Kafka xử lý trùng, mất hoặc kẹt message",
+  "nhom": "Backend Java",
+  "mo": "Consumer chết, xử lý chậm, message lỗi, sai thứ tự. Năm tình huống làm đơn hàng biến mất hoặc bị làm hai lần.",
+  "th": [
+   [
+    1,
+    "Báo xong trước khi làm: mất message"
+   ],
+   [
+    2,
+    "Làm xong nhưng chưa kịp báo: xử lý trùng"
+   ],
+   [
+    3,
+    "Xử lý quá lâu, bị đuổi khỏi nhóm"
+   ],
+   [
+    4,
+    "Một message lỗi"
+   ],
+   [
+    5,
+    "Sai thứ tự"
+   ]
+  ]
  }
 ]

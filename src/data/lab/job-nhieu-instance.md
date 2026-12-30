@@ -1,6 +1,7 @@
 ---
 ten: Job chạy trên nhiều instance
 nhom: Backend Java
+thuTu: 1
 mo: Một job hẹn giờ, ba instance cùng chạy. Gây lỗi, nhìn thấy lỗi, rồi sửa bằng lock, idempotent và chia việc.
 ---
 
@@ -141,6 +142,8 @@ java -jar target/lab.jar --server.port=8081 --app.id=A --spring.profiles.active=
 java -jar target/lab.jar --server.port=8082 --app.id=B --spring.profiles.active=th1
 java -jar target/lab.jar --server.port=8083 --app.id=C --spring.profiles.active=th1
 ```
+
+Nếu chữ Việt trong PowerShell hiện thành dấu `?` thì kết quả vẫn đúng; chạy trong IntelliJ sẽ thấy đủ dấu.
 
 Mở SQL bằng `docker compose exec db psql -U lab lab`. Trước mỗi bài, xoá dữ liệu cũ:
 
