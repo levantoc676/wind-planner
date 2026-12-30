@@ -149,18 +149,26 @@
 
   /* ---- món ăn tối ---- */
   .tools-h { margin: 28px 0 0; font-size: 1.15rem; } #taiTieng { margin-top: 20px; } #taiTieng h3 { margin: 18px 0 8px; font-size: 1.02rem; overflow-wrap: anywhere; }
-  .tt-f, .tt-them, .tt-hang { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .tt-hang { margin-top: 12px; } .tt-f input { flex: 1 1 240px; }
-  #taiTieng input[type=url], #taiTieng input[type=text], .tt-them input { min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
-  .tt-them { margin-top: 14px; } .tt-them span { flex: 1 1 100%; } .tt-them input { width: 104px; }
-  #taiTieng button { font: inherit; cursor: pointer; background: none; color: var(--accent); } #taiTieng button.tai { font-weight: 600; } #taiTieng button:disabled { opacity: .5; cursor: default; }
-  #taiTieng [aria-pressed=true] { background: var(--chip); font-weight: 600; }
-  .tt-them button, .tt-nghe, .tt-tai1, [data-ban], [data-cach], [data-ai]:not(.tai), .tt-dung { min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
-  .tt-file { display: block; margin-top: 12px; font-size: .95rem; } .tt-file input { font: inherit; max-width: 100%; margin-top: 4px; } .tool .tt-bao { margin: 12px 0 0; } .tool .tt-bao:empty { display: none; } .tt-bao.loi { color: #b3261e; } .toi .tt-bao.loi { color: #ff9b8f; }
-  #taiTieng audio { width: 100%; } .tt-song { width: 100%; height: 72px; display: block; border-radius: 10px; border: 1px solid var(--line); }
-  .tt-nhay { display: flex; gap: 10px; align-items: center; margin-top: 10px; min-height: 44px; } .tt-nhay input { flex: 1; min-width: 0; accent-color: var(--accent); } .tool .tt-goi, .tool .tt-ai { font-size: .92rem; }
-  .tt-ds { list-style: none; margin: 0; padding: 0; } .tt-ds li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .tt-ds input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); } .tt-ds small { grid-row: 2; grid-column: 3 / -1; }
-  .tt-kh { display: inline-block; border-radius: 6px; background-repeat: no-repeat; } .tt-anh { grid-row: 3; grid-column: 3 / -1; display: flex; gap: 4px; } .tool .tt-cho:empty { display: none; } .tt-dai p { margin: 16px 0 8px; font-size: .92rem; }
-  .tt-cuon { display: flex; gap: 4px; overflow-x: auto; padding: 4px; } .tt-cuon button { padding: 2px; border: 2px solid transparent; border-radius: 9px; flex: none; } .tt-cuon [aria-pressed=true] { border-color: var(--accent); } .tt-cuon small { display: block; font-size: .8rem; }
+  .tt-f, .tt-hang { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .tt-hang { margin-top: 12px; } .tt-f input { flex: 1 1 240px; }
+  #taiTieng input[type=url], #taiTieng input[type=text] { min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+  #taiTieng button { font: inherit; cursor: pointer; background: none; color: var(--accent); } #taiTieng button.tai { font-weight: 600; } #taiTieng button:disabled { opacity: .45; cursor: default; }
+  #taiTieng button:not(.tai, [data-m]) { min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; } #taiTieng [aria-pressed=true] { background: var(--chip); font-weight: 600; }
+  .tt-file { display: block; margin-top: 12px; font-size: .95rem; } .tt-file input { font: inherit; max-width: 100%; margin-top: 4px; }
+  .tool .tt-bao { margin: 12px 0 0; } .tool .tt-bao:empty { display: none; } .tt-bao.loi { color: #b3261e; } .toi .tt-bao.loi { color: #ff9b8f; }
+  .tt-kq video { max-width: 100%; max-height: 46vh; border-radius: 10px; background: #000; display: block; } .tt-kq audio { width: 100%; }
+  .tt-lenh output { margin-left: auto; font-variant-numeric: tabular-nums; font-size: .92rem; }
+  .tt-cuon { overflow-x: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; } .tt-dai { position: relative; min-width: 100%; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .tt-phim, .tt-song { display: block; width: 100%; } .tt-phim[hidden] { display: none; } .tt-song { height: 64px; } .tt-doan { position: absolute; inset: 0; pointer-events: none; }
+  .tt-d { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 16%, transparent); pointer-events: auto; } .tt-d[data-chon=true] { background: color-mix(in srgb, var(--accent) 48%, transparent); }
+  #taiTieng button[data-n] { position: absolute; z-index: 2; left: 50%; bottom: 4px; transform: translateX(-50%); min-width: 34px; min-height: 34px; padding: 0 6px; font-size: .85rem; font-weight: 700; background: var(--card); } #taiTieng button[data-n][aria-pressed=true] { background: var(--accent); color: var(--card); }
+  #taiTieng [data-m] { position: absolute; z-index: 1; top: 0; bottom: 0; width: min(20px, 45%); padding: 0; border: 0; touch-action: none; cursor: ew-resize; } #taiTieng [data-m]::after { content: ""; position: absolute; top: 25%; bottom: 25%; left: calc(50% - 2px); width: 4px; border-radius: 2px; background: var(--accent); } [data-m=a] { left: 0; } [data-m=b] { right: 0; }
+  .tt-vach { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #e5484d; pointer-events: none; }
+  .tool .tt-goi { margin: 8px 0 0; font-size: .92rem; } .tt-nhay { display: flex; gap: 8px; align-items: center; flex: 1 1 200px; min-height: 44px; } .tt-nhay input { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .tt-het { display: flex; gap: 8px; align-items: center; min-height: 44px; margin-top: 8px; } .tt-ds, .tt-clip { list-style: none; margin: 0; padding: 0; } #taiTieng input[type=checkbox] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+  .tt-ds li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .tt-ds small { grid-column: 3; } .tt-anh { grid-column: 3; display: flex; gap: 4px; } .tt-kh { display: inline-block; border-radius: 6px; background-repeat: no-repeat; }
+  .tt-clip { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 14px; } .tt-clip li { display: grid; gap: 6px; align-content: start; justify-items: start; min-width: 0; } .tt-clip b { overflow-wrap: anywhere; } .tt-clip video { width: 100%; } .tt-mp3 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .tt-link { margin-top: 16px; } .tt-link summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; } .tt-link summary::before { content: "▸"; margin-right: 8px; } .tt-link[open] summary::before { content: "▾"; }
+  .tt-link ul { list-style: none; margin: 0; padding: 0; } .tt-link li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .tt-link li a { flex: 1 1 100%; overflow-wrap: anywhere; } .tt-link li small { flex: 1; }
   .tools { display: grid; gap: 14px; margin-top: 20px; }
   .tool { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; }
   .tool h2 { margin: 0 0 6px; font-size: 1.08rem; line-height: 1.4; } .tool h2 a { color: inherit; } .tool p { margin: 0 0 10px; }

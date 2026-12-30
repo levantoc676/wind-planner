@@ -1,8 +1,8 @@
-"""Lấy tiếng hoặc khung hình từ link reel/video.
+"""Lấy tiếng hoặc video từ link reel/video.
 GET /api/tai-tieng?link=<link công khai>          -> MP3
-GET /api/tai-tieng?link=<link công khai>&hinh=1   -> JSON: tấm ảnh ghép các khung hình + độ thay đổi hình theo thời gian
+GET /api/tai-tieng?link=<link công khai>&video=1  -> video, tối đa GIAY_VIDEO giây, nén lại nếu nặng quá
 Chỉ nhận các trang trong TRANG, tối đa GIAY_TOI_DA giây. Không lưu gì lại trên máy chủ."""
-import base64, glob, json, math, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
+import glob, json, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
@@ -67,19 +67,19 @@ def toc_do(giay):
     return next((k for k in (320, 256, 192, 160, 128, 112, 96) if k <= vua), 96)
 
 
-def tai(link, muc, loai):
+def tai(link, muc, loai, dai=GIAY_TOI_DA, them=None):
     import yt_dlp
 
     def loc(info, *, incomplete=False):
         if info.get("is_live"):
             return "đang phát trực tiếp"
-        if (info.get("duration") or 0) > GIAY_TOI_DA:
+        if (info.get("duration") or 0) > dai:
             return "dài quá"
         return None
 
     chon = {"quiet": True, "no_warnings": True, "noplaylist": True, "format": loai, "outtmpl": os.path.join(muc, "goc.%(ext)s"),
             "max_filesize": 80_000_000, "socket_timeout": 15, "retries": 1, "cachedir": False, "match_filter": loc, "playlist_items": "1",
-            "allowed_extractors": ["facebook.*", "tiktok.*", "vm.tiktok", "instagram.*", "youtube.*"]}
+            "allowed_extractors": ["facebook.*", "tiktok.*", "vm.tiktok", "instagram.*", "youtube.*"], **(them or {})}
     try:
         with yt_dlp.YoutubeDL(chon) as y:
             info = y.extract_info(link, download=True)
@@ -93,7 +93,7 @@ def tai(link, muc, loai):
         info = next(iter(info["entries"]), None) or {}
     goc = glob.glob(os.path.join(muc, "goc.*"))
     if not goc:
-        raise Loi(413, f"Video dài quá {GIAY_TOI_DA // 60} phút hoặc không có tiếng.")
+        raise Loi(413, f"Video dài quá {dai // 60} phút hoặc không có tiếng.")
     return goc[0], info or {}
 
 
@@ -111,30 +111,35 @@ def lay(link, muc):
         return f.read(), info.get("title") or "reel", giay
 
 
-KHUNG_TOI_DA, COT, RONG = 200, 20, 144
+GIAY_VIDEO = 180
 
 
-def lay_hinh(link, muc):
-    """Ghép các khung hình vào một tấm ảnh, kèm độ thay đổi giữa hai khung liền nhau (để biết lúc nào đổi cảnh)."""
+def lay_video(link, muc):
     import imageio_ffmpeg
-    goc, info = tai(link, muc, "bv*[width<=480]/b[width<=480]/wv*/w")
-    do = os.path.join(muc, "do.txt")
-    ff = [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", goc, "-an", "-t", str(GIAY_TOI_DA)]
-    r = subprocess.run([*ff, "-vf", f"fps=30,scale=96:-2,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file={do}", "-f", "null", "-"],
-                       capture_output=True, timeout=50)
-    doi = [round(float(x), 1) for x in re.findall(r"YDIF=([\d.]+)", open(do).read())] if os.path.exists(do) else []
-    if r.returncode or not doi:
-        raise Loi(422, "Video này không có hình.")
-    giay = len(doi) / 30
-    nhip = min(10, KHUNG_TOI_DA / giay)
-    n = max(1, math.floor(giay * nhip))
-    anh = os.path.join(muc, "tam.jpg")
-    r = subprocess.run([*ff, "-vf", f"fps={nhip:.5f},scale={RONG}:-2,tile={COT}x{math.ceil(n / COT)}", "-frames:v", "1", "-q:v", "6", anh],
-                       capture_output=True, timeout=50)
-    if r.returncode or not os.path.exists(anh):
-        raise Loi(422, "Không đọc được hình của video này.")
-    with open(anh, "rb") as f:
-        return {"nhip": nhip, "so": n, "cot": COT, "rong": RONG, "doi": doi, "anh": base64.b64encode(f.read()).decode()}
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    goc, info = tai(link, muc, "bv*+ba/b/w", GIAY_VIDEO, {"format_sort": ["res:720", "vcodec:h264", "acodec:aac"], "ffmpeg_location": ff, "merge_output_format": "mp4/webm"})
+    m = re.search(rb"Duration: (\d+):(\d+):([\d.]+)", subprocess.run([ff, "-hide_banner", "-i", goc], capture_output=True, timeout=20).stderr)
+    giay = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else 0
+    ten = info.get("title") or "reel"
+    if not giay or giay > GIAY_VIDEO + 1:
+        raise Loi(413, f"Video dài quá {GIAY_VIDEO // 60} phút.")
+    if os.path.getsize(goc) > BYTE_TOI_DA or not goc.endswith((".mp4", ".webm")):
+        # Nén cho vừa giới hạn; tiếng được ưu tiên vì mục đích là lấy SFX
+        tong = BYTE_TOI_DA * 8 / 1000 / giay * .93
+        tieng = 192 if tong > 1200 else 128 if tong > 400 else 96
+        hinh = max(60, min(4000, tong - tieng))
+        canh = 720 if hinh > 1500 else 480 if hinh > 500 else 360
+        ra = os.path.join(muc, "ra.mp4")
+        r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", goc, "-t", str(GIAY_VIDEO),
+                            "-vf", f"scale='if(gt(iw,ih),-2,min({canh},iw))':'if(gt(iw,ih),min({canh},ih),-2)',scale=trunc(iw/2)*2:trunc(ih/2)*2", "-r", "30",
+                            "-c:v", "libx264", "-preset", "veryfast" if giay < 40 else "ultrafast", "-pix_fmt", "yuv420p", "-b:v", f"{hinh:.0f}k", "-maxrate", f"{hinh * 1.2:.0f}k",
+                            "-bufsize", f"{hinh * 2:.0f}k", "-c:a", "aac", "-b:a", f"{tieng}k", "-ac", "2", "-movflags", "+faststart", ra], capture_output=True, timeout=50)
+        if r.returncode or not os.path.exists(ra) or os.path.getsize(ra) > 4_400_000:
+            print("tai-tieng nén:", r.stderr[-300:], file=sys.stderr)
+            raise Loi(422, "Không nén được video này cho vừa.")
+        goc = ra
+    with open(goc, "rb") as f:
+        return f.read(), ten, "video/webm" if goc.endswith(".webm") else "video/mp4"
 
 
 class handler(BaseHTTPRequestHandler):
@@ -161,8 +166,9 @@ class handler(BaseHTTPRequestHandler):
         try:
             hoi = parse_qs(urlsplit(self.path).query)
             link = link_that(kiem_link(hoi.get("link", [""])[0]))
-            if hoi.get("hinh"):
-                return self.tra(200, "application/json; charset=utf-8", json.dumps(lay_hinh(link, muc)).encode(), them)
+            if hoi.get("video"):
+                video, ten, loai = lay_video(link, muc)
+                return self.tra(200, loai, video, [("X-Ten", quote(ten[:200])), *them])
             mp3, ten, _ = lay(link, muc)
             self.tra(200, "audio/mpeg", mp3, [("X-Ten", quote(ten[:200])), *them])
         except Loi as e:

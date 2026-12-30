@@ -12,10 +12,16 @@
 
 ## Cách nhanh: làm ngay trên web
 
-Mở [Công cụ](#cong-cu), dán link, bấm **Lấy MP3**. Nghe thử, tải cả bài hoặc tách riêng từng tiếng rồi tải về. Dùng được trên điện thoại, không phải cài gì.
+Mở [Công cụ](#cong-cu), dán link, bấm **Lấy video**. Web tự gợi ý chỗ cắt theo hình, rồi bạn sửa lại trên dải thời gian:
 
-- Có nhạc nền hoặc giọng nói đè lên: bấm **Bỏ nhạc nền** trước khi tách. AI chạy ngay trong trình duyệt, nên dùng máy tính.
-- Chỉ lấy được video **công khai**, dài tối đa 5 phút.
+1. **Chọn đoạn.** Chạm vào dải để đưa vạch tới, bấm **Cắt tại vạch** để chia đôi, kéo hai mép để chỉnh. Tick nhiều đoạn rồi bấm **Gộp** để nối thành một.
+2. **Bỏ nhạc nền** nếu tiếng bị nhạc đè. AI chạy ngay trong trình duyệt, nên dùng máy tính.
+3. **Tạo video** cho các đoạn đã tick. Không tick đoạn nào thì tạo hết.
+4. **Chuyển sang MP3**, tải từng file hoặc cả bộ .zip.
+
+Link đã dán được giữ ở mục **Link đã lưu** ngay dưới công cụ.
+
+- Chỉ lấy được video **công khai**, dài tối đa 3 phút. Video dài hơn, tới 5 phút, thì chỉ lấy được tiếng.
 - Facebook hay đổi cách chặn, nên có lúc web không lấy được. Khi đó dùng file `.bat` bên dưới.
 
 ## Cách dự phòng: file .bat trên máy tính
