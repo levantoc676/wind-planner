@@ -178,11 +178,7 @@ window.WindGop = ctx => {
   // Lộ trình AIE: tiến độ do trang con lưu ở localStorage
   function aie() { const t = doc("aie-progress", {}), xong = buoc.filter(b => ["done", "skip"].includes(t[b[0]])).length, sau = buoc.find(b => t[b[0]] === "now") || buoc.find(b => !t[b[0]]); return { xong, sau, tong: buoc.length }; }
   function home() {
-<<<<<<< HEAD
-    const td = today(), viec = [], s = sd(), st = S(), kh = dangKhoa();
-=======
-    const td = today(), viec = [], s = sd(), l = aie(), st = S();
->>>>>>> main
+    const td = today(), viec = [], s = sd(), l = aie(), st = S(), kh = dangKhoa();
     if (tinMoi().length) viec.push({ ten: "Đọc tin sáng", phu: `${tinMoi().length} tin, bản ${ngayGon(moiNhat())}`, xong: daDoc(), act: "homTin", id: "", mo: "news" });
     if (!kh) ctx.viecHomNay().forEach(v => viec.push({ ...v, act: "homTick" }));
     const xong = viec.filter(v => v.xong).length;
