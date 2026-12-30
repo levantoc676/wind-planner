@@ -93,16 +93,20 @@
 
 /* ---- Thu nhỏ thanh bên trái ---- */
 .thu-gon { margin-left: auto; width: 44px; height: 44px; border-radius: 14px; color: var(--ink-2); } .thu-gon svg { width: 24px; height: 24px; }
+/* Thu nhỏ: giữ nguyên mọi khoảng cách để biểu tượng đứng yên, chỉ ẩn chữ. Cỏ bốn lá thành nút mở lại, rê chuột thì hiện biểu tượng mở rộng */
 @media (min-width: 861px) {
-  .thanh-gon body { grid-template-columns: 76px minmax(0, 1fr); }
-  .thanh-gon .sidebar { padding: 10px; align-items: center; overflow-x: hidden; scrollbar-width: none; } .thanh-gon .sidebar::-webkit-scrollbar { width: 0; }
-  .thanh-gon .brand { flex-direction: column; gap: 2px; padding: 0 0 4px; } .thanh-gon .brand > span { display: none; } .thanh-gon .logo { padding: 0; }
-  .thanh-gon .thu-gon { margin: 0; } .thanh-gon .thu-gon .mt { transform: translateX(29.5px) scaleX(-1); }
-  .thanh-gon #nav { width: 100%; margin-bottom: 4px; gap: 0; } .thanh-gon #nav button { justify-content: center; padding: 6px 0; }
+  .brand { flex: none; height: 62px; padding-left: 4px; }
+  .thanh-gon body { grid-template-columns: 81.5px minmax(0, 1fr); }
+  .thanh-gon .sidebar { overflow-x: hidden; scrollbar-width: none; } .thanh-gon .sidebar::-webkit-scrollbar { width: 0; }
+  .thanh-gon .brand { position: relative; padding-inline: 0; } .thanh-gon .brand > span { visibility: hidden; width: 0; }
+  .thanh-gon .logo { position: absolute; left: 4px; }
+  .thanh-gon .thu-gon { position: absolute; left: 50%; margin-left: -22px; opacity: 0; background: var(--panel-solid); } .thanh-gon .thu-gon:hover, .thanh-gon .thu-gon:focus-visible { opacity: 1; background: var(--accent-soft); }
+  .thanh-gon .thu-gon .mt { transform: translateX(29.5px) scaleX(-1); }
   .thanh-gon #nav button > span:nth-child(2) { display: none; }
   .thanh-gon #nav button small { position: absolute; top: 5px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); font-size: 0; } .thanh-gon #nav button small:empty, .thanh-gon #nav button small:not(#navTin) { display: none; }
-  .thanh-gon #nav .side-label { height: 1.5px; flex: none; margin: 4px 8px; padding: 0; background: var(--line); font-size: 0; }
+  .thanh-gon #nav .side-label { overflow: hidden; white-space: nowrap; color: transparent; background: linear-gradient(var(--line), var(--line)) center / 36px 1.5px no-repeat; }
   .thanh-gon .side-bottom > .side-label, .thanh-gon .quick, .thanh-gon .side-foot, .thanh-gon .user-name, .thanh-gon .user-chip .chev { display: none; }
-  .thanh-gon .user-box { margin: 0; } .thanh-gon .user-chip { position: relative; justify-content: center; width: 48px; min-height: 48px; padding: 6px; } .thanh-gon .user-chip .sync-dot { position: absolute; right: 4px; bottom: 4px; }
-  .thanh-gon .user-menu { position: fixed; left: 84px; right: auto; bottom: 14px; width: 220px; }
+  .thanh-gon .side-bottom { position: sticky; bottom: -14px; margin-inline: -14px; padding: 8px 14px 14px; background: var(--panel-solid); }
+  .thanh-gon .user-box { margin: 0 auto; width: 48px; } .thanh-gon .user-chip { position: relative; justify-content: center; width: 48px; min-height: 48px; padding: 6px; } .thanh-gon .user-chip .sync-dot { position: absolute; right: 4px; bottom: 4px; }
+  .thanh-gon .user-menu { position: fixed; left: 90px; right: auto; bottom: 14px; width: 220px; }
 }
