@@ -11,6 +11,7 @@ function muc() {
     if (!th.length) loi("chưa có trường hợp nào (## TH1. Tên)");
     if (new Set(th.map(p => p.so)).size !== th.length) loi("trùng số TH");
     th.forEach(p => { if (p.md.split("### Kết quả\n").length !== 2) loi(`TH${p.so} cần đúng một mục "### Kết quả"`); });
+    th.forEach(p => { if ((p.md.match(/^```de$/gm) || []).length !== 1) loi(`TH${p.so} cần đúng một khối đề bài (\`\`\`de)`); });
     return { tt: +d.thuTu || 999, id, ten: d.ten, nhom: d.nhom, mo: d.mo, th: th.map(p => [p.so, p.ten]) };
   }).sort((a, b) => a.tt - b.tt).map(({ tt, ...b }) => b);
 }

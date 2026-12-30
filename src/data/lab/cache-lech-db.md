@@ -76,6 +76,22 @@ Các con số trong phần kết quả là số đo thử, máy bạn sẽ khác
 
 ## TH1. Cập nhật DB mà quên xoá cache
 
+```de
+Công nghệ: Spring Boot, PostgreSQL, Redis.
+
+Bối cảnh: Giá sản phẩm được cache trong Redis. Nhân viên đổi giá từ 100 xuống 80 nhưng khách vẫn thấy 100.
+
+Yêu cầu:
+1. Viết hàm lấy giá: có trong cache thì trả, không có thì đọc database rồi cất vào cache 5 giây.
+2. Đổi giá trong database rồi đọc lại ngay để thấy lỗi.
+3. Sửa để khách thấy giá mới ngay.
+
+Đạt khi:
+- Trước khi sửa: thấy giá cũ cho đến khi cache hết hạn.
+- Sau khi sửa: thấy giá mới ở lần đọc kế tiếp.
+- Trả lời được vì sao cache luôn cần có thời hạn.
+```
+
 ```java
 // Cache1.java
 @Component
@@ -106,6 +122,21 @@ Không xoá: khách vẫn thấy 100, đến khi cache hết hạn mới thấy 
 Thực tế hay quên khi có người sửa thẳng trong DB, hoặc một service khác cũng ghi bảng đó. Vì vậy cache **luôn phải có thời hạn**, để sai thì cũng tự đúng lại.
 
 ## TH2. Xoá cache sai thứ tự
+
+```de
+Công nghệ: Spring Boot, PostgreSQL, Redis.
+
+Bối cảnh: Code đổi giá xoá cache trước rồi mới ghi database. Thỉnh thoảng khách thấy giá cũ suốt 10 phút.
+
+Yêu cầu:
+1. Tạo lại lỗi bằng hai luồng: một luồng đổi giá, một luồng đọc giá xen vào giữa.
+2. Sửa lại thứ tự cho đúng.
+
+Đạt khi:
+- Trước khi sửa: database là 80 nhưng cache là 100.
+- Sau khi sửa: cả hai là 80.
+- Trả lời được: xoá cache bên trong hàm @Transactional thì có đúng không?
+```
 
 Xoá cache rồi, vậy xoá **trước** hay **sau** khi ghi DB?
 
@@ -147,6 +178,21 @@ Xoá sau vẫn còn một khe rất hẹp: người đọc lấy giá cũ từ D
 # Nhóm 2: Cache làm sập DB
 
 ## TH3. Nhiều người cùng hỏi lúc cache vừa hết hạn
+
+```de
+Công nghệ: Spring Boot, PostgreSQL, Redis.
+
+Bối cảnh: Trang chủ có 100 người xem đúng lúc cache hết hạn. Mỗi lần đọc database mất 200 mili giây.
+
+Yêu cầu:
+1. Gọi hàm lấy giá bằng 100 luồng khi cache đang trống, đếm số lần đọc database.
+2. Sửa để chỉ một người đọc database, những người khác chờ rồi lấy từ cache.
+3. Khoá phải có thời hạn, phòng khi người giữ khoá chết.
+
+Đạt khi:
+- Trước khi sửa: khoảng 100 lần đọc.
+- Sau khi sửa: 1 lần đọc, cả 100 người đều có kết quả.
+```
 
 Tên gọi: **cache stampede**. Trang chủ có 100 người xem đúng lúc key hết hạn, câu truy vấn mất 200 ms.
 
@@ -194,6 +240,21 @@ Trong `giaCoKhoa`, người giữ khoá gọi `k.gia`, tức là **xem lại cac
 
 ## TH4. Hỏi liên tục thứ không tồn tại
 
+```de
+Công nghệ: Spring Boot, PostgreSQL, Redis.
+
+Bối cảnh: Có người gọi liên tục sản phẩm mã 999999, mã này không tồn tại.
+
+Yêu cầu:
+1. Gọi 1.000 lần, đếm số lần đọc database.
+2. Sửa để không phải đọc database mỗi lần.
+
+Đạt khi:
+- Trước khi sửa: 1.000 lần đọc. Sau khi sửa: 1 lần.
+- Trả lời được: nếu sau đó tạo sản phẩm 999999 thì cần làm gì?
+- Trả lời được: nếu họ đổi mã liên tục thì cách này còn đủ không?
+```
+
 Tên gọi: **cache penetration**. Có người dò `id = 999999` liên tục.
 
 ```java
@@ -231,6 +292,20 @@ Không sửa: 1.000 lần đọc DB, cache vô dụng vì không có gì để c
 Thời hạn của giá trị rỗng phải ngắn, và khi tạo mới sản phẩm phải xoá key đó. Nếu kẻ xấu đổi id liên tục thì cách này không đủ, còn làm đầy Redis: cần kiểm tra id hợp lệ, giới hạn số request, hoặc Bloom filter.
 
 ## TH5. Nhiều key hết hạn cùng lúc
+
+```de
+Công nghệ: Spring Boot, PostgreSQL, Redis.
+
+Bối cảnh: 8 giờ sáng hệ thống nạp 200 sản phẩm vào cache, tất cả cùng thời hạn 5 giây.
+
+Yêu cầu:
+1. Sau khi nạp, cứ 0,5 giây đọc lại cả 200 sản phẩm, in số lần phải đọc database ở mỗi nhịp.
+2. Sửa để các lần đọc database không dồn vào một nhịp.
+
+Đạt khi:
+- Trước khi sửa: một nhịp có khoảng 200 lần đọc.
+- Sau khi sửa: rải ra nhiều nhịp, không nhịp nào quá 50.
+```
 
 Tên gọi: **cache avalanche**. Lúc 8 giờ sáng hệ thống nạp sẵn 200 sản phẩm vào cache, cùng thời hạn 5 giây.
 

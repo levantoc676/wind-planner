@@ -65,6 +65,21 @@ Luôn chạy consumer **trước**, đợi log báo `partitions assigned`, rồi
 
 ## TH1. Báo xong trước khi làm: mất message
 
+```de
+Công nghệ: Spring Boot, PostgreSQL, Kafka.
+
+Bối cảnh: Consumer nhận đơn hàng từ Kafka, báo đã xong cho Kafka ngay khi nhận, rồi mới lưu vào database.
+
+Yêu cầu:
+1. Viết consumer theo đúng cách đó, tự điều khiển lúc báo xong, chờ 10 giây trước khi lưu.
+2. Gửi một đơn, kill consumer trong 10 giây đó, rồi chạy lại.
+3. Sửa để không mất đơn.
+
+Đạt khi:
+- Trước khi sửa: đơn biến mất, không có log lỗi.
+- Sau khi sửa: làm lại đúng các bước, đơn được lưu.
+```
+
 ```java
 // Kafka1.java
 @Component
@@ -98,6 +113,21 @@ Không sửa: `d1` biến mất. Kafka tưởng đã làm xong nên không giao 
 Báo xong trước là **tối đa một lần** (có thể mất). Báo xong sau là **ít nhất một lần** (có thể trùng). Đơn hàng và tiền luôn chọn cách sau, rồi xử lý trùng ở TH2.
 
 ## TH2. Làm xong nhưng chưa kịp báo: xử lý trùng
+
+```de
+Công nghệ: Spring Boot, PostgreSQL, Kafka.
+
+Bối cảnh: Consumer đã sửa ở TH1: lưu đơn xong mới báo Kafka. App chết sau khi lưu, trước khi báo.
+
+Yêu cầu:
+1. Tạo lại tình huống đó, cho thấy đơn bị lưu hai lần.
+2. Sửa để nhận lại cùng đơn thì bỏ qua.
+3. Việc đánh dấu đã xử lý và việc lưu đơn phải cùng thành công hoặc cùng thất bại.
+
+Đạt khi:
+- Trước khi sửa: 2 dòng cho một đơn. Sau khi sửa: 1 dòng.
+- Giải thích được vì sao hai lệnh ghi phải chung một transaction.
+```
 
 ```java
 // Kafka2.java
@@ -142,6 +172,22 @@ Hai lệnh ghi phải nằm trong **cùng một transaction**: nếu ghi `da_xu_
 
 ## TH3. Xử lý quá lâu, bị đuổi khỏi nhóm
 
+```de
+Công nghệ: Spring Boot, PostgreSQL, Kafka.
+
+Bối cảnh: Mỗi đơn mất 4 giây xử lý, consumer lấy 5 đơn một lần. Kafka chỉ chờ tối đa 10 giây giữa hai lần hỏi.
+
+Yêu cầu:
+1. Cấu hình đúng như trên, gửi 5 đơn, đếm số lần mỗi đơn được xử lý trong 1 phút.
+2. Tìm trong log dòng cho biết consumer bị loại khỏi nhóm.
+3. Sửa bằng cấu hình, chưa cần đổi code.
+
+Đạt khi:
+- Trước khi sửa: có đơn bị xử lý nhiều lần.
+- Sau khi sửa: mỗi đơn đúng 1 lần.
+- Nêu được các cách sửa khác và khi nào dùng.
+```
+
 Consumer phải hỏi Kafka đều đặn. Quá `max.poll.interval.ms` (mặc định 5 phút) mà chưa hỏi lại, Kafka coi như nó đã chết.
 
 ```java
@@ -176,6 +222,22 @@ Lấy 5 tin một lần: log báo consumer rời nhóm vì quá hạn, việc b�
 Lấy 1 tin một lần: mỗi vòng 4 giây, không trùng. Cách sửa theo thứ tự nên thử: giảm `max-poll-records`, làm việc nhanh hơn, rồi mới tăng `max.poll.interval.ms`.
 
 ## TH4. Một message lỗi
+
+```de
+Công nghệ: Spring Boot, PostgreSQL, Kafka.
+
+Bối cảnh: Topic có lẫn một tin sai định dạng: 1, abc, 2. Consumer cần chuyển nội dung thành số.
+
+Yêu cầu:
+1. Chạy với cấu hình mặc định, đếm số lần tin abc được thử và xem nó đi đâu.
+2. Sửa để thử lại 2 lần, cách nhau 1 giây, rồi chuyển sang topic lỗi riêng.
+3. Đọc topic lỗi để xem lại tin hỏng.
+
+Đạt khi:
+- Tin 1 và 2 được lưu bình thường.
+- Tin abc nằm trong topic lỗi.
+- Trả lời được: loại lỗi nào nên thử lại, loại nào không?
+```
 
 Tin `abc` không chuyển được thành số.
 
@@ -226,6 +288,22 @@ Có sửa: thử 3 lần rồi chuyển sang topic `don-loi`, tin sau vẫn ch�
 Lỗi do dữ liệu sai thì thử lại bao nhiêu lần cũng vô ích, nên chuyển thẳng. Lỗi do mạng hoặc DB tạm chết thì mới nên thử lại có giãn cách.
 
 ## TH5. Sai thứ tự
+
+```de
+Công nghệ: Spring Boot, PostgreSQL, Kafka.
+
+Bối cảnh: Mỗi đơn có ba sự kiện theo thứ tự: tạo, trả tiền, giao. Topic có 3 partition, consumer chạy 3 luồng.
+
+Yêu cầu:
+1. Gửi 20 đơn với key ngẫu nhiên cho từng sự kiện, lưu theo thứ tự nhận được.
+2. Viết câu SQL tìm các đơn bị ngược thứ tự.
+3. Sửa ở phía gửi để không đơn nào bị ngược, vẫn giữ 3 luồng.
+
+Đạt khi:
+- Trước khi sửa: có đơn giao trước khi trả tiền.
+- Sau khi sửa: câu SQL không trả về dòng nào.
+- Trả lời được: tăng số partition sau này có làm hỏng thứ tự không?
+```
 
 Một đơn có ba sự kiện: tạo, trả tiền, giao. Kafka chỉ giữ thứ tự **trong một partition**.
 

@@ -63,6 +63,21 @@ java -jar target/lab.jar "--spring.profiles.active=dat,dat1"
 
 ## TH1. Không chặn gì
 
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Mạng chậm, app gửi yêu cầu đặt hàng 10 lần giống hệt nhau cho một lần mua.
+
+Yêu cầu:
+1. Viết hàm đặt hàng nhận mã yêu cầu, mã khách, số tiền.
+2. Viết chương trình gọi hàm đó 10 lần cùng lúc với cùng mã yêu cầu.
+3. Đếm số đơn được tạo.
+
+Đạt khi:
+- Thấy được nhiều đơn cho một lần mua.
+- Nêu được 3 tình huống mà làm mờ nút bấm không chặn được.
+```
+
 ```java
 // Dat1.java
 @Component
@@ -87,6 +102,20 @@ Nhiều người chặn bằng cách làm mờ nút sau khi bấm. Vì sao chưa
 11 đơn cho một lần mua. Làm mờ nút chỉ chặn được khách bấm nhanh trên một màn hình, không chặn được app tự gửi lại khi mất mạng, khách mở hai tab, hay gateway tự retry.
 
 ## TH2. Kiểm tra trước rồi mới thêm
+
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Một đồng nghiệp sửa TH1 bằng cách: SELECT xem mã yêu cầu đã có chưa, chưa có thì mới INSERT.
+
+Yêu cầu:
+1. Viết đúng theo cách đó, thêm 50 mili giây xử lý ở giữa.
+2. Gọi tuần tự 10 lần, rồi gọi cùng lúc 10 lần.
+
+Đạt khi:
+- Gọi tuần tự ra 1 đơn, gọi cùng lúc ra nhiều đơn.
+- Giải thích được vì sao test bằng tay không phát hiện ra lỗi này.
+```
 
 ```java
 // Dat2.java
@@ -115,6 +144,20 @@ Vẫn ra 10 đơn. Cả 10 request cùng kiểm tra lúc chưa có đơn nào, n
 Cách này nguy hiểm vì test tay, bấm từng lần một, thì luôn đúng. Chỉ lỗi khi hai request đến sát nhau.
 
 ## TH3. Để database chặn bằng khoá chính
+
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Sửa triệt để lỗi tạo nhiều đơn.
+
+Yêu cầu:
+1. Để database quyết định ai là người đầu tiên, không kiểm tra bằng code.
+2. Những yêu cầu đến sau phải nhận lại đúng mã đơn đã tạo, không nhận lỗi.
+
+Đạt khi:
+- 10 yêu cầu cùng lúc chỉ tạo 1 đơn.
+- Cả 10 đều nhận cùng một mã đơn.
+```
 
 Giành khoá trước, ai thêm được dòng thì người đó tạo đơn.
 
@@ -157,6 +200,21 @@ Còn một lỗ hổng: request đổi tiền thành 900 vẫn được trả "�
 
 ## TH4. Cùng khoá nhưng khác nội dung
 
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: App phía gọi có lỗi: dùng lại mã yêu cầu cũ cho một đơn mới có số tiền khác.
+
+Yêu cầu:
+1. Cho thấy cách làm ở TH3 trả nhầm đơn cũ cho yêu cầu mới.
+2. Sửa để phát hiện cùng mã nhưng khác nội dung.
+3. Chọn mã lỗi HTTP phù hợp để trả về.
+
+Đạt khi:
+- Yêu cầu giống hệt: vẫn trả đơn cũ.
+- Yêu cầu khác nội dung: bị từ chối, có thông báo rõ.
+```
+
 Thường do phía gọi dùng lại khoá cũ cho một đơn mới. Sửa nhánh `them == 0`:
 
 ```java
@@ -194,6 +252,22 @@ class Dat4 implements CachDat {
 10 request giống nhau vẫn ra 1 đơn. Request 900 nhận lỗi 422 rõ ràng thay vì bị trả nhầm đơn cũ.
 
 ## TH5. Request đầu chết giữa chừng
+
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Hàm đặt hàng lưu mã yêu cầu trước, rồi mới gọi API thanh toán. App chết ngay sau khi lưu mã.
+
+Yêu cầu:
+1. Giả lập app chết ở đúng điểm đó.
+2. Gửi lại yêu cầu mỗi 2 giây, cho thấy khách bị kẹt mãi.
+3. Sửa để sau một khoảng thời gian thì yêu cầu sau được làm tiếp.
+
+Đạt khi:
+- Trong lúc chờ: khách nhận thông báo đang xử lý.
+- Quá hạn: đơn được tạo, và chỉ tạo một lần.
+- Trả lời được: lần gọi thanh toán thứ hai cần gửi kèm gì để không trừ tiền hai lần?
+```
 
 Khi phải gọi API thanh toán, không nên giữ transaction mở, nên phải commit khoá trước rồi mới gọi. Vậy nếu app chết sau khi commit khoá thì sao?
 

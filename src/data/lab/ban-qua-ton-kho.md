@@ -75,6 +75,21 @@ Các con số trong phần kết quả là số đo thử, máy bạn sẽ khác
 
 ## TH1. Đọc rồi mới ghi
 
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Sản phẩm còn 100 món. 1.000 người bấm mua cùng lúc. Code hiện tại: đọc số tồn, nếu còn thì trừ 1 rồi lưu lại, tất cả trong một transaction.
+
+Yêu cầu:
+1. Viết hàm mua đúng như mô tả trên.
+2. Viết chương trình gọi hàm đó 1.000 lần bằng 50 luồng.
+3. In ra: số đơn tạo được, số tồn còn lại, thời gian chạy.
+
+Đạt khi:
+- Số đơn lớn hơn 100.
+- Giải thích được vì sao có transaction mà vẫn sai.
+```
+
 ```java
 // Kho1.java
 @Component
@@ -108,6 +123,21 @@ Transaction ở mức mặc định `READ COMMITTED` không chặn được, vì
 
 ## TH2. UPDATE có điều kiện
 
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Sửa lỗi bán quá ở TH1 theo cách đơn giản nhất.
+
+Yêu cầu:
+1. Chỉ dùng một câu UPDATE để vừa kiểm tra vừa trừ kho, không SELECT trước.
+2. Phân biệt được mua thành công và hết hàng.
+3. Chạy lại với chương trình 1.000 lượt mua của TH1.
+
+Đạt khi:
+- Đúng 100 đơn, tồn kho bằng 0, không lỗi.
+- Trả lời được: UPDATE không trúng dòng nào thì database có báo lỗi không?
+```
+
 Gộp kiểm tra và trừ kho vào một câu lệnh.
 
 ```java
@@ -138,6 +168,22 @@ class Kho2 implements CachMua {
 Đây nên là lựa chọn đầu tiên khi chỉ cần trừ số. Nhớ kiểm tra số dòng bị sửa, vì `UPDATE` không trúng dòng nào thì không báo lỗi.
 
 ## TH3. Optimistic lock
+
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Làm lại bài toán bán 100 món bằng optimistic lock.
+
+Yêu cầu:
+1. Thêm cột version, chỉ cho lưu khi version chưa đổi từ lúc đọc.
+2. Khi bị người khác sửa trước thì thử lại, số lần thử là tham số.
+3. So sánh số khách bị lỗi khi cho thử 1 lần và 5 lần.
+
+Đạt khi:
+- Không bao giờ bán quá 100.
+- Có số liệu của cả hai lần chạy.
+- Nêu được khi nào nên và không nên dùng optimistic lock.
+```
 
 Không khoá, chỉ kiểm tra xem dòng có bị ai sửa từ lúc mình đọc không. `@Version` của JPA làm đúng việc này.
 
@@ -186,6 +232,21 @@ Optimistic lock hợp khi **ít tranh chấp**, ví dụ hai nhân viên cùng s
 
 ## TH4. Pessimistic lock
 
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Làm lại bài toán bán 100 món bằng pessimistic lock.
+
+Yêu cầu:
+1. Khoá dòng tồn kho ngay khi đọc.
+2. Đo thời gian chạy và so với cách ở TH2.
+
+Đạt khi:
+- Đúng 100 đơn, không khách nào bị lỗi.
+- Giải thích được vì sao chậm hơn TH2.
+- Trả lời được: chuyện gì xảy ra nếu gọi API ngoài trong lúc giữ khoá?
+```
+
 ```java
 // Kho4.java
 @Component
@@ -218,6 +279,22 @@ So với TH1 chỉ khác hai chữ `FOR UPDATE`. So sánh thời gian chạy v�
 Dùng khi phải đọc ra, tính toán phức tạp rồi mới ghi. Tuyệt đối không gọi API ngoài trong lúc giữ khoá: một API chậm sẽ kéo cả hệ thống chờ theo.
 
 ## TH5. Deadlock khi mua nhiều món
+
+```de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Giỏ hàng có nhiều món. Khách 1 mua món 1 rồi món 2, khách 2 mua món 2 rồi món 1, cùng lúc.
+
+Yêu cầu:
+1. Viết hàm trừ kho nhiều món trong một transaction, nghỉ 0,5 giây giữa hai món.
+2. Chạy hai khách song song để tạo ra deadlock.
+3. Sửa để cả hai đều mua được.
+
+Đạt khi:
+- Trước khi sửa: một khách nhận lỗi deadlock detected.
+- Sau khi sửa: chạy 5 lần đều không lỗi.
+- Vẽ hoặc kể lại được ai giữ gì và chờ gì.
+```
 
 Khách 1 mua món 1 rồi món 2. Khách 2 mua món 2 rồi món 1.
 
@@ -272,6 +349,23 @@ Có sắp xếp: cả hai mua xong. Khoá luôn theo cùng thứ tự (theo id t
 # Nhóm 2: Chặn trước database
 
 ## TH6. Trừ kho bằng Redis
+
+```de
+Công nghệ: Spring Boot, PostgreSQL, Redis.
+
+Bối cảnh: Flash sale quá đông, muốn chặn bớt người đến sau trước khi chạm vào database.
+
+Yêu cầu:
+1. Đặt số tồn trong Redis, trừ ở Redis trước rồi mới ghi đơn vào database.
+2. Giả lập cứ 10 khách thì 1 khách bị lỗi khi ghi database.
+3. Đếm số món bị mất: Redis đã trừ nhưng không có đơn.
+4. Sửa để trả lại món khi ghi database lỗi.
+
+Đạt khi:
+- Không bao giờ có quá 100 đơn.
+- Sau khi sửa: số đơn cộng số còn trong Redis bằng 100.
+- Nêu được trường hợp mà cách sửa vẫn làm mất món.
+```
 
 Khi lượng mua quá lớn, dùng Redis chặn bớt người đến sau, không cho họ chạm vào DB.
 

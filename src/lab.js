@@ -61,17 +61,18 @@ window.WindLab = ctx => {
     });
     return h.innerHTML;
   }
+  const deBai = t => `<div class="lab-de"><div class="lab-de-dau"><b>Đề bài</b><button class="btn tiny" data-act="labCopy">Copy đề</button></div><pre>${esc(t).replace(/^(Công nghệ|Bối cảnh|Yêu cầu|Đạt khi):/gm, "<b>$1:</b>")}</pre></div>`;
   const moKhoa = (k, dau, than, lop = "") => `<details class="gap ${lop}" data-lab="${esc(k)}" ${moRa.has(k) ? "open" : ""}><summary>${dau}</summary>${than}</details>`;
   main.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.lab; if (k) moRa[e.target.open ? "add" : "delete"](k); }, true);
   function than(p, k) {
     if (!p.coKq) return noiDung(p.md);
-    const [a, b] = p.md.split("### Kết quả\n");
-    return noiDung(a) + moKhoa(k + "/kq", "<b>Xem kết quả mong đợi</b><span>Tự đoán và chạy thử trước khi mở</span>", noiDung(b), "lab-kq");
+    const [a, b] = p.md.split("### Kết quả\n"), de = a.match(/^```de\n([\s\S]*?)\n```\n/m);
+    return (de ? deBai(de[1]) + moKhoa(k + "/mau", "<b>Xem code mẫu và cách chạy</b><span>Tự làm theo đề trước, bí thì mở</span>", noiDung(a.replace(de[0], "")), "lab-kq") : noiDung(a)) + moKhoa(k + "/kq", "<b>Xem kết quả mong đợi</b><span>Tự đoán và chạy thử trước khi mở</span>", noiDung(b), "lab-kq");
   }
   function ve() {
     if (id) return veBai();
     const nhom = [...new Set(muc.map(b => b.nhom))];
-    main.innerHTML = `<div class="page lab" data-keep-scroll="lab">${H1("Lab thực hành", "Mỗi bài toán chia thành nhiều trường hợp để tự gây lỗi rồi sửa")}
+    main.innerHTML = `<div class="page lab" data-keep-scroll="lab">${H1("Lab thực hành", "Mỗi trường hợp có một đề bài để tự làm, kèm code mẫu khi bí")}
       ${nhom.map(n => `<section class="panel"><h3>${esc(n)}</h3>${muc.filter(b => b.nhom === n).map(b => `<button class="hom-mon" data-act="labMo" data-id="${esc(b.id)}"><span class="hom-dong"><b>${esc(b.ten)}</b><span>${demXong(b)}/${b.th.length} trường hợp</span></span>${thanh(b)}<small>${esc(b.mo)}</small></button>`).join("")}</section>`).join("")
       || `<p class="muted">${!daTai ? "Đang tải…" : loi ? "Chưa tải được danh sách bài. Kiểm tra mạng rồi mở lại." : "Chưa có bài nào."}</p>`}</div>`;
   }
@@ -95,7 +96,7 @@ window.WindLab = ctx => {
   const act = {
     labMo: el => chuyen(el.dataset.id), labVe: () => chuyen(""),
     labTick: el => { const t = doc(KHOA, {}), n = +el.dataset.id, l = t[id] || []; t[id] = l.includes(n) ? l.filter(v => v !== n) : [...l, n]; ghi(KHOA, t); ctx.render(); },
-    labCopy: async el => { try { await navigator.clipboard.writeText(el.parentNode.querySelector("pre").textContent.replace(/\n$/, "")); toast("Đã copy"); } catch (e) { toast("Không copy được", "Hãy bôi đen đoạn code rồi copy"); } },
+    labCopy: async el => { try { await navigator.clipboard.writeText(el.closest(".lab-code, .lab-de").querySelector("pre").textContent.replace(/\n$/, "")); toast("Đã copy"); } catch (e) { toast("Không copy được", "Hãy bôi đen đoạn code rồi copy"); } },
   };
   return { ve, act, tai, tong, xong, tiep, hash: () => id ? "#" + id : "", mo: k => { id = /^[a-z0-9-]*$/.test(k) ? k : ""; if (bai[id] === null) delete bai[id]; } };
 };

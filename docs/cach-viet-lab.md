@@ -16,6 +16,20 @@ Phần đọc, không có ô đánh dấu xong.
 # Nhóm 1: Tên nhóm trường hợp
 
 ## TH1. Tên trường hợp
+
+~~~ viết bằng ba dấu ` như khối code, tên ngôn ngữ là de
+de
+Công nghệ: Spring Boot, PostgreSQL.
+
+Bối cảnh: Tình huống thực tế.
+
+Yêu cầu:
+1. Việc cần làm.
+
+Đạt khi:
+- Điều đo được, kiểm tra được.
+~~~
+
 Mục đích, code, lệnh chạy, câu SQL kiểm tra.
 
 ### Kết quả
@@ -25,5 +39,6 @@ Kết quả mong đợi và cách sửa. Phần này được ẩn, người h�
 - Bài toán cùng `nhom` nằm chung một khung ở trang danh sách. Nhóm mới thì chỉ cần ghi tên mới.
 - `thuTu` là vị trí trong danh sách, không ghi thì nằm cuối.
 - Tiến độ lưu theo **số TH**. Thêm TH mới thì dùng số tiếp theo, không đánh số lại TH cũ.
+- Mỗi TH mở đầu bằng đúng một khối đề bài. Đề phải tự đủ nghĩa, copy sang chỗ khác vẫn hiểu, và không lộ lời giải khi chưa cần. Phần sau đề là code mẫu, được thu gọn.
 - Mỗi TH có đúng một `### Kết quả`. Mỗi TH nên gây được lỗi trước, rồi mới sửa.
 - Code phải chép ra là dùng được. SQL nên chạy thử trước khi đăng. Tài liệu đã tra thì để link ở cuối.
