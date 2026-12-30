@@ -269,6 +269,14 @@
         ]
       },
       {
+        "id": "cong-cu",
+        "label": "Công cụ",
+        "icon": "🛠️",
+        "view": "tools",
+        "status": false,
+        "description": "File .bat chạy trên máy tính Windows. Tải về, bấm đúp là dùng."
+      },
+      {
         "id": "ghi-nho",
         "label": "Ghi nhớ",
         "icon": "📌",

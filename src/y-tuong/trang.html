@@ -146,6 +146,11 @@
   .gkey input { flex: 1; font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
 
   /* ---- món ăn tối ---- */
+  .tools { display: grid; gap: 14px; margin-top: 20px; }
+  .tool { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; }
+  .tool h2 { margin: 0 0 6px; font-size: 1.08rem; line-height: 1.4; } .tool h2 a { color: inherit; } .tool p { margin: 0 0 10px; }
+  .tf { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 8px; } .tf span { flex: 1 1 200px; font-size: .92rem; }
+  .tai { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid currentColor; border-radius: 999px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
   .meals { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 20px; }
   .meal { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
   .meal.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -325,6 +330,7 @@ function route() {
   else if (sec.view === "calendar") renderCalendar(sec);
   else if (!sec.view && (sec.children || []).length) renderNhom(sec);
   else if (sec.view === "meals") renderMeals(sec);
+  else if (sec.view === "tools") renderTools(sec);
   else renderList(sec);
   const a = $("nav").querySelector("a.active"); if (a) a.scrollIntoView({ block: "nearest" });
 }
@@ -334,6 +340,16 @@ window.addEventListener("hashchange", route);
 const crumbs = (sec, linkLast) => `<nav class="crumbs" aria-label="Vị trí">${ancestors(sec).map((a, i, arr) => {
   const c = `class="c${i + 1}${i === arr.length - 1 ? " cuoi" : ""}"`;
   return (i < arr.length - 1 || linkLast) ? `<a ${c} href="#${a.id}">${esc(a.label)}</a>` : `<span ${c} aria-current="page">${esc(a.label)}</span>`; }).join('<i aria-hidden="true">›</i>')}</nav>`;
+
+/* ---------- công cụ: tự gom file đính kèm của mọi bài ---------- */
+function renderTools(sec) {
+  document.title = `${sec.label} – Wind`;
+  const co = allItems().filter(i => (i.files || []).length).sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  $("view").innerHTML = `${crumbs(sec, false)}${hangNut(sec)}
+    <h1 class="title">${esc(sec.label)}</h1><p class="lead">${esc(sec.description || "")}</p>
+    <div class="tools">${co.map(i => `<section class="tool"><h2><a href="#${i._sec.id}/${encodeURIComponent(i.id)}">${esc(i.title)}</a></h2>
+      <p>${esc(i.summary)}</p>${i.files.map(f => `<div class="tf"><a class="tai" href="${esc(f.path)}" download>⬇ ${esc(f.label || f.path)}</a>${f.note ? `<span>${esc(f.note)}</span>` : ""}</div>`).join("")}</section>`).join("") || `<div class="empty">Chưa có công cụ nào.</div>`}</div>`;
+}
 
 /* ---------- list ---------- */
 function renderList(sec) {
@@ -396,11 +412,12 @@ function renderList(sec) {
 }
 
 /* ---------- trong khung Wind: hàng nút chọn phần + thẻ theo nhóm ---------- */
-const PHAN = ["y-tuong", "study", "kinh-nghiem", "cuoc-song", "ghi-nho", "bai-hoc"];
+const PHAN = ["y-tuong", "study", "kinh-nghiem", "cuoc-song", "ghi-nho", "bai-hoc", "cong-cu"];
+const dem = s => s.view === "tools" ? allItems().flatMap(i => i.files || []).length : itemsOf(s).length;
 function hangNut(sec) {
   const cha = ancestors(sec).map(a => a.id);
-  return `<nav class="yt-tabs" aria-label="Các phần">${PHAN.map(id => flat.find(s => s.id === id)).filter(s => s && (itemsOf(s).length || s.id === sec.id)).map(s =>
-    `<a href="#${s.id}" ${cha.includes(s.id) ? 'aria-current="page"' : ""}>${esc(s.label)} ${itemsOf(s).length}</a>`).join("")}</nav>`;
+  return `<nav class="yt-tabs" aria-label="Các phần">${PHAN.map(id => flat.find(s => s.id === id)).filter(s => s && (dem(s) || s.id === sec.id)).map(s =>
+    `<a href="#${s.id}" ${cha.includes(s.id) ? 'aria-current="page"' : ""}>${esc(s.label)} ${dem(s)}</a>`).join("")}</nav>`;
 }
 function renderNhom(sec) {
   $("view").innerHTML = `<h1 class="title">${esc(sec.label)}</h1><p class="lead">${esc(sec.description || "")}</p>${hangNut(sec)}
