@@ -35,3 +35,9 @@ test("gộp các đoạn đã tick thành một đoạn liền", () => {
   const it = [D(0, 1, true), D(2, 3)]; assert.equal(T.gop(it), it);
 });
 test("cắt đôi tại vạch", () => { assert.deepEqual(T.catDoi([D(0, 1), D(2, 4, false, "a")], 3), [D(0, 1), D(2, 3, false, "a"), D(3, 4)]); assert.equal(T.catDoi([D(0, 1)], 1.5), null); });
+test("đoạn đã khoá không bị gộp, cắt hay tách lại", () => {
+  const k = { ...D(1, 2, true, "ting"), khoa: true };
+  assert.equal(T.catDoi([k], 1.5), null);
+  assert.equal(T.gop([D(0, .9, true), k, D(2.1, 3, true)]), null);
+  assert.deepEqual(T.giuKhoa([D(0, .5), k], [D(0, .8), D(1.5, 2.5), D(2, 3)]).map(d => [d.a, d.b, !!d.khoa]), [[0, .8, false], [1, 2, true], [2, 3, false]]);
+});

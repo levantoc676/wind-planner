@@ -14,10 +14,9 @@
 
 Mở [Công cụ](#cong-cu), dán link, bấm **Lấy video**. Web tự gợi ý chỗ cắt theo hình, rồi bạn sửa lại trên dải thời gian:
 
-1. **Chọn đoạn.** Chạm vào dải để đưa vạch tới, bấm **Cắt tại vạch** để chia đôi, kéo hai mép để chỉnh. Tick nhiều đoạn rồi bấm **Gộp** để nối thành một.
+1. **Chọn đoạn.** Vuốt ngang để xem hết dải. Chạm một đoạn rồi kéo hai mép hoặc bấm mũi tên để chỉnh. **Cắt tại vạch** để chia đôi, tick nhiều đoạn rồi **Gộp** để nối. Đoạn nào ưng thì bấm 🔓 để khoá, không lỡ tay sửa được nữa.
 2. **Bỏ nhạc nền** nếu tiếng bị nhạc đè. AI chạy ngay trong trình duyệt, nên dùng máy tính.
-3. **Tạo video** cho các đoạn đã tick. Không tick đoạn nào thì tạo hết.
-4. **Chuyển sang MP3**, tải từng file hoặc cả bộ .zip.
+3. **Tạo MP3** cho các đoạn đã tick. Không tick đoạn nào thì tạo hết. Cần cả hình thì bấm **Lấy cả video**.
 
 Link đã dán được giữ ở mục **Link đã lưu** ngay dưới công cụ.
 
