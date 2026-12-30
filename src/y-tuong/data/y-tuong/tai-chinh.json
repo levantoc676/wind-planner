@@ -1,0 +1,17 @@
+[
+  {
+    "id": "app-thu-chi-tu-gmail",
+    "title": "Chuyển khoản xong không nhớ đã chi vào việc gì: app đọc mail báo giao dịch trong Gmail, liệt kê theo ngày để gắn loại chi",
+    "summary": "Mỗi lần chuyển khoản ngân hàng đều gửi mail về Gmail. App đọc các mail đó, liệt kê ngày + các khoản chi, rồi cho chọn loại (type) cho từng khoản và thêm nội dung chi.",
+    "tags": [
+      "app",
+      "thu-chi",
+      "gmail",
+      "ngan-hang",
+      "tai-chinh"
+    ],
+    "status": "new",
+    "created": "2026-11-22",
+    "bodyFile": "content/y-tuong/app-thu-chi-tu-gmail.md"
+  }
+]

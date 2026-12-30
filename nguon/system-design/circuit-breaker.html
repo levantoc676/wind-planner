@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Circuit Breaker tương tác</title>
+<meta name="claude:search" content="Bài học tương tác tiếng Việt về mẫu thiết kế Circuit Breaker. Người xem bấm qua 6 bước trên một sơ đồ isometric chuyển động nền tối, rồi tự đánh sập Payment API và bật tắt cầu dao để xem hệ thống phản ứng. Có mẫu cấu hình Resilience4j cho Spring Boot. Interactive system design lesson.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17131f;--up:#241d33;--ink:#fff4e0;--dim:#bdb2c9;--ok:#3fe0b0;--bad:#ff7468;--amb:#ffb938;--line:#453b58}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button{font:700 15px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:var(--up);border:1.5px solid var(--line);border-radius:12px;min-height:46px;padding:0 16px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+h1,h2,p{margin:0}[hidden]{display:none!important}
+.pri{background:var(--ok);border-color:var(--ok);color:#0d1f1a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);max-width:1240px;margin:auto}
+header{position:relative;grid-column:1/-1;padding:22px 20px 12px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800}
+header p{color:var(--amb);margin-top:6px}
+#stage{position:relative;height:clamp(350px,54vh,640px);overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#tools{position:absolute;right:20px;top:22px;display:flex;gap:8px}
+#tools button{width:46px;padding:0;display:grid;place-items:center}#tools svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 20px 0;margin:0}
+#nums dt{font-size:13px;line-height:1.25;color:var(--dim)}#nums dd{margin:0;font-weight:800;font-size:24px;font-variant-numeric:tabular-nums}
+#side{padding:4px 20px 24px}
+#steps{display:flex;gap:6px;margin-bottom:18px}
+#steps button{flex:1;padding:0;min-height:44px;background:none;border:0;border-radius:6px;color:var(--dim);font-size:14px;border-bottom:5px solid var(--line)}
+#steps button.done{border-color:var(--ok)}#steps button[aria-current]{border-color:var(--amb);color:var(--ink)}
+h2{font-size:25px;line-height:1.2;font-weight:800;margin-bottom:10px}
+#txt p{margin-bottom:12px;max-width:62ch}#key{background:var(--up);border-radius:12px;padding:14px 16px}
+#play{display:grid;gap:10px;margin-top:14px}
+#nav{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:18px}
+#nav .pri{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media(max-width:760px){main{display:block}header{padding-top:16px}h1{font-size:28px}#tools{top:16px;right:16px}#stage{height:clamp(300px,45vh,420px)}#side{padding-top:16px;padding-bottom:96px}
+#nav{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1.5px solid var(--line);z-index:2}#nums dd{font-size:21px}}
+</style>
+<main>
+<header><h1>Circuit Breaker</h1><p>Cầu dao tự ngắt cho hệ thống</p><div id="tools"><button id="again" aria-label="Chạy lại bước này"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg></button><button id="pause" aria-label="Tạm dừng"><svg viewBox="0 0 24 24"><path id="pi" d="M8 5v14M16 5v14"/></svg></button></div></header>
+<section aria-label="Sơ đồ chạy trực tiếp"><div id="stage"><canvas id="cv" role="img" aria-label="Request đi từ Users qua Order Service, qua cầu dao, tới Payment API"></canvas>
+</div>
+<dl id="nums"><div><dt>Thành công</dt><dd id="nOk">0</dd></div><div><dt>Báo lỗi ngay</dt><dd id="nFb">0</dd></div><div><dt>Chờ rồi lỗi</dt><dd id="nBad">0</dd></div><div><dt>Thread bận</dt><dd id="nTh">0%</dd></div></dl></section>
+<section id="side"><div id="steps" role="group" aria-label="Các bước"></div>
+<div id="txt" aria-live="polite"><h2 id="ti"></h2><div id="bo"></div><p id="key"></p></div>
+<div id="play" hidden><button id="kill"></button><button id="brk"></button></div>
+<div id="nav"><button id="back">Lùi</button><button id="next" class="pri"></button></div></section>
+</main>
+<style>
+#code{background:var(--up)}#code>div{max-width:1240px;margin:auto;padding:36px 20px 110px}
+#code p{max-width:68ch;margin-bottom:14px}
+#code .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+#code pre{margin:0 0 8px;background:var(--bg);border-radius:12px;padding:16px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace}
+</style>
+<section id="code"><div><h2>Viết bằng Spring Boot</h2>
+<p>Resilience4j có sẵn cầu dao. Cấu hình này khớp với sơ đồ: 5 lỗi trong 5 lần gọi gần nhất thì ngắt, chờ 4 giây, rồi cho đúng 1 request đi thử. Số thật nên chỉnh theo lưu lượng của bạn.</p>
+<div class="two"><div><pre id="c1">resilience4j:
+  circuitbreaker:
+    instances:
+      payment:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 100
+        waitDurationInOpenState: 4s
+        permittedNumberOfCallsInHalfOpenState: 1
+        automaticTransitionFromOpenToHalfOpenEnabled: true</pre><button data-c="c1">Sao chép YAML</button></div>
+<div><pre id="c2">@CircuitBreaker(name = "payment",
+                fallbackMethod = "thuLaiSau")
+public PayResult pay(Order order) {
+    return paymentClient.charge(order);
+}
+
+private PayResult thuLaiSau(Order order,
+                            Throwable e) {
+    return PayResult.tryAgainLater();
+}</pre><button data-c="c2">Sao chép Java</button></div></div>
+<p style="margin-top:18px">Nhớ đặt timeout cho <code>paymentClient</code>. Không có timeout thì request treo mãi, cầu dao không đếm được lỗi nào.</p></div></section>
+<script>
+{
+const $=i=>document.getElementById(i),OK='#3fe0b0',BAD='#ff5b4f',AMB='#ffb938',INK='#17131f',CREAM='#fff4e0',BLUE='#8fb8ff',OFF='#5b5169';
+const MAIN=[-2.9,5.9,-2.1,9.7],MID=[-3.6,5.7,1.9,9.8],WIDE=[-6.7,5.3,1.7,10],ALL=[-6.7,5.9,-2.1,10];
+const S=[
+{n:'Bình thường',t:'Mọi đơn đều phải gọi Payment API',b:'Khách bấm mua, Order Service gọi Payment API rồi đứng đợi trả lời. Bên kia đáp nhanh nên thread được trả lại ngay.',k:'Trong lúc đợi, mỗi request giữ một thread. Đợi ngắn thì không sao.',up:1,on:0,box:MAIN},
+{n:'Payment treo',t:'Payment API treo, kéo cả hệ thống theo',b:'Nó không báo lỗi, chỉ im lặng. Request xếp hàng chờ timeout, còn đơn mới vẫn đổ vào. Nhìn số thread bận tăng dần.',k:'Order Service không hỏng, nhưng hết thread thì cũng coi như chết. Đây là lỗi dây chuyền.',up:0,on:0,box:MAIN},
+{n:'Đếm lỗi',t:'Gắn cầu dao để đếm lỗi',b:'Cầu dao đứng giữa hai bên và theo dõi từng lần gọi. Đủ 5 lỗi liên tiếp, nó tự bật mở.',k:'Trạng thái CLOSED nghĩa là mạch đang nối, request vẫn đi qua.',up:0,on:1,hold:1e9,box:MID},
+{n:'Ngắt mạch',t:'Mạch mở: trả lời ngay, không chờ',b:'Request không tới Payment API nữa mà rẽ sang Fallback, khách nhận câu “thử lại sau” tức thì. Thread được giải phóng.',k:'OPEN còn giúp Payment API có khoảng lặng để hồi phục, không bị dội thêm request.',up:0,on:1,hold:1e9,open:1,box:WIDE},
+{n:'Thử lại',t:'Cho đúng 1 request đi dò đường',b:'Hết thời gian chờ, cầu dao chuyển sang HALF-OPEN và thả một request (chấm trắng). Thành công thì đóng mạch, thất bại thì mở tiếp.',k:'Thả cả đám cùng lúc dễ làm Payment API vừa dậy đã sập lại.',up:1,on:1,hold:2.5,open:1,box:MID},
+{n:'Tự thử',t:'Đến lượt bạn phá hệ thống',b:'Đánh sập Payment API, xem cầu dao phản ứng. Sau đó tắt cầu dao rồi làm lại để thấy khác biệt.',k:'Cứ 4 giây cầu dao thử lại một lần. Cứu Payment API xong, chờ xem nó tự đóng.',up:1,on:1,hold:4,box:ALL}];
+let cur=0,m,cam=null,paused=false,t=0;
+const LEN=16,END=14.6,GAP=.5,TMO=.75,CAPN=26;
+function reset(warm=6){const s=S[cur];m={up:s.up,on:s.on,hold:s.hold||4,st:s.open?'open':'closed',tm:0,f:0,ok:0,fb:0,bad:0,dots:[],acc:0,wait:0,ang:s.open?1.05:0,va:0,spark:9,load:.2,probe:false};
+ const up=m.up,ho=m.hold;m.hold=1e9;if(!s.open)m.up=1;for(let i=0;i<warm*30;i++)step(1/30);m.up=up;m.hold=ho;m.ok=m.fb=m.bad=0;m.tm=0;m.f=0}
+const trip=()=>{m.st='open';m.tm=0;m.f=0;m.spark=0;for(const d of m.dots)if(!d.fb&&d.s>11)d.k=1};
+const fail=()=>{m.bad++;if(m.on&&m.st=='closed'&&++m.f>=5)trip()};
+function step(dt){const D=m.dots;m.tm+=dt;m.spark+=dt;
+ if(m.st=='open'&&m.tm>=m.hold){m.st='half';m.tm=0;m.probe=false}
+ m.acc+=dt*3.2;while(m.acc>=1){m.acc--;D.push({s:0,a:1})}
+ let prev=1e9;
+ for(const d of D){
+  if(d.k){d.a-=dt*2.2;d.z=(d.z||0)-dt*.6;continue}
+  const direct=!d.fb;let max=1e9;
+  if(direct&&!m.up)max=Math.min(END,prev-GAP);else if(direct)max=prev-GAP*.7;
+  if(d.p)max=m.up?1e9:END;
+  let ns=d.s+Math.max(0,Math.min((d.p?3.8:4.8)*dt,max-d.s));
+  if(d.s<11&&ns>=11){if(m.on&&m.st=='open')d.fb=1;else if(m.on&&m.st=='half'){if(!m.probe){m.probe=true;d.p=1}else d.fb=1}}
+  if(d.p&&!m.up&&ns>=END-.01){d.w=(d.w||0)+dt;if(d.w>TMO){m.bad++;d.k=1;trip()}}
+  d.s=ns;if(!d.fb&&!d.p)prev=ns;
+  if(ns>=LEN){d.x=1;if(d.fb)m.fb++;else{m.ok++;m.f=0;if(d.p&&m.st=='half'){m.st='closed';m.tm=0}}}
+ }
+ if(!m.up&&m.st=='closed'){const h=D.find(d=>!d.k&&!d.fb&&!d.p);if(h&&h.s>=END-.05){m.wait+=dt;if(m.wait>TMO){m.wait=0;h.k=1;fail()}}}else m.wait=0;
+ const q=D.filter(d=>!d.k&&!d.fb&&!d.p&&d.s>5);
+ if(!m.up&&q.length>=20){const n=D.filter(d=>!d.k&&d.s<=5&&d.s>4.2);for(const d of n){d.k=1;m.bad++}}
+ m.dots=D.filter(d=>!d.x&&d.a>0);
+ const stuck=!m.up&&m.st=='closed'||q.length>9;const goal=stuck?Math.min(1,.2+q.length*.04):.2+Math.min(q.length,8)*.02;m.load+=(goal-m.load)*Math.min(1,dt*3);
+ const ga=!m.on||m.st=='closed'?0:m.st=='open'?1.05:.45;m.va+=((ga-m.ang)*320-m.va*15)*dt;m.ang=Math.max(0,m.ang+m.va*dt);
+}
+// vẽ
+const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0,Z=40;
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),mix=(a,b,k)=>{a=hx(a);b=hx(b);return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join('')},al=(h,a)=>h+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
+const P=(x,y,z=0)=>[W/2+((x-y)*.866-cam[0])*Z,H/2+((x+y)*.5-z-cam[1])*Z];
+const poly=p=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath()};
+function box(x,y,w,d,h,c,z=0){const a=x-w/2,b=x+w/2,e=y-d/2,f=y+d/2,q=z+h,F=(p,u,v)=>{const Y=p.map(k=>k[1]),G=g.createLinearGradient(0,Math.min(...Y),0,Math.max(...Y));G.addColorStop(0,mix(INK,c,u));G.addColorStop(1,mix(INK,c,v));poly(p);g.fillStyle=G;g.fill();g.strokeStyle=al(c,.85);g.lineWidth=1.2;g.stroke()};
+ g.lineJoin='round';F([P(a,f,q),P(b,f,q),P(b,f,z),P(a,f,z)],.5,.16);F([P(b,f,q),P(b,e,q),P(b,e,z),P(b,f,z)],.3,.08);F([P(a,e,q),P(b,e,q),P(b,f,q),P(a,f,q)],.62,.88)}
+function pad(x,y,c){const r=1.35;poly([P(x-r,y-r),P(x+r,y-r),P(x+r,y+r),P(x-r,y+r)]);g.fillStyle=al(c,.1);g.fill();g.strokeStyle=al(c,.5);g.lineWidth=1.3;g.stroke()}
+function link(a,b,c,dash){const p=P(...a),q=P(...b);g.lineCap='round';for(const[k,w,d]of[['#0c0911',.3*Z,[]],[al(c,.65),1.8,dash?[2,8]:[]]]){g.strokeStyle=k;g.lineWidth=w;g.setLineDash(d);g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}g.setLineDash([])}
+function chip(x,y,z,a,c,b){let[p,q]=P(x,y,z);const s=W<520?13:15,f=`700 ${s}px "Be Vietnam Pro",system-ui,sans-serif`;g.font=f;const w=Math.max(g.measureText(a).width,b?g.measureText(b).width:0)+18,h=b?s*2.9:s*1.9;p=Math.max(w/2+4,Math.min(W-w/2-4,p));q=Math.max(h+4,q);
+ g.beginPath();g.roundRect(p-w/2,q-h,w,h,8);g.fillStyle='#0d0a13f0';g.fill();g.strokeStyle=c;g.lineWidth=1.5;g.stroke();g.textAlign='center';g.textBaseline='middle';g.fillStyle=CREAM;g.fillText(a,p,q-h+s*.95);if(b){g.fillStyle=c;g.fillText(b,p,q-s*.95)}}
+const spr={},glow=c=>{if(spr[c])return spr[c];const s=document.createElement('canvas');s.width=s.height=64;const k=s.getContext('2d'),G=k.createRadialGradient(32,32,0,32,32,32);G.addColorStop(0,al(c,.7));G.addColorStop(.3,al(c,.25));G.addColorStop(1,al(c,0));k.fillStyle=G;k.fillRect(0,0,64,64);return spr[c]=s};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let red=0,dead=0,alt=0;
+function draw(dt){if(!W)return;const B=S[cur].box,to=[(B[0]+B[1])/2,(B[2]+B[3])/2,Math.min(W/(B[1]-B[0]),H/(B[3]-B[2]))];
+ if(!cam||calm)cam=to;else{const k=1-Math.exp(-dt*3.2);cam=cam.map((v,i)=>v+(to[i]-v)*k)}Z=cam[2];
+ const e=Math.min(1,dt*6);dead+=((m.up?0:1)-dead)*e;red+=(Math.max(0,Math.min(1,(m.load-.4)/.5))-red)*e;const alive=m.on&&m.st!='closed';alt+=((alive?1:0)-alt)*e;
+ g.fillStyle=INK;g.fillRect(0,0,W,H);let G=g.createRadialGradient(W/2,H/2,10,W/2,H/2,Math.max(W,H)*.62);G.addColorStop(0,mix('#2c2440','#56222f',red));G.addColorStop(1,INK);g.fillStyle=G;g.fillRect(0,0,W,H);
+ g.strokeStyle='#ffffff0c';g.lineWidth=1;g.beginPath();for(let i=-14;i<=26;i+=2){g.moveTo(...P(i,-14));g.lineTo(...P(i,26));g.moveTo(...P(-14,i));g.lineTo(...P(26,i))}g.stroke();
+ const pc=mix(OK,BAD,dead),sc=mix(OK,BAD,red),bc=!m.on?OFF:m.st=='open'?BAD:m.st=='half'||m.f?AMB:OK,fc=mix(OFF,AMB,alt);
+ link([0,0],[5,0],BLUE);link([5,0],[5,6],sc);link([5,6],[10,6],alive?'#7a6f88':pc,alive);if(m.on)link([5,6],[5,11],fc,alt<.5);
+ pad(0,0,BLUE);pad(5,0,sc);pad(5,6,bc);pad(10,6,pc);if(m.on)pad(5,11,fc);
+ for(const d of m.dots){const s=d.s,[x,y]=d.fb&&s>11?[5,s-5]:s<5?[s,0]:s<11?[5,s-5]:[s-6,6],[p,q]=P(x,y,.12+(d.z||0)),r=Math.max(3,(d.p?.17:.11)*Z),c=d.k?BAD:d.p?'#ffffff':d.fb&&s>11?AMB:s<5?BLUE:sc;
+  g.globalAlpha=Math.max(0,d.a);g.globalCompositeOperation='lighter';g.drawImage(glow(c),p-r*4,q-r*4,r*8,r*8);g.globalCompositeOperation='source-over';g.fillStyle=mix(c,'#ffffff',.35);g.beginPath();g.arc(p,q,r,0,7);g.fill();g.globalAlpha=1}
+ for(const[i,j]of[[-.7,-.5],[.5,-.7],[-.6,.6],[.6,.5],[0,0]]){const[p,q]=P(i,j,.12),z=Z/92;g.fillStyle='#0008';g.beginPath();g.ellipse(p,q+12*z,22*z,11*z,0,0,7);g.fill();g.fillStyle=mix(INK,BLUE,.75);g.beginPath();g.roundRect(p-17*z,q-34*z,34*z,46*z,17*z);g.fill();g.fillStyle=CREAM;g.beginPath();g.arc(p,q-50*z,14*z,0,7);g.fill()}
+ box(5,0,1.7,1.7,2.7,sc);for(let i=0;i<6;i++){const z=.35+i*.38,on=i/6<m.load,R=(a,b,u,v)=>poly([P(a,.85,u),P(b,.85,u),P(b,.85,v),P(a,.85,v)]);R(4.32,5.68,z,z+.24);g.fillStyle='#0d0a13cc';g.fill();R(4.4,on?5.6:4.65,z+.07,z+.17);g.fillStyle=on?sc:al(sc,.3);g.fill()}
+ box(5,6,2,1.6,.5,bc);box(4.35,6,.34,.5,.45,CREAM,.5);box(5.65,6,.34,.5,.45,CREAM,.5);
+ {const a=P(4.35,6,1.02),b=P(4.35+1.42*Math.cos(m.ang),6,1.02+1.42*Math.sin(m.ang));g.lineCap='round';for(const[c,w]of[['#0d0a13',.39],[bc,.26]]){g.strokeStyle=c;g.lineWidth=w*Z;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}g.fillStyle=CREAM;g.beginPath();g.arc(...a,.12*Z,0,7);g.fill()}
+ if(m.spark<.6&&!calm){const u=m.spark/.6,[p,q]=P(5.65,6,1);g.strokeStyle=al(AMB,1-u);g.lineWidth=.07*Z*(1-u)+.5;for(let i=0;i<10;i++){const a=i*.628+.2,r=(.3+1.4*u)*Z,o=r+.5*Z*(1-u);g.beginPath();g.moveTo(p+Math.cos(a)*r,q+Math.sin(a)*r);g.lineTo(p+Math.cos(a)*o,q+Math.sin(a)*o);g.stroke()}}
+ box(10,6,2,1.7,.95,pc);{const[p,q]=P(10,6,.95),s=Z/92;g.save();g.translate(p,q);g.transform(.866,.5,-.866,.5,0,0);g.fillStyle='#0d0a13';g.beginPath();g.roundRect(-52*s,-36*s,104*s,72*s,10*s);g.fill();g.fillStyle=pc;g.fillRect(-52*s,-18*s,104*s,16*s);g.restore()}
+ if(m.on)box(5,11,1.9,1.6,.6,fc);
+ if(B[2]<0){chip(0,0,1.1,'Users',BLUE);chip(5,0,3.7,'Order Service',sc,`Thread bận ${Math.round(m.load*100)}%`)}
+ chip(5,6,1.75+.9*Math.min(1,m.ang),m.on?'Circuit Breaker':'Chưa có cầu dao',bc,m.on?(m.st=='open'?'OPEN':m.st=='half'?'HALF-OPEN':m.f?`Lỗi ${m.f}/5`:'CLOSED'):'');
+ chip(10,6,1.8,'Payment API',pc,m.up?'200 OK':'Timeout');if(m.on&&B[0]<-5)chip(5,11,1.3,'Fallback',fc,alive?'“Thử lại sau”':'Đang rảnh');
+}
+const set=(i,v)=>{const e=$(i);if(e.textContent!=v)e.textContent=v};
+function hud(){set('nOk',m.ok);set('nFb',m.fb);set('nBad',m.bad);set('nTh',Math.round(m.load*100)+'%')}
+function ctl(){$('kill').textContent=m.up?'Đánh sập Payment API':'Cứu Payment API';$('brk').textContent=m.on?'Tắt cầu dao':'Bật cầu dao';$('kill').style.borderColor=m.up?BAD:OK;$('brk').style.borderColor=AMB}
+function go(i,scroll){cur=i;const s=S[i];reset();$('ti').textContent=s.t;$('bo').innerHTML=`<p>${s.b}</p>`;$('key').textContent=s.k;$('play').hidden=i!=5;ctl();$('back').disabled=!i;$('next').innerHTML=i<5?`<span>Tiếp: ${S[i+1].n}</span><span aria-hidden="true">→</span>`:'<span>Học lại từ đầu</span>';
+ [...$('steps').children].forEach((b,k)=>{b.className=k<i?'done':'';k==i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});play(true);if(scroll)scrollTo({top:0,behavior:calm?'auto':'smooth'})}
+function play(v){paused=!v;$('pause').setAttribute('aria-label',v?'Tạm dừng':'Chạy tiếp');$('pi').setAttribute('d',v?'M8 5v14M16 5v14':'M8 5l11 7-11 7z')}
+$('steps').innerHTML=S.map((s,i)=>`<button aria-label="Bước ${i+1}: ${s.n}">${i+1}</button>`).join('');
+[...$('steps').children].forEach((b,i)=>b.onclick=()=>go(i));
+$('next').onclick=()=>go((cur+1)%6,true);$('back').onclick=()=>go(cur-1,true);$('again').onclick=()=>{reset();ctl();play(true)};$('pause').onclick=()=>play(paused);
+$('kill').onclick=()=>{m.up=m.up?0:1;ctl();if(matchMedia('(max-width:760px)').matches)scrollTo({top:0,behavior:'smooth'})};
+$('brk').onclick=()=>{m.on=m.on?0:1;m.st='closed';m.f=0;m.tm=0;ctl()};
+addEventListener('keydown',e=>{if(e.key=='ArrowRight'&&cur<5)go(cur+1);if(e.key=='ArrowLeft'&&cur)go(cur-1)});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const o=b.textContent;try{await navigator.clipboard.writeText($(b.dataset.c).textContent);b.textContent='Đã sao chép'}catch{b.textContent='Không chép được, hãy bôi đen'}setTimeout(()=>b.textContent=o,1600)});
+const fit=()=>{const r=$('stage').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);cam=null;draw(0)};
+const start=d=>{go(d&&d.cur<6?d.cur:0);const ro=new ResizeObserver(fit);ro.observe($('stage'));
+ let last=0;const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(!paused)step(dt);draw(dt);hud();requestAnimationFrame(loop)};requestAnimationFrame(loop)};
+self.__dbg={go,run:s=>{for(let i=0;i<s*30;i++)step(1/30)},get m(){return m}};
+window.claude?.hot?.snapshot(()=>({cur}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script></body></html>

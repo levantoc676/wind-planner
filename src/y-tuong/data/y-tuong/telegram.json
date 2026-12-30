@@ -1,0 +1,162 @@
+[
+  {
+    "id": "tao-bot-telegram-ca-nhan",
+    "title": "Bắt đầu: tạo bot Telegram và gửi tin nhắn đầu tiên",
+    "summary": "Bước đầu cho mọi ý tưởng bên dưới: tạo bot, lấy token và chat_id, gửi tin nhắn đầu tiên chỉ bằng 1 lệnh.",
+    "details": "**Tạo bot**\n1. Mở Telegram, chat với **@BotFather** → gõ `/newbot` → đặt tên → nhận **token** (giữ bí mật như mật khẩu).\n2. Nhắn cho bot vừa tạo một câu bất kỳ.\n3. Mở `https://api.telegram.org/bot<TOKEN>/getUpdates` → tìm `\"chat\":{\"id\": ...}` → đó là **chat_id** của bạn.\n\n**Gửi tin nhắn thử (PowerShell)**\n```powershell\n$t=\"<TOKEN>\"; $c=\"<CHAT_ID>\"\nInvoke-RestMethod \"https://api.telegram.org/bot$t/sendMessage\" -Method Post -Body @{chat_id=$c; text=\"Xin chào từ máy tính!\"}\n```\n\n**Lưu ý bảo mật**\n- Bot nhận lệnh thì phải **chỉ xử lý tin từ chat_id của mình**, bỏ qua người lạ.\n- Không commit token lên Git, để trong biến môi trường / file `.env`.\n\n**Công nghệ gợi ý:** Java – thư viện *TelegramBots*; hoặc script PowerShell / Python cho việc nhỏ.",
+    "tags": [
+      "telegram",
+      "bot",
+      "co-ban"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-ghi-y-tuong-vao-wind",
+    "title": "Nảy ra ý tưởng khi không ngồi máy tính: nhắn bot để lưu vào Wind",
+    "summary": "Nhắn ý tưởng cho bot trên điện thoại → bot tự thêm vào repo wind-ideas qua GitHub API → Vercel tự deploy. Không cần mở máy tính hay chat Claude.",
+    "details": "- Cú pháp: `/idea Tiêu đề | mô tả | #tag1 #tag2`, `/note …` (Ghi nhớ), `/exp …` (Kinh nghiệm).\n- Bot đọc `data/ideas.json` qua **GitHub Contents API**, thêm object mới, commit lên `main`.\n- Trả lời lại link bài trên web sau khi deploy.\n- Nâng cấp: gửi ý tưởng dài/lộn xộn → bot gọi **Claude API** để viết lại thành title + summary + tags đúng format.",
+    "tags": [
+      "telegram",
+      "wind",
+      "github",
+      "automation"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-nhac-viec",
+    "title": "Hay quên việc: bot nhắc đúng giờ",
+    "summary": "Nhắn \"/nhac 20:00 ra ngân hàng sao kê\" → đúng giờ bot nhắn nhắc. Đồng bộ với mục Ghi nhớ trên web Wind.",
+    "details": "- Hỗ trợ: giờ cụ thể (`20:00`), tương đối (`30p`, `2h`), lặp lại (`mỗi thứ 2 8:00`).\n- Nút bấm ngay dưới tin nhắc: **✅ Xong** (đổi trạng thái thành *Đã xong* trên web) / **⏰ Nhắc lại 10 phút**.\n- Lưu lịch nhắc trong file JSON hoặc SQLite; chạy bằng scheduler (Spring `@Scheduled` / cron).",
+    "tags": [
+      "telegram",
+      "nhac-viec",
+      "ghi-nho"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-lich-trinh-moi-sang",
+    "title": "Không nắm lịch trong ngày: nhận lịch Google Calendar mỗi sáng",
+    "summary": "7h sáng bot gửi danh sách sự kiện hôm nay lấy từ Google Calendar; sự kiện quan trọng thì nhắc thêm trước 15–30 phút.",
+    "details": "- Cách làm nhanh nhất, gần như không cần code: **Google Apps Script** đọc Calendar + gọi Telegram API, đặt trigger chạy mỗi sáng (miễn phí).\n- Sự kiện có từ khoá `[!]` trong tên → nhắc thêm trước giờ bắt đầu.\n- Là bản \"dùng tạm\" rất rẻ của ý tưởng *App hiển thị lịch trình lên màn hình iPhone*.",
+    "tags": [
+      "telegram",
+      "google-calendar",
+      "lich-trinh"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-canh-bao-may-tinh",
+    "title": "Muốn biết ai mở máy tính: bot báo ngay khi máy được đăng nhập",
+    "summary": "Mỗi lần máy được bật / đăng nhập / mở khoá, Telegram nhận ngay tin nhắn kèm thời gian (và ảnh chụp màn hình nếu muốn).",
+    "details": "- Windows **Task Scheduler**: trigger *At log on* / *On workstation unlock* / *At startup* → chạy script PowerShell gửi tin nhắn.\n- Gửi kèm ảnh chụp màn hình bằng `sendPhoto`.\n- Lệnh điều khiển từ xa (chỉ nhận từ chat_id của mình): `/lock` khoá máy, `/screenshot`, `/status` (CPU, RAM, nhiệt độ GPU).\n- Kết hợp với ý tưởng *Theo dõi ai đã dùng máy tính khi tôi đi làm* và script `pc-snapshot.bat`.",
+    "tags": [
+      "telegram",
+      "windows",
+      "bao-mat",
+      "may-tinh"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-canh-bao-he-thong",
+    "title": "Server lỗi mà không hay biết: đẩy cảnh báo Grafana / CI-CD về Telegram",
+    "summary": "Grafana alert, GitHub Actions build fail, server down… đều đẩy tin nhắn về Telegram – hợp với dự án microservices bán vé tàu Tết.",
+    "details": "- **Grafana** có sẵn *contact point* Telegram: điền token + chat_id là xong, không cần code.\n- **GitHub Actions**: thêm 1 bước gọi `sendMessage` khi job fail / deploy xong.\n- **Spring Boot**: gửi tin khi có exception nghiêm trọng, hoặc tóm tắt kết quả load test k6 sau mỗi lần chạy.\n- Tạo **group riêng** cho cảnh báo để không lẫn với tin nhắn cá nhân.",
+    "tags": [
+      "telegram",
+      "devops",
+      "grafana",
+      "ci-cd"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-theo-doi-gia",
+    "title": "Canh giá, săn vé mất thời gian: bot báo khi giá thay đổi",
+    "summary": "Bot kiểm tra định kỳ một trang hoặc API (giá vàng, tỷ giá, giá vé máy bay/tàu, hàng giảm giá…) và chỉ nhắn khi có thay đổi hoặc chạm ngưỡng.",
+    "details": "- Lệnh: `/theodoi <url> <điều kiện>`, ví dụ báo khi giá < 2 triệu.\n- Chỉ gửi khi **giá trị thay đổi** để không bị spam.\n- Ưu tiên nguồn có API chính thức; với website thì đọc nhẹ nhàng, không gửi request quá dày.",
+    "tags": [
+      "telegram",
+      "gia",
+      "san-ve"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-ghi-chi-tieu",
+    "title": "Không nhớ tiền đi đâu: ghi chi tiêu bằng một tin nhắn",
+    "summary": "Nhắn \"50k cafe\" → bot lưu vào Google Sheet theo ngày và nhóm; cuối tháng gửi báo cáo tổng chi theo nhóm.",
+    "details": "- Tự hiểu cú pháp: `50k`, `1tr2`, `1.200.000`; nhóm đoán theo từ khoá (cafe → Ăn uống).\n- `/thang` xem tổng chi tháng này, `/xoa` xoá dòng vừa nhập.\n- Lưu bằng **Google Apps Script** (gắn với Sheet) hoặc Google Sheets API.",
+    "tags": [
+      "telegram",
+      "chi-tieu",
+      "google-sheets"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-so-mung-cuoi",
+    "title": "Quên đã mừng cưới ai bao nhiêu: sổ mừng cưới qua Telegram",
+    "summary": "Nhắn \"+500k Nam – đám cưới 12/2026\" → bot ghi vào file danh sách bạn bè; hỏi \"/da-mung Nam\" để xem lịch sử mừng cưới với người đó.",
+    "details": "- Ghi vào cùng nơi với file `DanhSachBanBe` (nên chuyển sang Google Sheet để bot ghi được).\n- Hai chiều: **mình mừng** và **được mừng**.\n- Nối với ý tưởng *Lấy thông tin bạn bè Facebook…* và việc sao kê ngân hàng ở mục Ghi nhớ.",
+    "tags": [
+      "telegram",
+      "dam-cuoi",
+      "excel"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-tro-ly-claude",
+    "title": "Cần hỏi AI nhanh trên điện thoại: trợ lý Claude trong Telegram",
+    "summary": "Bot gọi Claude API: hỏi nhanh, tóm tắt link/bài viết, dịch, giải thích lỗi code ngay trên điện thoại – kèm bộ prompt mẫu của riêng mình.",
+    "details": "- Lệnh có sẵn prompt: `/tomtat <link>`, `/dich`, `/giaithich` (dán log lỗi), `/viet` (soạn tin nhắn/email).\n- Gửi ảnh chụp màn hình lỗi → Claude đọc và giải thích.\n- Lưu lại các prompt hay dùng thành lệnh → vừa dùng vừa luyện **prompting**.\n- Đặt giới hạn số lần gọi/ngày để kiểm soát chi phí API.",
+    "tags": [
+      "telegram",
+      "claude",
+      "ai",
+      "prompting"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "bot-luu-link-doc-sau",
+    "title": "Lưu link rồi quên đọc: bot lưu, tóm tắt và nhắc đọc",
+    "summary": "Forward link/bài viết cho bot → lưu vào danh sách đọc sau, tự tóm tắt 3 dòng; tối Chủ nhật gửi lại những bài chưa đọc.",
+    "details": "- Tự gắn tag theo nội dung (k8s, java, ai…), lệnh `/doc k8s` lấy ra bài theo chủ đề.\n- Bài hay có thể đẩy thẳng vào mục **Study** trên web Wind.",
+    "tags": [
+      "telegram",
+      "doc-sau",
+      "hoc-tap"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  },
+  {
+    "id": "telegram-lam-kho-backup",
+    "title": "Cần chỗ cất backup miễn phí: dùng channel Telegram riêng",
+    "summary": "Script tự gửi file backup (kết quả pc-snapshot, file Excel quan trọng, database dump nhỏ) vào một channel riêng tư – có lịch sử, xem được trên mọi thiết bị.",
+    "details": "- Tạo **channel private**, thêm bot làm admin, script dùng `sendDocument`.\n- Giới hạn: bot gửi file tối đa **50 MB** → nén/chia nhỏ file lớn.\n- Chỉ dùng cho bản sao **phụ**; file nhạy cảm nên nén có mật khẩu trước khi gửi.",
+    "tags": [
+      "telegram",
+      "backup",
+      "script"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "id": "nhan-vat-3d-thang",
+    "title": "Mỗi dự án phải làm hình riêng, tốn công: tạo một nhân vật 3D \"Thắng\" dùng lại cho video, game và web",
+    "summary": "Dựng một nhân vật 3D theo quy trình Gemini → Tripo/Meshy → Blender + Claude Code → GLB. Thử với video TikTok học tập 30 giây trước, có hiệu quả mới đưa vào Gia Sư Phiêu Lưu và web System Design.",
+    "bodyFile": "content/y-tuong/nhan-vat-3d-thang.md",
+    "tags": [
+      "3d",
+      "blender",
+      "nhan-vat",
+      "gemini",
+      "claude-code",
+      "tiktok",
+      "game"
+    ],
+    "status": "new",
+    "created": "2026-12-29"
+  }
+]

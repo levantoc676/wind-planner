@@ -1,0 +1,20 @@
+.lg{display:grid;gap:10px}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lh h3{display:flex;align-items:center;gap:10px}
+.lh button{flex:none;font-size:14px;padding:6px 14px}
+.qw{position:relative}
+.qw .q summary{padding-right:80px}
+.cp{position:absolute;top:5px;right:6px;width:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:none;color:var(--soft)}
+.cp:hover{color:var(--accent)}
+.cp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.i-ok,.ok .i-copy{display:none}.ok .i-ok{display:inline}
+.cp.ok{color:#fff;background:var(--accent)}
+#lall:disabled{opacity:.5;cursor:default}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);background:var(--ink);color:#fff;padding:10px 20px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:9;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast{width:max-content;max-width:min(90vw,460px)}
+/* nút copy trong lịch học */
+#topics .cp{position:static;flex:none;min-height:44px}
+#topics .ir .cp{width:40px}
+#topics .ir .ck{min-width:48px}
+#topics h3 .cp{margin:-8px 0}

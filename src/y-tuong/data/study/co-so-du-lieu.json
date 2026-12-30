@@ -1,0 +1,18 @@
+[
+  {
+    "id": "hoc-sql-index-tree",
+    "title": "Học kỹ về SQL, Index, cấu trúc các loại Tree: lộ trình kèm lab Index để hiểu rõ",
+    "summary": "Học kỹ về SQL, Index và cấu trúc các loại Tree (BST, AVL/Red-Black, B-Tree, B+Tree, LSM, Hash…). Có các lab Index trên PostgreSQL với bảng 1 triệu dòng để tự đo bằng EXPLAIN ANALYZE.",
+    "bodyFile": "content/study/hoc-sql-index-tree.md",
+    "tags": [
+      "sql",
+      "index",
+      "b-tree",
+      "database",
+      "postgresql",
+      "lab"
+    ],
+    "status": "new",
+    "created": "2026-11-26"
+  }
+]

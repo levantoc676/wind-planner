@@ -1,0 +1,27 @@
+[
+  {
+    "id": "ghim-huong-dan-claude-vao-doc",
+    "title": "Hướng dẫn nhiều bước bị trôi trong chat: ghim vào doc để khỏi scroll",
+    "summary": "Khi Claude hướng dẫn 10 bước, làm đến step 5 bị lỗi, hỏi qua lại mãi mới sửa xong, rồi phải scroll lên tìm step 6. Cách giải quyết: bảo Claude đưa toàn bộ hướng dẫn vào một doc nằm cạnh chat (checklist tiến độ, chi tiết từng bước, ghi chú lỗi). Claude tự cập nhật doc mỗi khi tôi báo xong một bước.",
+    "bodyFile": "content/y-tuong/ghim-huong-dan-claude-vao-doc.md",
+    "tags": [
+      "claude",
+      "prompting"
+    ],
+    "created": "2026-11-21"
+  },
+  {
+    "id": "noi-claude-pro-vao-app-gen-video-2-tai-khoan",
+    "title": "Muốn nối Claude vào app gen video mà không tốn tiền API: dùng claude -p với gói Pro, 2 tài khoản",
+    "summary": "App gọi lệnh claude -p (Claude Code đăng nhập bằng gói Pro) nên trừ vào quota Pro, không tính tiền API. Mỗi tài khoản login vào một thư mục CLAUDE_CONFIG_DIR riêng, hết quota thì đổi tài khoản bằng tay trong config.",
+    "bodyFile": "content/kinh-nghiem/noi-claude-pro-vao-app-gen-video-2-tai-khoan.md",
+    "tags": [
+      "claude",
+      "claude-code",
+      "tiktok",
+      "video",
+      "java"
+    ],
+    "created": "2026-12-06"
+  }
+]

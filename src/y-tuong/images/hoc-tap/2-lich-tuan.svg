@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" font-family="Segoe UI, Roboto, 'Noto Sans', system-ui, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker>
+  </defs>
+  <rect width="800" height="470" rx="12" fill="#0b1220"/>
+  <text x="24" y="38" fill="#e2e8f0" font-size="18" font-weight="700">Lịch tu luyện tuần này</text>
+  <text x="776" y="38" fill="#94a3b8" font-size="12" text-anchor="end">Giới hạn mỗi tối: 3 giờ</text>
+
+  <!-- columns: x = 24 + i*108, width 100 -->
+  <g font-size="12" fill="#94a3b8" text-anchor="middle">
+    <text x="74" y="70">T2 · 16/11</text><text x="182" y="70">T3 · 17/11</text><text x="290" y="70">T4 · 18/11</text>
+    <text x="398" y="70" fill="#7dd3fc" font-weight="700">T5 · 19/11 (nay)</text>
+    <text x="506" y="70">T6 · 20/11</text><text x="614" y="70">T7 · 21/11</text><text x="722" y="70">CN · 22/11</text>
+  </g>
+  <g fill="#111a2e" stroke="#1e293b">
+    <rect x="24" y="80" width="100" height="300" rx="8"/><rect x="132" y="80" width="100" height="300" rx="8"/>
+    <rect x="240" y="80" width="100" height="300" rx="8"/><rect x="348" y="80" width="100" height="300" rx="8" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="456" y="80" width="100" height="300" rx="8"/><rect x="564" y="80" width="100" height="300" rx="8"/>
+    <rect x="672" y="80" width="100" height="300" rx="8"/>
+  </g>
+
+  <g font-size="11">
+    <!-- T2 done -->
+    <rect x="30" y="88" width="88" height="54" rx="6" fill="#14532d"/><text x="36" y="106" fill="#bbf7d0">✓ k8s: Pod</text><text x="36" y="124" fill="#86efac">60p</text>
+    <rect x="30" y="148" width="88" height="44" rx="6" fill="#14532d"/><text x="36" y="166" fill="#bbf7d0">✓ k6: cài đặt</text><text x="36" y="182" fill="#86efac">30p</text>
+    <!-- T3 done -->
+    <rect x="138" y="88" width="88" height="54" rx="6" fill="#14532d"/><text x="144" y="106" fill="#bbf7d0">✓ k6: script</text><text x="144" y="124" fill="#86efac">60p</text>
+    <rect x="138" y="148" width="88" height="54" rx="6" fill="#14532d"/><text x="144" y="166" fill="#bbf7d0">✓ Bruno: cài</text><text x="144" y="184" fill="#86efac">45p</text>
+    <!-- T4 failed -->
+    <rect x="246" y="88" width="88" height="54" rx="6" fill="#14532d"/><text x="252" y="106" fill="#bbf7d0">✓ k8s: Service</text><text x="252" y="124" fill="#86efac">60p</text>
+    <rect x="246" y="148" width="88" height="62" rx="6" fill="#450a0a" stroke="#ef4444"/><text x="252" y="166" fill="#fecaca">✗ k6: stress</text><text x="252" y="184" fill="#fca5a5">45p</text><text x="252" y="200" fill="#f87171">thất bại</text>
+    <!-- carry arrow -->
+    <path d="M334 168 C 346 168, 340 116, 352 116" fill="none" stroke="#ef4444" stroke-width="2" marker-end="url(#arr)"/>
+    <!-- T5 today -->
+    <rect x="354" y="88" width="88" height="54" rx="6" fill="#3b0d14" stroke="#ef4444"/><text x="360" y="106" fill="#fecaca">↪ k6: stress</text><text x="360" y="124" fill="#fca5a5">45p · dồn</text>
+    <rect x="354" y="148" width="88" height="54" rx="6" fill="#0c4a6e"/><text x="360" y="166" fill="#e0f2fe">Bruno: token</text><text x="360" y="184" fill="#7dd3fc">60p</text>
+    <rect x="354" y="208" width="88" height="54" rx="6" fill="#0c4a6e"/><text x="360" y="226" fill="#e0f2fe">SysDesign</text><text x="360" y="244" fill="#7dd3fc">45p</text>
+    <text x="398" y="292" fill="#e2e8f0" text-anchor="middle" font-size="12">2h30 / 3h</text>
+    <rect x="360" y="300" width="76" height="6" rx="3" fill="#1e293b"/><rect x="360" y="300" width="63" height="6" rx="3" fill="#38bdf8"/>
+    <!-- T6 -->
+    <rect x="462" y="88" width="88" height="54" rx="6" fill="#1e293b"/><text x="468" y="106" fill="#cbd5e1">k8s: Deploy</text><text x="468" y="124" fill="#94a3b8">90p</text>
+    <rect x="462" y="148" width="88" height="54" rx="6" fill="#1e293b"/><text x="468" y="166" fill="#cbd5e1">Bruno: test</text><text x="468" y="184" fill="#94a3b8">60p</text>
+    <!-- T7 rest -->
+    <text x="614" y="130" fill="#64748b" text-anchor="middle" font-size="12">🌙 Nghỉ</text>
+    <text x="614" y="148" fill="#64748b" text-anchor="middle">(bế quan)</text>
+    <!-- CN -->
+    <rect x="678" y="88" width="88" height="54" rx="6" fill="#1e293b"/><text x="684" y="106" fill="#cbd5e1">Ôn tuần</text><text x="684" y="124" fill="#94a3b8">60p</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="12">
+    <rect x="24" y="404" width="14" height="14" rx="3" fill="#14532d"/><text x="44" y="416" fill="#cbd5e1">Hoàn thành</text>
+    <rect x="134" y="404" width="14" height="14" rx="3" fill="#450a0a" stroke="#ef4444"/><text x="154" y="416" fill="#cbd5e1">Thất bại (báo đỏ)</text>
+    <rect x="284" y="404" width="14" height="14" rx="3" fill="#3b0d14" stroke="#ef4444"/><text x="304" y="416" fill="#cbd5e1">↪ Dồn sang hôm sau</text>
+    <rect x="444" y="404" width="14" height="14" rx="3" fill="#0c4a6e"/><text x="464" y="416" fill="#cbd5e1">Hôm nay</text>
+    <rect x="534" y="404" width="14" height="14" rx="3" fill="#1e293b"/><text x="554" y="416" fill="#cbd5e1">Sắp tới</text>
+  </g>
+  <text x="24" y="448" fill="#fbbf24" font-size="12">Nếu dồn làm tối nay vượt 3 giờ → Hệ thống đề xuất lùi phần dư sang ngày trống gần nhất.</text>
+</svg>

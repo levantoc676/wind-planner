@@ -142,7 +142,7 @@
     return r.data;
   }
   let saveTimer;
-  function save() { reconcileStudy(); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); driveSoon(); ivSoon(); }
+  function save() { reconcileStudy(); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 200); driveSoon(); ivSoon(); Gop.javaDoi(); }
   // Trả về true nếu đã lưu xong
   let settingsJSON = null;
   async function persist() {
@@ -169,7 +169,7 @@
 
   // ---------- Trạng thái giao diện ----------
   const UI = {
-    view: "plan",
+    view: "home",
     month: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
     noteId: null, noteQuery: "", moneyMonth: today().slice(0, 7),
     history: [], // ngăn xếp để quay lại đúng chỗ trước khi vào
@@ -315,7 +315,9 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   function render() {
     document.documentElement.dataset.theme = S.settings.theme;
     applyBg();
-    document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === UI.view));
+    document.querySelectorAll(".nav button, #duoi button").forEach(b => b.classList.toggle("active", b.dataset.view === UI.view || (b.dataset.view === "hub" && !["home", "plan", "news", "ideas"].includes(UI.view))));
+    Gop.doiMau();
+    if (Gop.hien(UI.view)) { renderedView = UI.view; saveUIState(); return; }
     updateUserChip();
     let keep = {};
     main.querySelectorAll("[data-keep-scroll]").forEach(el => keep[el.dataset.keepScroll] = el.scrollTop);
@@ -329,7 +331,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const anchor = !firstPlan && UI.view === "plan" ? UI.planAnchor : null;
     renderedView = UI.view;
     main.classList.remove("fm-work", "fm-break");
-    ({ plan: renderPlan, notes: renderNotes, habits: renderHabits, study: renderStudy, focus: renderFocus, money: renderMoney, archive: renderArchive, settings: renderSettings, accounts: renderAccounts })[UI.view]();
+    ({ home: Gop.home, news: Gop.news, hub: Gop.hub, plan: renderPlan, notes: renderNotes, habits: renderHabits, study: renderStudy, focus: renderFocus, money: renderMoney, archive: renderArchive, settings: renderSettings, accounts: renderAccounts })[UI.view]();
     updateSyncUI();
     main.querySelectorAll("[data-keep-scroll]").forEach(el => { if (keep[el.dataset.keepScroll] != null) el.scrollTop = keep[el.dataset.keepScroll]; });
     // Lần đầu mở Kế hoạch: tự chọn và cuộn tới hôm nay
@@ -366,7 +368,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   function restoreUIState() {
     try {
       const u = JSON.parse(sessionStorage.getItem(UIKEY) || "null"); if (!u) return;
-      Object.assign(UI, { view: u.view || "plan", month: new Date(u.month || UI.month), planAnchor: u.planAnchor || null });
+      Object.assign(UI, { view: u.view || "home", month: new Date(u.month || UI.month), planAnchor: u.planAnchor || null });
       if (u.view === "plan" && u.planAnchor) viewScroll.plan = {}; // không tự nhảy về hôm nay
     } catch (e) { /* bỏ qua */ }
   }
@@ -376,6 +378,29 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
   // Event delegation: mọi nút có data-act
   const actions = {};
+  // ---------- Web gộp: Hôm nay, Tin tức và khung các trang con (gop.js) ----------
+  const banGo = () => $("#modalRoot").children.length || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  const Gop = window.WindGop({
+    main, esc, today, vnDate, switchView, save, render, toast, isTauri, state: () => S, view: () => UI.view, veLai: () => { if (S && !banGo()) render(); },
+    icon: v => (document.querySelector(`.sidebar [data-view="${v}"] svg`) || { outerHTML: "" }).outerHTML,
+    ivDir: () => ivDir(), get prog() { return IV.prog; },
+    // Việc hôm nay theo giờ: buổi học và việc trong Planner (buổi học đã nối với việc thì chỉ hiện một lần)
+    viecHomNay: () => {
+      const td = today(), t = tasksOn(td), co = new Set(t.map(x => x.id));
+      const mo = s => s && s.courseId === Core.IV_COURSE ? "java|#lich" : s ? "study" : "plan";
+      const buoi = S.sessions.filter(s => s.date === td && !(s.taskId && co.has(s.taskId)));
+      return [...buoi.map(s => ({ id: "s:" + s.id, ten: s.what, phu: [(S.courses.find(c => c.id === s.courseId) || {}).title, ivProg(s), s.time].filter(Boolean).join(" · "), xong: !!s.done, mo: mo(s), gio: s.time })),
+        ...t.map(x => { const s = x.sessionId && sessionOf(x.sessionId); return { id: "t:" + x.id, ten: x.title, phu: [x.time, s && ivProg(s)].filter(Boolean).join(" · ") || "Trong Planner", xong: isDone(x, td), mo: mo(s), gio: x.time }; })]
+        .sort((a, b) => (a.gio || "99").localeCompare(b.gio || "99"));
+    },
+    tickViec: id => {
+      const k = id.slice(2);
+      if (id[0] === "t") { const t = findTask(k); if (t) toggleDone(t, today()); }
+      else { const s = sessionOf(k); if (s) { s.done = !s.done; s.doneAt = s.done ? Date.now() : null; Core.touch(s); save(); render(); } }
+      Gop.javaDoi();
+    },
+  });
+  Object.assign(actions, Gop.act, { addTask: () => taskModal(null, today()) });
   main.addEventListener("click", e => {
     const el = e.target.closest("[data-act]");
     if (!el || !main.contains(el)) return;
@@ -762,7 +787,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     if (!UI.noteId || !S.notes.find(n => n.id === UI.noteId)) UI.noteId = notes[0] && notes[0].id;
     const cur = S.notes.find(n => n.id === UI.noteId);
     main.innerHTML = `
-      <div class="page-head"><h1>Notes</h1><div class="sub">${S.notes.length} ghi chú</div><div class="spacer"></div><button class="btn primary" data-act="newNote">+ Ghi chú mới</button></div>
+      <div class="page-head"><h1>Ghi chú</h1><div class="sub">${S.notes.length} ghi chú</div><div class="spacer"></div><button class="btn primary" data-act="newNote">+ Ghi chú mới</button></div>
       <div class="notes">
         <div class="panel note-list">
           <input class="input" id="noteSearch" placeholder="Tìm ghi chú…" value="${esc(UI.noteQuery)}" style="margin-bottom:10px"/>
@@ -863,7 +888,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const sumD = stats.reduce((a, [, s]) => a + s.done, 0), sumT = stats.reduce((a, [, s]) => a + s.total, 0);
     const mDays = monthDays(ym), maxN = Math.max(1, S.habits.length);
     main.innerHTML = `
-      <div class="page-head"><h1>Habits</h1><div class="sub">${dayLabel(td)}, ${short(td)} · hôm nay ${doneToday}/${S.habits.length} xong · mỗi ngày tiến một chút là đủ rồi</div><div class="spacer"></div><button class="btn primary" data-act="newHabit">+ Thói quen mới</button></div>
+      <div class="page-head"><h1>Thói quen</h1><div class="sub">${dayLabel(td)}, ${short(td)} · hôm nay ${doneToday}/${S.habits.length} xong · mỗi ngày tiến một chút là đủ rồi</div><div class="spacer"></div><button class="btn primary" data-act="newHabit">+ Thói quen mới</button></div>
       <div class="scroll hpage" style="flex:1">
         <div class="panel hmain">
           <div class="hbar">
@@ -1133,7 +1158,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const sub = tab === "goals" ? `${S.goals.length} mục tiêu` : `${S.courses.length} môn · ${active} đang học · ${left ? `${left} buổi hôm nay` : "hôm nay xong rồi"}`;
     const tabs = [["today", "Hôm nay"], ["courses", "Môn học"], ["goals", "Mục tiêu"]];
     main.innerHTML = `
-      <div class="page-head"><h1>Study &amp; Goals</h1><div class="sub">${sub}</div><div class="spacer"></div>
+      <div class="page-head"><h1>Lộ trình học</h1><div class="sub">${sub}</div><div class="spacer"></div>
         <div class="seg">${tabs.map(([k, v]) => `<button class="${tab === k ? "on" : ""}" data-act="studyTab" data-v="${k}">${v}</button>`).join("")}</div>
         ${tab === "goals" ? `<button class="btn primary" data-act="newGoal">+ Mục tiêu</button>` : `<div class="row" style="gap:10px"><button class="btn" data-act="studyCfg">Lịch học</button><button class="btn primary" data-act="newCourse">+ Môn học</button></div>`}</div>
       <div class="scroll" style="flex:1" data-keep-scroll="study-${tab}">
@@ -1558,7 +1583,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const curMins = cur ? S.focus.sessions.filter(s => s.taskId === cur.id).reduce((a, s) => a + s.minutes, 0) : 0;
     main.classList.add(Focus.mode === "work" ? "fm-work" : "fm-break");
     main.innerHTML = `
-      <div class="page-head">${backBtn()}<h1>Focus</h1><div class="sub">Pomodoro ${Focus.len.work}/${Focus.len.break} phút · nghỉ dài ${Focus.len.long} phút sau ${Focus.every} phiên</div></div>
+      <div class="page-head">${backBtn()}<h1>Tập trung</h1><div class="sub">Pomodoro ${Focus.len.work}/${Focus.len.break} phút · nghỉ dài ${Focus.len.long} phút sau ${Focus.every} phiên</div></div>
       <div class="focus">
         <div class="panel timer">
           ${cur ? `<div class="focus-task ${isDone(cur, td) ? "done" : ""} ${Focus.running && Focus.mode === "work" ? "live" : ""}">
@@ -1667,7 +1692,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     const [y, m] = mo.split("-").map(Number);
     const filterCats = UI.moneyType === "all" ? ["out", "in"].flatMap(t => catsOf(t).map(c => [c, `${TYPES[t]} · ${c.name}`])) : catsOf(UI.moneyType).map(c => [c, c.name]);
     main.innerHTML = `
-      <div class="page-head"><h1>Expenses</h1><div class="sub">Tháng ${m}/${y}</div><div class="spacer"></div>
+      <div class="page-head"><h1>Chi tiêu</h1><div class="sub">Tháng ${m}/${y}</div><div class="spacer"></div>
         <button class="btn" data-act="mCats">Nhóm</button><button class="btn" data-act="mCsv">Nhập / xuất CSV</button>
         <div class="mnav"><button class="icon-btn" data-act="mMonth" data-v="-1" title="Tháng trước">‹</button><input class="input" type="month" id="mMonth" value="${mo}" style="width:auto"/><button class="icon-btn" data-act="mMonth" data-v="1" title="Tháng sau">›</button></div></div>
       <div class="money">
@@ -1887,7 +1912,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   function renderArchive() {
     const done = S.tasks.filter(t => t.repeat === "none" && t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
     main.innerHTML = `
-      <div class="page-head"><h1>Archive</h1><div class="sub">${done.length} việc đã hoàn thành</div><div class="spacer"></div>${done.length ? `<button class="btn danger" data-act="clearDone">Xoá tất cả</button>` : ""}</div>
+      <div class="page-head"><h1>Lưu trữ</h1><div class="sub">${done.length} việc đã hoàn thành</div><div class="spacer"></div>${done.length ? `<button class="btn danger" data-act="clearDone">Xoá tất cả</button>` : ""}</div>
       <div class="scroll" style="flex:1;max-width:900px"><div class="cards">
         ${done.map(t => `<div class="card is-done"><button class="check done" data-act="done" data-id="${t.id}" data-ds="${t.date || ""}" title="Khôi phục">✓</button>
           <div class="body"><h3>${esc(t.title)}</h3><div class="meta">${esc(metaLine(t, t.date))}${t.doneAt ? " · xong lúc " + new Date(t.doneAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : ""}</div></div>
@@ -1935,7 +1960,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   const setTab = () => { const t = localStorage.getItem(SET_TAB_KEY); return SET_GROUPS.some(g => g[0] === t) ? t : "general"; };
   const row = (title, sub, control = "", attrs = "") => `<div class="panel setting" ${attrs}><div class="t"><b>${title}</b><small>${sub}</small></div>${control}</div>`;
   const SHORTCUTS = [
-    ["N", "Thêm việc"], ["Ctrl + K", "Thêm nhanh trong Kế hoạch"], ["1 … 6", "Chuyển trang: Kế hoạch, Ghi chú, Thói quen, Học tập, Tập trung, Chi tiêu"],
+    ["N", "Thêm việc"], ["Ctrl + K", "Thêm nhanh trong Kế hoạch"], ["1 … 9", "Chuyển trang: Hôm nay, Planner, Tin tức, Ý tưởng, Phỏng vấn Java, System Design, Lộ trình học, Ghi chú, Thói quen"],
     ["Ctrl + J", "Tạo việc bằng AI"], ["Alt + ←", "Quay lại màn hình trước"], ["Esc", "Đóng hộp thoại"], ["Ctrl + Enter", "Lưu ô Ghi nhanh thành ghi chú"],
   ];
   const kbd = s => s.split(" ").map(p => /^[+…]$/.test(p) ? `<span class="muted">${p}</span>` : `<kbd>${esc(p)}</kbd>`).join(" ");
@@ -2009,7 +2034,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   function renderSettings() {
     const tab = setTab();
     main.innerHTML = `
-      <div class="page-head"><h1>Settings</h1></div>
+      <div class="page-head"><h1>Cài đặt</h1></div>
       <div class="set-wrap">
         <nav class="panel set-nav">${SET_GROUPS.map(([k, v]) => `<button class="${k === tab ? "on" : ""}" data-act="setTab" data-v="${k}">${v}</button>`).join("")}</nav>
         <div class="scroll" data-keep-scroll="set-${tab}"><div class="settings">
@@ -2924,7 +2949,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   function renderAccounts() {
     const g = S.google, ready = !!(gCid() && gSec());
     main.innerHTML = `
-      <div class="page-head"><h1>Account</h1><div class="sub">Kết nối Google để đồng bộ hai chiều với Google Calendar</div><div class="spacer"></div>
+      <div class="page-head"><h1>Tài khoản</h1><div class="sub">Kết nối Google để đồng bộ hai chiều với Google Calendar</div><div class="spacer"></div>
         ${g.accounts.length ? `<button class="btn" data-act="gSync" ${G.busy ? "disabled" : ""}>${G.busy ? "⟳ Đang đồng bộ…" : "↻ Đồng bộ ngay"}</button>` : ""}
         <button class="btn primary" data-act="gConnect" ${!isTauri() || !ready || G.connecting ? "disabled" : ""}>${G.connecting ? "Đang chờ đăng nhập…" : g.accounts.length ? "+ Thêm tài khoản Google" : "Đăng nhập bằng Google"}</button></div>
       <div class="scroll" style="flex:1"><div class="settings" style="max-width:860px">
@@ -3326,7 +3351,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
 
   // ---------- Sidebar & phím tắt ----------
-  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => { closeUserMenu(); switchView(b.dataset.view); }));
+  document.querySelectorAll(".nav button, #duoi button").forEach(b => b.addEventListener("click", () => { closeUserMenu(); switchView(b.dataset.view); }));
   const userMenu = $("#userMenu"), userChip = $("#userChip");
   function closeUserMenu() { userMenu.hidden = true; userChip.setAttribute("aria-expanded", "false"); }
   userChip.addEventListener("click", () => { userMenu.hidden = !userMenu.hidden; userChip.setAttribute("aria-expanded", String(!userMenu.hidden)); });
@@ -3350,8 +3375,8 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     if (e.altKey && e.key === "ArrowLeft" && UI.history.length) { e.preventDefault(); return goBack(); }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || $("#modalRoot").children.length) return;
     if (e.key === "n" || e.key === "N") { e.preventDefault(); taskModal(null, today()); }
-    const views = ["plan", "notes", "habits", "study", "focus", "money"];
-    if (/^[1-6]$/.test(e.key)) switchView(views[+e.key - 1]);
+    const views = ["home", "plan", "news", "ideas", "java", "sd", "study", "notes", "habits"];
+    if (/^[1-9]$/.test(e.key)) switchView(views[+e.key - 1]);
   });
 
   // Tự làm mới khi qua ngày mới
@@ -3378,6 +3403,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     if (cleaned) setTimeout(() => toast("Đã dọn việc mẫu", `${cleaned} việc mẫu đã được xoá (cả bản trên Google Calendar)`), 800);
     if (isTauri()) persist();
     render();
+    Gop.batDau();
     checkReminders();
     if (S.settings.notify) askNotifyPermission();
     setupAutostart();
@@ -3391,5 +3417,5 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
       setInterval(maybeAskUpdate, 30000);
     }
   })();
-  window.WindPlanner = { state: () => S };
+  window.WindPlanner = { state: () => S, javaDoi: () => Gop.javaDoi() };
 })();

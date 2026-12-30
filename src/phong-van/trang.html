@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ôn phỏng vấn Java</title>
+<meta name="claude:search" content="Trang ôn tập phỏng vấn Java middle từ 24/12/2026 đến 7/1/2027: lịch học từng ngày, đánh dấu tiến độ từng câu, bộ câu hỏi có đáp án dạng flashcard, phỏng vấn thử có đồng hồ và chỗ viết chuyện dự án theo STAR. Giao diện sổ tay màu hồng, có lịch tháng và đổi được màu. Java interview study planner, flashcards, mock interview.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 10h13v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z' fill='%23f9c6cb' stroke='%23c1272d' stroke-width='1.6'/%3E%3Cpath d='M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 7V4M12.500 7V4' fill='none' stroke='%23c1272d' stroke-width='1.600' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/schedule.css">
+<link rel="stylesheet" href="css/questions.css">
+<link rel="stylesheet" href="css/mock.css">
+<link rel="stylesheet" href="css/project.css">
+<link rel="stylesheet" href="css/copy.css">
+<link rel="stylesheet" href="css/review.css">
+<link rel="stylesheet" href="css/tomato.css">
+<link rel="stylesheet" href="../nhung.css">
+<script>try{document.documentElement.dataset.theme='la';document.documentElement.dataset.mini='0';document.documentElement.classList.add('w-java')}catch(e){}</script>
+</head>
+<body>
+<div id="app">
+<aside>
+  <div id="brand"><span data-i="cup"></span><span class="lb">Ôn phỏng vấn Java</span><button id="fold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6L8.500 12l6 6"/></svg></button></div>
+  <div id="side">
+    <p id="month">Tháng 12/2026 - 1/2027</p>
+    <div id="cal"></div>
+    <div id="colors" role="group" aria-label="Màu giao diện"></div>
+    <button id="gosync"><span data-i="box"></span>Đồng bộ dữ liệu</button>
+  </div>
+  <nav aria-label="Các phần">
+    <a href="#lich" title="Lịch học"><span data-i="cal"></span><span class="lb">Lịch học</span></a>
+    <a href="#cauhoi" title="Câu hỏi"><span data-i="chat"></span><span class="lb">Câu hỏi</span></a>
+    <a href="#thu" title="Phỏng vấn thử"><span data-i="mic"></span><span class="lb lg-only">Phỏng vấn thử</span><span class="sm-only">Thi thử</span></a>
+    <a href="#danhgia" title="Đánh giá"><span data-i="star"></span><span class="lb">Đánh giá</span></a>
+    <a href="#duan" title="Kể dự án"><span data-i="note"></span><span class="lb">Kể dự án</span></a>
+  </nav>
+  <div id="tomato"></div>
+</aside>
+
+<main>
+<section id="v-lich">
+  <header><h1>Mỗi ngày một chút</h1><p class="soft" id="left"></p></header>
+  <div id="stats">
+    <div class="card stat"><span id="ring"><b id="pct"></b></span><p><b>Kiến thức</b><span id="n1"></span></p></div>
+    <div class="card stat"><span data-i="star"></span><p><b id="n3"></b><span>Câu đã tự chấm</span></p></div>
+    <div class="card stat"><span data-i="clock"></span><p><b id="nleft"></b><span id="nleft2"></span></p></div>
+  </div>
+  <div class="card" id="remind" hidden></div>
+  <div id="dayhead"><div id="step"><button id="prev" aria-label="Ngày trước">‹</button><button id="next" aria-label="Ngày sau">›</button></div><div><h2 id="dayname"></h2><p class="soft" id="daysum"></p></div><p id="saved" class="soft" role="status"></p></div>
+  <div id="topics"></div>
+  <div id="charts">
+    <div class="card"><h3><span data-i="plant"></span>Tiến độ từng ngày</h3><div id="b1"></div></div>
+    <div class="card"><h3><span data-i="star"></span>Câu hỏi theo chủ đề</h3><div id="tp" class="tp"></div></div>
+    <div class="card" id="sync"></div>
+  </div>
+</section>
+
+<section id="v-cauhoi" hidden>
+  <header><h1>Câu hỏi</h1><p class="soft">Trả lời thành tiếng trước, rồi mới mở đáp án</p></header>
+  <div class="row card" id="filters">
+    <input type="search" id="find" placeholder="Tìm câu hỏi, ví dụ: index" aria-label="Tìm câu hỏi">
+    <select id="ftopic" aria-label="Chủ đề"></select>
+    <select id="frate" aria-label="Mức độ"><option value="">Mọi mức độ</option><option value="0">Chưa chấm</option><option value="1">Không biết</option><option value="2">Ấp úng</option><option value="3">Tốt</option><option value="x">Thi sai, cần ôn</option></select>
+    <label class="opt"><input type="checkbox" id="fhot">Chỉ câu hay hỏi</label>
+    <label class="opt"><input type="checkbox" id="fstar"><span>Câu hay đã đánh dấu (<span id="nstar">0</span>)</span></label>
+    <button class="main" id="lall" data-copy="all">Copy tất cả</button>
+  </div>
+  <p class="soft" id="qcount" role="status"></p>
+  <div id="qs"></div>
+</section>
+
+<section id="v-thu" hidden>
+  <header><h1>Phỏng vấn thử</h1><p class="soft">Nói hoặc gõ câu trả lời, nộp bài rồi nhờ AI chấm. Mỗi câu nên trong 2 phút.</p></header>
+  <div class="card" id="mock"></div>
+</section>
+
+<section id="v-danhgia" hidden>
+  <header><h1>Đánh giá</h1><p class="soft">Mỗi bài phỏng vấn thử bạn nộp đều được lưu ở đây</p></header>
+  <div id="rstats"></div>
+  <h2>Các bài đã thi</h2>
+  <p class="soft" id="rhelp">Chọn một bài, copy prompt cho AI chấm, rồi dán kết quả vào chính bài đó.</p>
+  <div id="rlist"></div>
+  <div id="rcharts" hidden>
+    <div class="card"><h3><span data-i="plant"></span>Điểm từng lượt</h3><div id="rc1"></div></div>
+    <div class="card"><h3><span data-i="star"></span>Điểm theo chủ đề</h3><div id="rc2" class="tp"></div></div>
+  </div>
+  <div class="card" id="rtodo" hidden></div>
+</section>
+
+<section id="v-duan" hidden>
+  <header><h1>Kể dự án</h1><p class="soft">Viết ý chính, rồi tập nói mỗi chuyện khoảng 2 phút. Không ghi thông tin mật của công ty hay khách hàng.</p></header>
+  <div id="notes"></div>
+</section>
+</main>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/bank.js"></script>
+<script src="js/deep.js"></script>
+<script src="js/terms.js"></script>
+<script src="js/copy.js"></script>
+<script src="js/history.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/review.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/tomato.js"></script>
+</body>
+</html>

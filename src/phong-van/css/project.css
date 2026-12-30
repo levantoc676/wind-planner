@@ -1,0 +1,6 @@
+#notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+#notes label{display:block;background:var(--panel);border:1.5px solid var(--line);border-bottom-width:4px;border-radius:22px;padding:18px}
+#notes label:first-child{grid-column:1/-1}
+#notes b{display:block;font:400 19px/1.6 var(--script);color:var(--deep)}#notes span{display:block;color:var(--soft);font-size:14px;margin-bottom:10px}
+/* giấy kẻ dòng: chiều cao dòng phải khớp với khoảng kẻ */
+textarea{display:block;width:100%;min-height:222px;border:1.5px solid var(--line);border-radius:16px;padding:6px 14px;resize:vertical;line-height:34px;background:repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px) 0 6px local,#fff}

@@ -1,0 +1,8 @@
+[
+  { "ten": "Lauren Tan (@poteto)", "link": "https://x.com/poteto", "web": "https://www.no.lol/", "moTa": "Kỹ sư nhóm Grok Bot, nói nhiều về cách giao việc cho agent", "nhip": "tuan", "cachTim": "Ít viết blog: tìm bài nói, podcast, phỏng vấn mới của Lauren Tan poteto" },
+  { "ten": "Simon Willison", "link": "https://simonwillison.net/", "moTa": "Dùng LLM trong thực tế", "nhip": "ngay" },
+  { "ten": "Latent Space", "link": "https://www.latent.space/archive", "moTa": "Tin và podcast cho AI engineer", "nhip": "ngay" },
+  { "ten": "Lilian Weng", "link": "https://lilianweng.github.io/", "moTa": "Bài dài, đào sâu", "nhip": "tuan" },
+  { "ten": "Sebastian Raschka", "link": "https://magazine.sebastianraschka.com/", "moTa": "LLM từ gốc", "nhip": "tuan" },
+  { "ten": "Eugene Yan", "link": "https://eugeneyan.com/", "moTa": "Đưa ML vào chạy thật", "nhip": "tuan" }
+]

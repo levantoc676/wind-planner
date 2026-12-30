@@ -1,0 +1,29 @@
+[
+  {
+    "id": "hoc-bruno",
+    "title": "Test API bằng tay mất thời gian: dùng Bruno lưu request trong Git và tự động test",
+    "summary": "Học cách dùng Bruno (API client thay Postman): hướng dẫn setup, sau đó cách dùng – collection trong Git, environment, script lấy token, test, import OpenAPI, chạy CLI.",
+    "bodyFile": "content/study/hoc-bruno.md",
+    "tags": [
+      "bruno",
+      "api",
+      "testing"
+    ],
+    "status": "new",
+    "created": "2026-11-19"
+  },
+  {
+    "id": "hoc-k6",
+    "title": "Không biết API chịu được bao nhiêu người dùng: load test bằng k6",
+    "summary": "Học cách dùng k6 (load test): hướng dẫn setup, sau đó cách dùng – viết script, đọc kết quả, các kiểu test, test API có token, dashboard.",
+    "bodyFile": "content/study/hoc-k6.md",
+    "tags": [
+      "k6",
+      "load-test",
+      "performance",
+      "testing"
+    ],
+    "status": "new",
+    "created": "2026-11-19"
+  }
+]

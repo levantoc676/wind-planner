@@ -1,0 +1,36 @@
+[
+  {
+    "id": "dev-2027-tru-vung-ai-layoff",
+    "title": "Lo bị layoff, sợ AI thay thế dev: 7 việc cần làm trong năm 2027 để trụ vững",
+    "summary": "Thị trường IT không chết mà chia làm hai: người chỉ nhận task, gõ code ngày càng khó; người dùng AI giỏi, biết thiết kế, phán đoán và chịu trách nhiệm kết quả ngày càng có giá. Bài tóm tắt 7 hành động + việc nên làm theo từng giai đoạn sự nghiệp.",
+    "bodyFile": "content/y-tuong/dev-2027-tru-vung-ai-layoff.md",
+    "tags": [
+      "su-nghiep",
+      "layoff",
+      "ai",
+      "ky-nang",
+      "2027",
+      "dinh-huong"
+    ],
+    "status": "new",
+    "created": "2026-12-13"
+  },
+  {
+    "id": "ai-job-search-claude-code",
+    "title": "Sửa CV, viết thư xin việc cho từng công ty quá tốn thời gian: dùng repo ai-job-search chạy trên Claude Code",
+    "summary": "Repo mã nguồn mở biến Claude Code thành trợ lý xin việc: chấm độ hợp, viết CV và thư theo từng tin, ôn phỏng vấn. Kèm đánh giá điểm mạnh, điểm yếu và cách cài an toàn để không lộ dữ liệu cá nhân.",
+    "url": "https://github.com/ai-job-search-dev/ai-job-search",
+    "bodyFile": "content/y-tuong/ai-job-search-claude-code.md",
+    "tags": [
+      "su-nghiep",
+      "tim-viec",
+      "cv",
+      "phong-van",
+      "claude-code",
+      "agent",
+      "github"
+    ],
+    "status": "new",
+    "created": "2026-12-15"
+  }
+]

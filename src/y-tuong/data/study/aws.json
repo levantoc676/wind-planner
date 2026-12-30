@@ -1,0 +1,37 @@
+[
+  {
+    "id": "aws-saa-c03-kinh-nghiem-on-thi",
+    "title": "Muốn thi chứng chỉ AWS SAA-C03 mà chưa biết ôn thế nào: lộ trình 5 tháng + web tổng hợp kiến thức aws.trongle.tech",
+    "summary": "Kinh nghiệm của một bạn vừa pass AWS SAA-C03: 3 tháng học khoá Stéphane Maarek, 2 tháng luyện 11–12 đề và phân tích kỹ câu sai; kèm website tổng hợp kiến thức, phần dễ nhầm và câu hay sai.",
+    "url": "https://aws.trongle.tech",
+    "details": "**Website tổng hợp kiến thức:** [aws.trongle.tech](https://aws.trongle.tech) – tác giả tự xây trong quá trình ôn thi: tổng hợp kiến thức đã học, những phần dễ nhầm lẫn và các câu hỏi từng làm sai khi luyện đề. Tài liệu đã tinh gọn ngắn lại; muốn tìm hiểu sâu thì dựa vào các keyword mà đào sâu thêm.\n\n**Lộ trình ôn của người đã pass (khoảng 5 tháng):**\n- **3 tháng đầu:** học khá thoải mái, chủ yếu theo khóa học của **Stéphane Maarek trên Udemy**. Vừa xem bài giảng vừa ghi chú lại những kiến thức quan trọng để dễ ôn tập sau này.\n- **2 tháng cuối:** tập trung luyện đề, tổng cộng khoảng **11–12 đề**. Quan điểm: **chất lượng hơn số lượng**. Sau mỗi đề, dành thời gian xem lại thật kỹ những câu làm sai, tìm hiểu tại sao sai và phân tích các đáp án để hiểu rõ bản chất thay vì chỉ nhớ đáp án đúng.",
+    "tags": [
+      "aws",
+      "saa-c03",
+      "chung-chi",
+      "cloud",
+      "on-thi",
+      "link"
+    ],
+    "status": "new",
+    "created": "2026-11-25"
+  },
+  {
+    "id": "aws-emulator-test-local",
+    "title": "Học / test AWS mà sợ hoá đơn cuối tháng: dùng AWS Emulator chính chủ chạy ngay trên máy",
+    "summary": "AWS Emulator (ra mắt 11/2026) giả lập API AWS trên máy local, không cần tài khoản, không tốn tiền, dùng nguyên AWS SDK/CLI. Đã kiểm chứng tin trên Facebook: đúng ý chính, nhưng vẫn phải trỏ endpoint, không phủ hết dịch vụ, Windows phải tự build Docker.",
+    "url": "https://aws.amazon.com/products/developer-tools/emulator/",
+    "bodyFile": "content/study/aws-emulator-test-local.md",
+    "tags": [
+      "aws",
+      "emulator",
+      "local",
+      "test",
+      "localstack",
+      "cloud",
+      "link"
+    ],
+    "status": "new",
+    "created": "2026-12-09"
+  }
+]

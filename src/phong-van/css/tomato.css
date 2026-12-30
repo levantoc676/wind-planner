@@ -1,0 +1,33 @@
+/* máy tính: khung nằm trong cột trái, dưới các mục; màn hình thấp thì dính ở đáy cột nên luôn thấy */
+#tomato{position:sticky;bottom:-20px;z-index:2;margin-top:10px;padding-bottom:20px;background:var(--panel)}
+#tmbox{padding:12px 14px 14px;background:var(--tint);border:1.5px solid var(--pk);border-radius:18px}
+.tmh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+.tmr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 8px}
+#tmbig{font-size:36px;font-weight:700;line-height:1.3;color:var(--deep);font-variant-numeric:tabular-nums}
+.tmr button{padding:6px 16px}
+#tmbox .tl{display:flex;gap:6px}
+#tmbox .tl button{flex:1;min-height:36px;padding:4px 6px;font-size:14px;white-space:nowrap}
+#tmbox [aria-pressed=true]{background:var(--pk);border-color:var(--accent)}
+#tomato[data-on="1"] #tmbox{border-color:var(--accent)}
+#tomato[data-m=nghi] #tmbox{border-color:#2f7040}#tomato[data-m=nghi] #tmbig{color:#2f7040}
+/* quả cà chua nhỏ: chỉ dùng khi không đủ chỗ cho khung */
+#tmbtn{display:none;flex-direction:column;align-items:center;width:100%;padding:4px 0;border-color:transparent;border-radius:16px;background:none}
+#tmbtn svg{display:block;width:44px;height:44px}
+#tmt{padding:0 5px;border-radius:10px;background:var(--panel);border:1.5px solid var(--line);font-size:13px;font-weight:700;line-height:1.6;font-variant-numeric:tabular-nums}
+#tomato[data-on="1"] #tmt{background:var(--accent);border-color:var(--accent);color:#fff}
+#tomato[data-m=nghi] #tmt{background:#2f7040;border-color:#2f7040;color:#fff}
+@media(min-width:861px){
+  /* để khung mở ra nổi trên phần nội dung */
+  aside{z-index:6}
+  [data-mini="1"] #tmbtn{display:flex}
+  [data-mini="1"] #tmbox{display:none;position:fixed;left:88px;bottom:20px;width:258px;background:var(--panel);box-shadow:0 8px 24px rgb(0 0 0/.14)}
+  [data-mini="1"] #tomato[data-open="1"] #tmbox{display:block}
+}
+@media(max-width:860px){
+  #tomato{position:fixed;left:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:7;margin:0;padding:0;background:none}
+  #tmbtn{display:flex;width:64px;padding:0;will-change:transform}#tmbtn:hover{background:none}
+  #tmbtn svg{width:50px;height:50px}#tmt{box-shadow:0 3px 6px rgb(0 0 0/.2);margin-top:-6px;padding:0 8px;font-size:14px}
+  #tmbox{display:none;position:fixed;left:8px;bottom:calc(160px + env(safe-area-inset-bottom));width:270px;background:var(--panel);box-shadow:0 8px 24px rgb(0 0 0/.14)}
+  #tomato[data-open="1"] #tmbox{display:block}
+  main{padding-bottom:200px!important}
+}

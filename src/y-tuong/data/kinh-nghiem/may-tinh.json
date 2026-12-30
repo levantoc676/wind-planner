@@ -1,0 +1,95 @@
+[
+  {
+    "id": "viec-can-lam-khi-moi-mua-may-tinh",
+    "title": "Mới mua máy tính: kiểm tra hàng chuẩn và thiết lập ban đầu",
+    "summary": "Checklist khi mới mua máy: kiểm tra máy mới thật và đúng cấu hình, lưu mốc gốc, cập nhật, dọn phần mềm cài sẵn, chia ổ, bảo mật và cài phần mềm hàng loạt bằng winget.",
+    "bodyFile": "content/kinh-nghiem/viec-can-lam-khi-moi-mua-may-tinh.md",
+    "tags": [
+      "may-tinh",
+      "windows",
+      "checklist"
+    ],
+    "created": "2026-11-18"
+  },
+  {
+    "id": "ra-soat-phan-mem",
+    "title": "Máy chậm, ổ C đầy: tìm và gỡ phần mềm không dùng",
+    "summary": "Kiểm tra toàn bộ phần mềm trên máy để biết cái nào cần dùng, cái nào không dùng thì xoá đi. Có script liệt kê phần mềm kèm dung lượng và lần chạy gần nhất.",
+    "bodyFile": "content/kinh-nghiem/ra-soat-phan-mem.md",
+    "files": [
+      {
+        "label": "app-audit.bat",
+        "path": "files/app-audit.bat",
+        "note": "liệt kê phần mềm + lần chạy gần nhất ra file CSV"
+      }
+    ],
+    "tags": [
+      "may-tinh",
+      "windows",
+      "script",
+      "don-dep"
+    ],
+    "created": "2026-11-18"
+  },
+  {
+    "id": "phan-chia-o-dia",
+    "title": "Chia ổ C/D thế nào để cài lại Windows không mất dữ liệu",
+    "summary": "Tách ổ C (Windows, phần mềm) và ổ D (dữ liệu): nên chia bao nhiêu theo dung lượng ổ, cách chia trên Windows và cách sắp xếp thư mục.",
+    "bodyFile": "content/kinh-nghiem/phan-chia-o-dia.md",
+    "tags": [
+      "may-tinh",
+      "windows",
+      "o-cung"
+    ],
+    "created": "2026-11-18"
+  },
+  {
+    "id": "mang-may-tinh-ra-quan",
+    "title": "Mang máy ra quán sửa: làm sao biết có bị tráo linh kiện?",
+    "summary": "Trước khi mang máy ra quán (sửa, vệ sinh…), chạy script .bat để ghi lại cấu hình và serial linh kiện. Nhận máy về – hoặc ngay tại quán – chạy lại để xem có gì bị đổi không.",
+    "bodyFile": "content/kinh-nghiem/mang-may-tinh-ra-quan.md",
+    "files": [
+      {
+        "label": "pc-snapshot.bat",
+        "path": "files/pc-snapshot.bat",
+        "note": "chạy trước và sau khi mang máy ra quán"
+      }
+    ],
+    "tags": [
+      "may-tinh",
+      "windows",
+      "script",
+      "sua-chua"
+    ],
+    "created": "2026-11-18"
+  },
+  {
+    "id": "man-hinh-hdmi-nhat-mau",
+    "title": "Màn hình cắm HDMI bị nhạt màu: chỉnh dải màu RGB về Full",
+    "summary": "Một số driver mặc định coi màn hình cắm HDMI là tivi nên xuất RGB Limited, làm màu nhạt, đen thành xám. Cách chỉnh Full RGB trên NVIDIA/AMD/Intel/Linux và các chỗ cần kiểm tra thêm.",
+    "bodyFile": "content/kinh-nghiem/man-hinh-hdmi-nhat-mau.md",
+    "tags": [
+      "may-tinh",
+      "man-hinh",
+      "hdmi",
+      "nvidia",
+      "mau-sac"
+    ],
+    "created": "2026-11-21"
+  },
+  {
+    "id": "tu-bat-pc-5h30-tu-tat-neu-khong-dung",
+    "title": "Muốn PC tự bật lúc 5h30 nhưng không tốn điện ngày không dùng: hẹn giờ BIOS + tự tắt nếu không đăng nhập",
+    "summary": "Hẹn giờ bật máy trong BIOS (ASRock B760M), tắt Fast Startup, rồi tạo 3 task Task Scheduler: máy tự bật lúc 5h30 mà đến 6h30 chưa ai đăng nhập thì tự tắt. Có lợi ích/rủi ro, cách test và gỡ bỏ.",
+    "bodyFile": "content/kinh-nghiem/tu-bat-pc-5h30-tu-tat-neu-khong-dung.md",
+    "tags": [
+      "may-tinh",
+      "windows",
+      "bios",
+      "task-scheduler",
+      "powershell",
+      "tu-dong-hoa"
+    ],
+    "created": "2026-12-05"
+  }
+]

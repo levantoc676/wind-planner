@@ -1,0 +1,69 @@
+#filters{margin-bottom:12px}#filters>input{flex:1 1 220px}#filters select{flex:0 1 auto;max-width:100%}
+#qcount{margin:0 4px 14px}
+#qs{display:grid;gap:30px}
+.q{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:2px 16px}
+.q:hover{border-color:var(--pk)}
+.q[open]{border-color:var(--bar);border-bottom-width:4px}
+.q summary{cursor:pointer;padding:13px 0;font-weight:600;line-height:1.5;display:flex;gap:12px;justify-content:space-between;list-style:none}
+.q summary::-webkit-details-marker{display:none}
+.mk{flex:none;align-self:start;font-size:13px;font-weight:700;border-radius:10px;padding:2px 10px;background:#d5e7f8;color:#24507c}
+[data-r="0"] .mk{display:none}[data-r="2"] .mk{background:#ffe9ba;color:#704a00}[data-r="3"] .mk{background:#cfecd3;color:#1f5a2b}
+.ans{margin-bottom:14px;padding:12px 16px;background:var(--tint);border-radius:14px;line-height:1.75}
+.rate{padding-bottom:14px}
+.rate button{display:grid;justify-items:center;gap:2px;min-width:92px;padding:8px 10px;border-radius:16px;font-size:14px;color:var(--ink)}
+.rate .ic{width:32px;height:32px}
+.rate button[aria-pressed=true]{border-color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+@media(max-width:480px){#filters select{flex:1 1 100%}#filters .opt{flex:1}.rate button{flex:1;min-width:0}}
+@media(min-width:861px){#filters #ftopic{width:190px}#filters>input{flex-basis:170px}#filters{gap:8px}}
+.ans p+p{margin-top:6px}
+.ans .term{font-size:14px;color:var(--soft)}
+.ans p:not(.term)+.term{margin-top:12px;padding-top:10px;border-top:1.5px dashed var(--pk)}
+.term b{color:var(--deep)}
+.aw .ans{margin-bottom:0}.al{margin:10px 0 14px}.al button,.ae button{font-size:14px;min-height:40px;padding:6px 14px}
+.tag{display:inline-block;font-size:13px;font-weight:700;background:var(--pk);color:var(--deep);border-radius:9px;padding:1px 10px;margin-bottom:8px}
+.ae{padding:0 0 14px}.ae label{display:block;font-weight:700;color:var(--deep);margin-bottom:6px}.ae textarea{margin-bottom:6px}.ae .row{margin-top:8px}
+.qd .al{margin-bottom:6px}
+/* icon sửa đáp án, nằm góc phải của ô đáp án */
+.ed{float:right;width:44px;padding:0;margin:-8px -12px 0 4px;display:grid;place-items:center;border-color:transparent;background:none;color:var(--soft)}
+.ed:hover{color:var(--accent)}
+.ed svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* hỏi xoáy: bấm câu hỏi mới hiện đáp án */
+.dp{margin:14px 0}
+.dh{font-weight:700;color:var(--deep);margin-bottom:2px}
+.dq{border-bottom:1.5px dashed var(--line)}.dq:last-child{border-bottom:0}
+.dq>summary{display:block;position:relative;padding:10px 0 10px 22px;font-size:15px;font-weight:500;line-height:1.5;cursor:pointer;list-style:none}
+.dq>summary::-webkit-details-marker{display:none}
+.dq>summary::before{content:'';position:absolute;left:3px;top:18px;width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.dq[open]>summary{font-weight:700;color:var(--deep)}.dq[open]>summary::before{transform:rotate(45deg)}
+.dq>summary:hover{color:var(--accent)}
+.xa{padding:0 0 12px 22px;line-height:1.7}.xa .ed{margin:-8px -4px 0 4px}.xa .al{margin:10px 0 0}.xa .ae{padding:0}.xa textarea{width:100%}
+/* câu ngoài màn hình thì trình duyệt khỏi vẽ */
+.qw{content-visibility:auto;contain-intrinsic-size:auto 56px}
+/* thụt cấp: câu hỏi > đáp án > hỏi xoáy > đáp án của câu xoáy */
+.aw{margin-left:20px}
+.dp{margin-left:36px;padding-left:14px;border-left:3px solid var(--pk)}
+.qd>.ir>.ix{padding-left:12px}
+.qd>.ip{padding-left:12px}
+@media(max-width:600px){.aw{margin-left:12px}.dp{margin-left:22px;padding-left:10px}.qd>.ir>.ix,.qd>.ip{padding-left:8px}}
+/* đánh dấu xong từng câu xoáy */
+.dr{display:flex;align-items:flex-start;border-bottom:1.5px dashed var(--line)}.dr:last-child{border-bottom:0}
+.dr .dq{flex:1;border-bottom:0}
+.dr .ck{align-self:flex-start;min-width:44px;height:44px}
+.dr input[type=checkbox]{width:22px;height:22px}
+.dr.done .dq:not([open])>summary{color:var(--soft)}
+/* copy câu xoáy */
+.dt{display:flex;align-items:center;justify-content:space-between}.dt .dh{margin:0}
+.dp .dc{position:static;flex:none;width:36px;min-height:44px}
+.dt .dc{margin-right:44px}
+@media(max-width:600px){.dp .dc{width:32px}.dr .ck{min-width:36px}.dt .dc{margin-right:36px}}
+/* đánh dấu câu hay */
+.cp.st{right:48px}
+.st[aria-pressed=true] svg,.sb[aria-pressed=true] svg{fill:#fbd35f;stroke:#8a5a00}
+.sb{display:flex;align-items:center;gap:8px;margin:10px 0 10px 20px;font-size:14px;padding:6px 14px}
+.sb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.sb[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+/* trong danh sách đã có ngôi sao ở đầu câu */
+#qs .sb{display:none}
+@media(max-width:600px){.sb{margin-left:12px}}
+/* số câu 1.2, câu xoáy 1.2.a */
+.no{color:var(--accent);font-weight:700;margin-right:2px;white-space:nowrap}

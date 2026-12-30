@@ -1,0 +1,291 @@
+[
+  {
+    "id": "canh-suon-khoai-lang-bi-do-ca-rot",
+    "title": "Canh sườn non nấu khoai lang, bí đỏ, cà rốt",
+    "summary": "Canh sườn nước trong, ngọt bùi, hơi sánh nhờ khoai và bí. Mấu chốt: chần sườn trước, thả củ theo thứ tự cà rốt → khoai lang → bí đỏ.",
+    "tags": [
+      "canh",
+      "thit-heo",
+      "rau-cu",
+      "bua-toi"
+    ],
+    "created": "2026-12-13",
+    "recipe": {
+      "servings": 2,
+      "time": 50,
+      "difficulty": "Dễ",
+      "printUrl": "https://claude.ai/artifact/L2go24cw1uGB46ccgdrCeL",
+      "ingredients": [
+        {
+          "name": "Sườn non heo",
+          "amount": "300 g",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Raw_pork_spareribs.jpg?width=480",
+          "prep": "Chặt miếng 3–4 cm, mỗi miếng 1 đốt xương. Bóp muối, rửa sạch rồi chần với 1 lát gừng (sôi 2–3 phút), đổ nước, rửa lại.",
+          "prepImage": "",
+          "prepNote": "Kết quả: miếng 3–4 cm, mỗi miếng 1 đốt xương, sạch bọt."
+        },
+        {
+          "name": "Khoai lang ruột vàng",
+          "amount": "150 g",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Raw_sweet_potato.jpg?width=480",
+          "prep": "Gọt vỏ, cắt khúc khoảng 3 cm, ngâm nước muối loãng cho khỏi thâm.",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/Batata_hervida_cortada_en_trozos_en_un_taz%C3%B3n.jpg?width=480",
+          "prepNote": "Khúc to cỡ 3 cm"
+        },
+        {
+          "name": "Bí đỏ (bí ngô)",
+          "amount": "150 g",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Kabocha_coup%C3%A9.JPG?width=480",
+          "prep": "Gọt vỏ, bỏ ruột và hạt, cắt miếng to 3–4 cm vì bí rất nhanh mềm.",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/Pumpkin_cubes.JPG?width=480",
+          "prepNote": "Miếng vuông to"
+        },
+        {
+          "name": "Cà rốt",
+          "amount": "1 củ nhỏ",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bunches_of_carrots.jpg?width=480",
+          "prep": "Gọt vỏ, cắt khúc khoảng 2 cm.",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/Sliced_carrots.jpg?width=480",
+          "prepNote": "Khúc 2 cm"
+        },
+        {
+          "name": "Hành tím",
+          "amount": "2 củ",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Shallot_bawang_merah.jpg?width=480",
+          "prep": "Bóc vỏ, băm nhỏ để phi thơm.",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/Chopped_onion.jpg?width=480",
+          "prepNote": "Băm cỡ hạt (ảnh minh hoạ hình dáng)"
+        },
+        {
+          "name": "Gừng",
+          "amount": "1 lát mỏng",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Fresh_Ginger.JPG?width=480",
+          "prep": "Cạo vỏ, thái 1 lát mỏng, dùng khi chần sườn để khử mùi.",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/Ginger_cross_section.jpg?width=480",
+          "prepNote": "1 lát mỏng"
+        },
+        {
+          "name": "Hành hoa (hành lá)",
+          "amount": "vài cọng",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Spring_Onion.jpg?width=480",
+          "prep": "Nhặt lá úa, rửa sạch, thái nhỏ.",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/Sliced_scallions,_green_onion,_garlic,_on_cutting_board_with_knife.jpg?width=480",
+          "prepNote": "Thái nhỏ"
+        },
+        {
+          "name": "Rau mùi",
+          "amount": "vài cọng",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cilantro-alsterdrache.jpg?width=480",
+          "prep": "Lấy lá và ngọn non, rửa sạch, thái nhỏ.",
+          "prepImage": "",
+          "prepNote": "Kết quả: thái vụn 0,5–1 cm, bỏ gốc rễ."
+        },
+        {
+          "name": "Mùi tàu (rau răng cưa)",
+          "amount": "3–4 lá",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Culantro_%28Eryngium_foetidum%29_6.jpg?width=480",
+          "prep": "Rửa sạch, thái thật mảnh vì lá dai. Dùng ít vì mùi mạnh.",
+          "prepImage": "",
+          "prepNote": "Kết quả: sợi mảnh 2–3 mm."
+        }
+      ],
+      "seasonings": [
+        {
+          "name": "Muối hạt",
+          "amount": "1 thìa cà phê",
+          "use": "Bóp sườn trước khi chần"
+        },
+        {
+          "name": "Nước mắm",
+          "amount": "1 thìa canh",
+          "use": "Xào sườn cho thấm"
+        },
+        {
+          "name": "Hạt nêm",
+          "amount": "1 thìa cà phê",
+          "use": "Nêm khi canh chín"
+        },
+        {
+          "name": "Tiêu xay",
+          "amount": "một ít",
+          "use": "Rắc khi múc ra bát"
+        },
+        {
+          "name": "Nước lọc",
+          "amount": "khoảng 1,1 lít",
+          "use": "Ninh sườn"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Chần sườn",
+          "text": "Cho sườn vào nồi nước lạnh cùng lát gừng, đun sôi thêm 2–3 phút. Đổ bỏ nước, rửa lại sườn.",
+          "minutes": 3
+        },
+        {
+          "title": "Xào săn",
+          "text": "Phi thơm hành tím băm, cho sườn vào đảo, nêm 1 thìa canh nước mắm.",
+          "minutes": 2
+        },
+        {
+          "title": "Ninh sườn",
+          "text": "Đổ 1,1 lít nước, đun sôi rồi hạ lửa nhỏ. Thỉnh thoảng hớt bọt cho nước trong. Trong lúc chờ: sơ chế củ (và rán đậu nếu nấu kèm đậu sốt).",
+          "minutes": 25
+        },
+        {
+          "title": "Thả cà rốt",
+          "text": "Cà rốt lâu chín nhất nên vào trước.",
+          "minutes": 4
+        },
+        {
+          "title": "Thả khoai lang",
+          "text": "Vớt khoai khỏi nước muối rồi cho vào nồi.",
+          "minutes": 5
+        },
+        {
+          "title": "Thả bí đỏ",
+          "text": "Nấu đến khi cả ba loại củ mềm nhưng chưa nát.",
+          "minutes": 6
+        },
+        {
+          "title": "Nêm và hoàn thành",
+          "text": "Nêm hạt nêm, nếm lại cho vừa. Tắt bếp, rắc hành hoa, rau mùi, mùi tàu và tiêu.",
+          "minutes": 0
+        }
+      ],
+      "tips": [
+        "Thứ tự thả củ: cà rốt → khoai lang → bí đỏ, để không loại nào bị nát.",
+        "Muốn canh sánh và vàng đẹp hơn: dầm nát vài miếng bí ngay trong nồi.",
+        "Rau thơm rắc khi đã tắt bếp để giữ mùi."
+      ],
+      "credit": "Ảnh: Wikimedia Commons"
+    }
+  },
+  {
+    "id": "dau-phu-sot-ca-chua",
+    "title": "Đậu phụ sốt cà chua",
+    "summary": "Đậu rán vàng om trong sốt cà chua chua ngọt, khoảng 20 phút, ăn kèm canh sườn rất hợp.",
+    "tags": [
+      "dau-phu",
+      "mon-man",
+      "nhanh",
+      "bua-toi"
+    ],
+    "created": "2026-12-13",
+    "recipe": {
+      "servings": 2,
+      "time": 20,
+      "difficulty": "Dễ",
+      "printUrl": "https://claude.ai/artifact/L2go24cw1uGB46ccgdrCeL",
+      "ingredients": [
+        {
+          "name": "Đậu phụ trắng",
+          "amount": "3 bìa",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Tofu_bricks.jpg?width=480",
+          "prep": "Cắt mỗi bìa 4–6 miếng vuông, ngâm qua nước muối loãng, vớt ra để thật ráo (thấm bằng giấy).",
+          "prepImage": "",
+          "prepNote": "Kết quả: miếng vuông khoảng 3 cm, khô mặt."
+        },
+        {
+          "name": "Cà chua chín đỏ",
+          "amount": "2 quả",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Tomatoes2.jpg?width=480",
+          "prep": "Rửa sạch, bổ cau (hoặc thái hạt lựu nếu muốn sốt nhanh nhuyễn).",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/A_tomato_wedge.jpg?width=480",
+          "prepNote": "Bổ cau"
+        },
+        {
+          "name": "Hành tím",
+          "amount": "1 củ",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Shallot_bawang_merah.jpg?width=480",
+          "prep": "Bóc vỏ, băm nhỏ.",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/Chopped_onion.jpg?width=480",
+          "prepNote": "Băm cỡ hạt (ảnh minh hoạ hình dáng)"
+        },
+        {
+          "name": "Hành hoa",
+          "amount": "2 thìa canh",
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Spring_Onion.jpg?width=480",
+          "prep": "Rửa sạch, cắt khúc ngắn.",
+          "prepImage": "https://commons.wikimedia.org/wiki/Special:FilePath/Sliced_scallions,_green_onion,_garlic,_on_cutting_board_with_knife.jpg?width=480",
+          "prepNote": "Cắt khúc"
+        }
+      ],
+      "seasonings": [
+        {
+          "name": "Dầu ăn",
+          "amount": "3 thìa canh",
+          "use": "Rán đậu"
+        },
+        {
+          "name": "Nước mắm",
+          "amount": "1 thìa canh",
+          "use": "Nấu sốt"
+        },
+        {
+          "name": "Đường",
+          "amount": "½ thìa cà phê",
+          "use": "Nấu sốt"
+        },
+        {
+          "name": "Hạt nêm",
+          "amount": "½ thìa cà phê",
+          "use": "Nấu sốt"
+        },
+        {
+          "name": "Nước lọc",
+          "amount": "60 ml",
+          "use": "Nấu sốt"
+        },
+        {
+          "name": "Muối",
+          "amount": "¼ thìa cà phê",
+          "use": "Pha nước ngâm đậu"
+        },
+        {
+          "name": "Tiêu xay",
+          "amount": "một ít",
+          "use": "Rắc khi xong"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Rán đậu",
+          "text": "Đun nóng dầu, xếp đậu vào rán lửa vừa đến khi các mặt vàng đều. Gắp ra đĩa.",
+          "minutes": 8
+        },
+        {
+          "title": "Phi hành",
+          "text": "Chắt bớt dầu, để lại khoảng 1 thìa. Phi thơm hành tím băm.",
+          "minutes": 1
+        },
+        {
+          "title": "Xào cà chua",
+          "text": "Cho cà chua vào xào, dùng muôi ấn nhẹ cho nát và ra nước.",
+          "minutes": 3
+        },
+        {
+          "title": "Nấu sốt",
+          "text": "Thêm 60 ml nước, 1 thìa canh nước mắm, ½ thìa cà phê đường, ½ thìa cà phê hạt nêm. Đun sôi nhẹ đến khi sốt hơi sánh.",
+          "minutes": 2
+        },
+        {
+          "title": "Om đậu",
+          "text": "Thả đậu đã rán vào, đảo nhẹ cho sốt phủ đều, để lửa nhỏ cho đậu ngấm.",
+          "minutes": 4
+        },
+        {
+          "title": "Hoàn thành",
+          "text": "Nếm lại, rắc hành hoa và tiêu, tắt bếp, bày ra đĩa.",
+          "minutes": 0
+        }
+      ],
+      "tips": [
+        "Đậu phải thật ráo mới rán, không thì dầu bắn và vỏ khó vàng.",
+        "Cà chua nát hẳn rồi mới thả đậu để sốt sánh và bám đều.",
+        "Nấu cùng canh sườn: rán đậu trong lúc canh ninh 25 phút, làm sốt khi bắt đầu thả củ."
+      ],
+      "credit": "Ảnh: Wikimedia Commons"
+    }
+  }
+]

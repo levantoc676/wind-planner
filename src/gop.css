@@ -1,0 +1,71 @@
+/* Trang Hôm nay, Tin tức, khung trang con và giao diện điện thoại. Nạp sau so-tay.css */
+.khung { width: 100%; height: 100vh; height: 100dvh; border: 0; display: block; background: var(--bg); }
+.khung[hidden], #main[hidden] { display: none !important; }
+.page { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.nav button > span:nth-child(2) { flex: 1; white-space: nowrap; }
+.nav button small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.nav .side-label { padding: 12px 14px 4px; font-weight: 700; }
+.sidebar .nav button { min-height: 44px; padding: 6px 12px; }
+.sidebar .quick textarea { height: 76px; }
+.page > .panel, .hom-cot > .panel, .tin-cot > .panel { padding: 18px 22px; }
+.page .page-head > div:first-child .sub { margin-top: -2px; }
+.hom-cot, .tin-cot { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; margin-bottom: 20px; }
+.tin-cot { grid-template-columns: minmax(0, 1fr) 260px; margin-top: 16px; }
+.hom h3, .tin h3 { margin: 0 0 8px; font-size: 22px; }
+.hom h3 .btn { float: right; }
+.hom-viec { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-top: 1.5px solid var(--line); }
+.hom-viec > div { flex: 1; min-width: 0; } .hom-viec b { display: block; font-size: 16px; } .hom-viec small { color: var(--ink-2); font-size: 14px; }
+.hom-viec.xong b { text-decoration: line-through; color: var(--ink-3); }
+.hom-so { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent); background: var(--panel-solid); color: var(--deep); font-weight: 700; font-size: 16px; }
+.xong .hom-so { background: var(--accent); color: var(--pri-ink); }
+.hom-mon { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1.5px solid var(--line); padding: 14px 0; }
+.hom-mon:hover b { color: var(--accent); } .hom-dong { display: flex; justify-content: space-between; gap: 10px; }
+.hom-mon .bar { display: block; height: 10px; border-radius: 5px; margin: 7px 0; overflow: hidden; background: var(--pk); } .hom-mon .bar i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.hom-mon small, .hom-dong > span { color: var(--ink-2); font-size: 14px; }
+.hom-tin { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 26px; }
+.tin-ng { display: block; font-size: 13px; font-weight: 700; color: var(--accent); }
+.hom-tin a, .tin-1 a { color: var(--deep); font-weight: 700; font-size: 17px; line-height: 1.4; text-decoration: none; } .hom-tin a:hover, .tin-1 a:hover { text-decoration: underline; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--panel-solid); color: var(--deep); font-weight: 700; }
+.chips button.on { background: var(--pk); border-color: var(--accent); }
+.tin-1 { display: flex; gap: 16px; align-items: flex-start; padding: 15px 0; border-top: 1.5px solid var(--line); } .tin-1 > div { flex: 1; min-width: 0; }
+.tin-1 p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; } .tin-1 .btn { flex: none; min-height: 44px; } .tin-1 .btn.on { background: var(--pk); }
+.theo-doi { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 14px 0 0; padding-top: 12px; border-top: 1.5px solid var(--line); font-size: 14px; } .theo-doi a { color: var(--accent); font-weight: 700; }
+.tin .muted { color: var(--ink-2); } .tin-trong { margin: 0; padding: 22px 0; border-top: 1.5px solid var(--line); color: var(--ink-2); }
+.tin-ngay button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: none; }
+.tin-ngay button.on { background: var(--pk); font-weight: 700; } .tin-ngay button:hover:not(.on) { background: var(--accent-soft); } .tin-ngay small { color: var(--ink-2); } .tin-ngay p { font-size: 13px; margin: 12px 4px 0; }
+.hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.hub-o { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 16px; text-align: left; border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 20px; background: var(--panel-solid); }
+.hub-o svg { width: 30px; height: 30px; flex: none; stroke-width: 1.5; } .hub-o .f { fill: var(--pk); } .hub-o b { display: block; font-size: 16px; } .hub-o small { color: var(--ink-2); }
+.duoi { display: none; }
+
+/* ---- Điện thoại ---- */
+@media (max-width: 860px) {
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  .sidebar { display: none; }
+  #main { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 24px !important; }
+  .khung { flex: 1; min-height: 0; height: auto; }
+  .duoi { display: flex; flex: none; background: var(--panel-solid); border-top: 1.5px solid var(--line); padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); }
+  .duoi button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 50px; padding: 5px 0; border: 0; border-radius: 14px; background: none; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  .duoi button.active { background: var(--pk); color: var(--deep); font-weight: 700; }
+  .duoi svg { width: 25px; height: 25px; stroke-width: 1.5; } .duoi .f { fill: var(--pk); } .duoi .active .f { fill: var(--panel-solid); }
+  .page { overflow: visible; flex: none; padding: 0; }
+  .page-head { flex-wrap: wrap; gap: 8px; } .page-head h1 { font-size: 28px; }
+  .hom-cot, .tin-cot { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .page > .panel, .hom-cot > .panel, .tin-cot > .panel { padding: 14px 16px; }
+  .chips button { padding: 0 13px; font-size: 14px; }
+  .tin-1 a { font-size: 16px; }
+}
+.hom h3 .btn, .tin h3 .btn { font-family: var(--font); }
+@media (max-width: 860px) {
+  .plan { display: flex; flex-direction: column; gap: 14px; flex: none; }
+  .plan .pane { min-height: 0; overflow: visible; padding: 14px; }
+  .plan .pane .scroll { overflow: visible; height: auto; max-height: none; }
+  .plan #planScroll { max-height: 52vh; overflow-y: auto; }
+  .plan .month { height: auto; gap: 3px; grid-auto-rows: minmax(54px, auto); }
+  .plan .cell { padding: 3px; border-radius: 10px; }
+  .notes { display: flex; flex-direction: column; flex: none; } .notes > * { min-height: 0; }
+  .notes .editor { min-height: 55vh; }
+  .money, .set-wrap { display: flex !important; flex-direction: column; }
+  #main .row { flex-wrap: wrap; }
+}

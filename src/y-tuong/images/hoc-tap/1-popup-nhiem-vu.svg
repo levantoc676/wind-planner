@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Segoe UI, Roboto, 'Noto Sans', system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1020"/><stop offset="1" stop-color="#14213d"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" x2="1">
+      <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- desktop -->
+  <rect width="800" height="520" fill="#1e293b"/>
+  <rect y="488" width="800" height="32" fill="#0f172a"/>
+  <text x="772" y="509" fill="#94a3b8" font-size="12" text-anchor="end">19:02</text>
+  <!-- panel -->
+  <rect x="110" y="28" width="580" height="440" rx="14" fill="url(#bg)" stroke="#38bdf8" stroke-width="2" filter="url(#glow)"/>
+  <text x="400" y="66" fill="#7dd3fc" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="2">【 HỆ THỐNG 】</text>
+  <text x="400" y="90" fill="#cbd5e1" font-size="14" text-anchor="middle">Nhiệm vụ tu luyện tối nay · Thứ Năm 19/11</text>
+
+  <text x="140" y="126" fill="#e2e8f0" font-size="13">Cảnh giới: <tspan fill="#facc15" font-weight="700">Trúc Cơ – tầng 3</tspan></text>
+  <text x="660" y="126" fill="#94a3b8" font-size="12" text-anchor="end">Tu vi 3.300 / 3.480 · sắp đột phá</text>
+  <rect x="140" y="134" width="520" height="8" rx="4" fill="#1e293b"/>
+  <rect x="140" y="134" width="493" height="8" rx="4" fill="url(#bar)"/>
+
+  <!-- overdue -->
+  <rect x="140" y="158" width="520" height="58" rx="8" fill="#3b0d14" stroke="#ef4444"/>
+  <text x="156" y="180" fill="#fca5a5" font-size="12" font-weight="700">⚠ TỒN ĐỌNG TỪ HÔM QUA</text>
+  <text x="156" y="203" fill="#fee2e2" font-size="15">k6 – Viết kịch bản stress &amp; spike test</text>
+  <text x="644" y="203" fill="#fca5a5" font-size="14" text-anchor="end">45 phút</text>
+
+  <!-- tasks -->
+  <rect x="140" y="226" width="520" height="44" rx="8" fill="#0f1b33" stroke="#334155"/>
+  <rect x="154" y="240" width="16" height="16" rx="3" fill="none" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="182" y="254" fill="#e2e8f0" font-size="15">Bruno – Script tự lấy token sau khi login</text>
+  <text x="644" y="254" fill="#94a3b8" font-size="14" text-anchor="end">60 phút</text>
+
+  <rect x="140" y="278" width="520" height="44" rx="8" fill="#0f1b33" stroke="#334155"/>
+  <rect x="154" y="292" width="16" height="16" rx="3" fill="none" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="182" y="306" fill="#e2e8f0" font-size="15">System Design – Caching &amp; Queues</text>
+  <text x="644" y="306" fill="#94a3b8" font-size="14" text-anchor="end">45 phút</text>
+
+  <!-- summary -->
+  <text x="140" y="352" fill="#e2e8f0" font-size="14">⏱ Tổng: <tspan font-weight="700" fill="#fff">2 giờ 30 phút</tspan>  ·  Gợi ý: 19:30 – 22:00</text>
+  <text x="140" y="376" fill="#86efac" font-size="13">🎁 Phần thưởng: +150 tu vi  ·  🔥 Giữ chuỗi 6 ngày</text>
+  <text x="140" y="398" fill="#fca5a5" font-size="13">💀 Thất bại: nhiệm vụ chuyển đỏ, dồn sang ngày mai</text>
+
+  <!-- buttons -->
+  <rect x="140" y="416" width="200" height="36" rx="8" fill="#0ea5e9"/>
+  <text x="240" y="439" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">Nhận nhiệm vụ</text>
+  <rect x="352" y="416" width="150" height="36" rx="8" fill="none" stroke="#7dd3fc"/>
+  <text x="427" y="439" fill="#7dd3fc" font-size="14" text-anchor="middle">Lùi lịch</text>
+  <rect x="514" y="416" width="146" height="36" rx="8" fill="none" stroke="#475569"/>
+  <text x="587" y="439" fill="#94a3b8" font-size="14" text-anchor="middle">Nhắc lúc 19:30</text>
+</svg>

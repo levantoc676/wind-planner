@@ -1,0 +1,19 @@
+[
+  {
+    "id": "phan-mem-led-ledbeco",
+    "title": "Cần phần mềm điều khiển màn hình LED: link tải từ ledbeco.vn",
+    "summary": "Link tải phần mềm card LED theo hãng (Colorlight, Listen, Linsn, NovaStar, Onbon, Huidu, BECO…) chép từ ledbeco.vn, kèm website và fanpage.",
+    "url": "https://ledbeco.vn/phan-mem/",
+    "tags": [
+      "led",
+      "vmix",
+      "livestream",
+      "phan-mem",
+      "link"
+    ],
+    "status": "new",
+    "created": "2026-11-27",
+    "bodyFile": "content/y-tuong/phan-mem-led-ledbeco.md",
+    "updated": "2026-12-12"
+  }
+]

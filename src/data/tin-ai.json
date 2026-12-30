@@ -1,0 +1,73 @@
+{
+ "capNhat": "2026-12-30T01:30:46.880Z",
+ "ngay": [
+  {
+   "ngay": "2026-12-30",
+   "tin": [
+    {
+     "muc": "claude",
+     "tieuDe": "Ra mắt Claude Opus 5.6 và Sonnet 5.6",
+     "tomTat": "Anthropic công bố hai model mới trong cùng một ngày.",
+     "voiBan": "Tác vụ hẹn giờ buổi sáng đang chạy bằng Opus 5.6.",
+     "link": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+     "nguon": "Anthropic",
+     "ngayDang": "2026-12-21"
+    },
+    {
+     "muc": "claude",
+     "tieuDe": "Anthropic cập nhật bản nguyên tắc của Claude",
+     "tomTat": "Tài liệu nói về cách Claude nên cư xử có bản mới.",
+     "voiBan": "Hiểu thêm vì sao Claude trả lời như vậy.",
+     "link": "https://www.anthropic.com/news/updating-claudes-constitution",
+     "nguon": "Anthropic",
+     "ngayDang": "2026-12-21"
+    },
+    {
+     "muc": "chatgpt",
+     "tieuDe": "ChatGPT có bản cho ngành tài chính",
+     "tomTat": "OpenAI giới thiệu ChatGPT dành cho công ty tài chính.",
+     "voiBan": "Tham khảo khi làm công cụ đọc hóa đơn.",
+     "link": "https://openai.com/index/chatgpt-financial-services-updates/",
+     "nguon": "OpenAI",
+     "ngayDang": "2026-12-22"
+    },
+    {
+     "muc": "blog",
+     "tieuDe": "Lauren Tan nói sâu về Grok Bot 1.0",
+     "tomTat": "Tập podcast Latent Space có Lauren Tan và Matt Palmer.",
+     "voiBan": "Nghe cách người làm agent thật giao việc cho agent.",
+     "link": "https://latent.space/p/deep_dive_on_grok_bot_1_0_lauren_tan_matt_palmer_spacexsi",
+     "nguon": "Lauren Tan",
+     "ngayDang": "2026-12-03"
+    },
+    {
+     "muc": "blog",
+     "tieuDe": "Bài nói “All Code Is Slop (Except Mine)”",
+     "tomTat": "Lauren Tan nói ở AI Engineer CODE về cách nhóm Grok Bot làm nhanh mà vẫn giữ chất lượng.",
+     "voiBan": "Hợp với bài “3 điều khi giao việc cho AI” trong mục Ý tưởng.",
+     "link": "https://www.youtube.com/watch?v=O_zcc6Xl12g",
+     "nguon": "Lauren Tan",
+     "ngayDang": "2026-11-14"
+    },
+    {
+     "muc": "blog",
+     "tieuDe": "Tương lai của máy tính là trò chuyện",
+     "tomTat": "Tập mới có Kwindla Hultman Kramer.",
+     "voiBan": "Kênh viết riêng cho AI engineer.",
+     "link": "https://latent.space/p/dailygram/",
+     "nguon": "Latent Space",
+     "ngayDang": "2026-12-29"
+    },
+    {
+     "muc": "blog",
+     "tieuDe": "Đưa repo Git lên web bằng trang tĩnh",
+     "tomTat": "Ghi lại cách làm của Alex Chan.",
+     "voiBan": "Web Wind của bạn cũng là trang tĩnh trên Vercel.",
+     "link": "https://simonwillison.net/2026/Dec/27/git-repos-static/",
+     "nguon": "Simon Willison",
+     "ngayDang": "2026-12-27"
+    }
+   ]
+  }
+ ]
+}

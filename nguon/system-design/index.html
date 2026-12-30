@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Wind System Design</title>
+<meta name="claude:search" content="Trang học System Design bằng tiếng Việt, bản mẫu với bài Cache. Người xem bấm từng bước trên sơ đồ isometric chuyển động, đọc giải thích ngắn, rồi tự trả lời câu hỏi phỏng vấn, mở đáp án và tự chấm. Có nền sáng và tối. Interactive system design course, interview prep.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Học System Design và Git bằng tiếng Việt qua sơ đồ chạy từng bước.">
+<!--CSS-->
+<script>try{const t=localStorage.getItem('wsd-theme');if(t)document.documentElement.dataset.mau=t}catch{}</script>
+</head><body>
+<header id="top"><button id="mo" class="ic" aria-label="Mở danh sách bài" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><b><a href="#trang-chu">Wind System Design</a></b><nav class="tab" aria-label="Các mục"></nav><div id="timd"></div><button id="tim" class="ic" aria-label="Tìm trong bài học"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button><button id="mau" class="ic" aria-label="Đổi nền sáng hoặc tối"><svg viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/></svg></button></header>
+<nav id="menu" aria-label="Danh sách bài" hidden></nav><div id="che" hidden></div>
+<section id="v-home" class="tr" hidden></section>
+<div id="loi" role="alert" hidden><p>Chưa tải được nội dung. Kiểm tra mạng rồi thử lại.</p><button class="chinh">Thử lại</button></div>
+<main hidden>
+<section id="trai">
+  <p id="nhom"></p><h1 id="ten"></h1><p id="the"></p><p id="mota"></p>
+  <div id="khung"><canvas id="cva" aria-hidden="true"></canvas><canvas id="cvd" aria-hidden="true"></canvas><canvas id="cv" role="img"></canvas><div id="bang"><ol id="chuoi"></ol><dl id="so"></dl></div><div id="con" hidden></div>
+  <div id="thanh"><div id="hopchu"><select id="toc" aria-label="Tốc độ phụ đề" title="Tốc độ phụ đề"><option value="0.5">0,5x</option><option value="0.75">0,75x</option><option value="1" selected>1x</option><option value="1.25">1,25x</option><option value="1.5">1,5x</option><option value="2">2x</option></select><div id="phude" role="button" tabindex="0" aria-label="Phụ đề, bấm để sang câu tiếp"><div id="vach"></div><p id="loinoi"></p></div></div><p id="chu" lang="en"><span><i style="background:#2f6fd0"></i>Request</span><span><i style="background:#1f9d6b"></i>Response</span><span><i style="background:#e08a00"></i>Background</span><span><i style="background:#d3223a"></i>Error</span><span id="vdu" lang="vi">Số liệu minh họa</span></p><div id="nut"><button id="lien" class="ic" aria-label="Tự chuyển bước" aria-pressed="false" title="Tự chuyển bước"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7zM13 5l6 7-6 7M20 5v14"/></svg></button><button id="lai" class="ic" aria-label="Chạy lại bước này"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.200-5.100M5 4v4.500h4.500"/></svg></button><button id="dung" class="ic" aria-label="Tạm dừng"><svg viewBox="0 0 24 24"><path id="dp" d="M8 5v14M16 5v14"/></svg></button><button id="to" class="ic" aria-label="Phóng to sơ đồ" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div></div>
+  <div id="hang"><p id="bh"></p><div id="buoc" role="group" aria-label="Các bước"></div></div>
+</section>
+<section id="phai">
+<div id="cuon">
+  <div aria-live="polite"><p id="nhan"></p><h2 id="td"></h2><p id="yc"></p></div><details id="ct"><summary>Giải thích chi tiết</summary><div id="gt"></div><div id="ma" hidden></div><div id="doi" hidden></div></details>
+    <aside id="vd"></aside><div id="hoc"></div>
+</div>
+  <div id="di"><button id="lui">Lùi</button><button id="toi" class="chinh"></button></div>
+</section>
+</main>
+<section id="v-pv" class="tr" hidden><h1>Phỏng vấn</h1><p id="pvd"></p><div id="loc"><label>Chủ đề<select id="cd"></select></label><label>Mức độ<select id="md"><option value="">Tất cả</option><option value="t">Có phần bấm thử</option><option value="n">Chưa chấm</option><option value="0">Chưa biết</option><option value="1">Ấp úng</option><option value="2">Tốt</option></select></label></div><div id="dsa" class="ds"></div></section>
+<section id="v-bp" class="tr" hidden><h1>Bản thiết kế</h1><p>Cả hệ thống trên một sơ đồ. Bấm vào từng khối để xem nó làm gì và vì sao cần. Con số là ước lượng minh họa.</p><div id="bpc" role="group" aria-label="Chọn bản thiết kế"></div><div id="bpt"><div id="bpk"></div><div id="bpp"></div></div><div id="bpd"></div></section>
+<section id="v-git" class="tr" hidden><h1>Lệnh Git</h1><p>Tra nhanh theo việc cần làm. Bấm vào một lệnh để chép. Lệnh có chữ “Cẩn thận” có thể làm mất dữ liệu.</p><input id="lgo" type="search" placeholder="Lọc lệnh, ví dụ: hoàn tác" aria-label="Lọc lệnh Git"><p id="lgt" role="status"></p><div id="lgs"></div></section>
+<section id="v-tt" class="tr" hidden><h1>Tóm tắt</h1><p>Mỗi bước một ý chính. Đọc lướt trước khi phỏng vấn, bấm vào để xem lại sơ đồ.</p><div id="tts"></div></section>
+<section id="pv" hidden><div><h2>Phỏng vấn hỏi gì ở bài này?</h2><p id="pvm"></p><div id="ds" class="ds"></div></div></section>
+<footer><p>Cách học theo từng bước và thứ tự các chủ đề dựa theo khóa <a href="https://designed-to-scale.vercel.app">System Design</a> của Dilum Sanjaya (<a href="https://x.com/DilumSanjaya">@DilumSanjaya</a>). Hình, giao diện và lời ở đây được làm riêng để tự học.</p></footer>
+<!--JS-->
+</body></html>

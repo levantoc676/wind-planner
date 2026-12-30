@@ -1,0 +1,65 @@
+[
+  {
+    "id": "karpathy-guidelines-claude-code",
+    "title": "AI code hay tự đoán ý, làm phức tạp, sửa lan: áp dụng bộ hướng dẫn Karpathy cho Claude Code",
+    "summary": "Dùng file CLAUDE.md trong repo forrestchang/andrej-karpathy-skills (4 nguyên tắc: nghĩ trước khi code, đơn giản trước, sửa đúng chỗ, làm theo mục tiêu kiểm chứng được) cho các project của mình, đồng thời học cách viết instruction cho agent.",
+    "bodyFile": "content/y-tuong/karpathy-guidelines-claude-code.md",
+    "tags": [
+      "claude",
+      "claude-code",
+      "prompting",
+      "ai-coding"
+    ],
+    "status": "new",
+    "created": "2026-11-22"
+  },
+  {
+    "id": "21-nguon-thiet-ke-ui-cho-ai",
+    "title": "Giao diện AI làm ra nhìn chung chung, thiếu gu: đưa Claude 21 nguồn thiết kế thật để bắt chước",
+    "summary": "Bộ 21 công cụ chia 6 nhóm: gallery thiết kế thật, file DESIGN.md, component landing page, animation, hiệu ứng cao cấp, minh hoạ & icon 3D – dán vào Claude để giao diện đẹp hơn.",
+    "bodyFile": "content/y-tuong/21-nguon-thiet-ke-ui-cho-ai.md",
+    "tags": [
+      "claude",
+      "ui",
+      "design",
+      "design-md",
+      "vibe-coding",
+      "tai-nguyen"
+    ],
+    "status": "new",
+    "created": "2026-11-22"
+  },
+  {
+    "id": "3-dieu-giao-viec-cho-agent",
+    "title": "Agent làm sai ý, kết quả không như mong đợi: 3 điều rút ra từ lời Lauren (kỹ sư Grok Bot) khi giao việc cho AI",
+    "summary": "Agent đã giỏi rồi, nút thắt nằm ở cách mình giao việc: bắt agent nhắc lại yêu cầu, xả đủ bối cảnh trước, và tự đọc phần quan trọng của kết quả. Áp dụng được cả với ChatGPT khi viết email.",
+    "tags": [
+      "agent",
+      "prompt",
+      "claude",
+      "chatgpt",
+      "giao-viec",
+      "lauren",
+      "grok"
+    ],
+    "status": "new",
+    "created": "2026-11-23",
+    "details": "**1. Bắt agent nhắc lại** – kèm **việc không làm** và **khi nào là xong**. Trước khi bắt tay vào làm, bảo agent tóm tắt lại nhiệm vụ, phạm vi không đụng tới và tiêu chí hoàn thành để chắc hai bên hiểu giống nhau.\n\n**2. Xả bối cảnh trước** – **mục tiêu, dữ liệu, một ví dụ đúng**. Đưa hết thông tin cần thiết ngay từ đầu thay vì để agent tự đoán.\n\n**3. Tự đọc phần quan trọng** – **nhanh mà vẫn chắc**. Không cần đọc hết, nhưng phần quan trọng thì phải tự kiểm tra.\n\n> Cách này dùng được cả với ChatGPT khi viết email.\n\nNguồn: video Facebook của trang Technology News – \"Kỹ sư Grok Bot: agent giỏi rồi, nút thắt là…\"."
+  },
+  {
+    "id": "kho-claude-skills-mochistudio",
+    "title": "Không biết cài Claude Skill nào cho tốt: kho 64 repo Claude Skills tuyển chọn của MochiStudio",
+    "summary": "Danh mục Claude Skills trên Kho Repo MochiStudio: 64 repo GitHub miễn phí, mô tả tiếng Việt – từ skill chính thức của Anthropic, Superpowers, gstack đến UI UX Pro Max, Claude-Mem.",
+    "url": "https://mochistudio.io.vn/repo?category=Claude+Skills",
+    "bodyFile": "content/y-tuong/kho-claude-skills-mochistudio.md",
+    "tags": [
+      "claude",
+      "claude-code",
+      "skills",
+      "github",
+      "tai-nguyen"
+    ],
+    "status": "new",
+    "created": "2026-11-25"
+  }
+]

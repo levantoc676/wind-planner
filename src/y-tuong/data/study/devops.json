@@ -1,0 +1,29 @@
+[
+  {
+    "id": "muc-tieu-hoc-k8s",
+    "title": "Mục tiêu học Kubernetes (k8s)",
+    "summary": "Mục tiêu học Kubernetes (k8s).",
+    "tags": [
+      "k8s",
+      "kubernetes",
+      "devops"
+    ],
+    "status": "new",
+    "created": "2026-11-18"
+  },
+  {
+    "id": "linux-homelab-laptop-cu",
+    "title": "Muốn có server để học mà không tốn tiền: phòng lab Linux từ laptop cũ",
+    "summary": "Tôi muốn có một phòng lab Linux miễn phí để học. Ban đầu định dùng điện thoại cũ (Termux), cuối cùng chọn dùng laptop cũ: cài Ubuntu Server, gập màn hình, SSH từ máy chính để học quản trị server và deploy app Java.",
+    "bodyFile": "content/y-tuong/linux-homelab-laptop-cu.md",
+    "tags": [
+      "linux",
+      "homelab",
+      "ubuntu",
+      "server",
+      "ssh"
+    ],
+    "status": "new",
+    "created": "2026-11-21"
+  }
+]

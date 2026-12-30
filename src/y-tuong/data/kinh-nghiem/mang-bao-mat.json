@@ -1,0 +1,16 @@
+[
+  {
+    "id": "huong-dan-dung-netlive",
+    "title": "Máy có kết nối lạ? Theo dõi và chặn IP bằng NetLive",
+    "summary": "Hướng dẫn dùng tool NetLive (\"BLOCK NET\"): cài đặt, đọc bảng kết nối, chặn IP / dải IP, bỏ chặn theo trang web, ghi chú, đồng bộ danh sách chặn và gỡ luật firewall khi chặn nhầm.",
+    "bodyFile": "content/kinh-nghiem/huong-dan-dung-netlive.md",
+    "tags": [
+      "may-tinh",
+      "windows",
+      "firewall",
+      "mang",
+      "tool"
+    ],
+    "created": "2026-11-21"
+  }
+]

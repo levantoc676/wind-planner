@@ -1,0 +1,52 @@
+/* Phong cách chung cho ba trang nằm trong khung Wind (phong-van, system-design, y-tuong). Nạp sau cùng. */
+@font-face { font-family: Mali; font-weight: 400 500; font-display: swap; src: url(fonts/mali-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-2021,U+2023-FFFF; }
+@font-face { font-family: Mali; font-weight: 600 900; font-display: swap; src: url(fonts/mali-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-2021,U+2023-FFFF; }
+@font-face { font-family: Mali; font-weight: 400 500; font-display: swap; src: url(fonts/mali-vietnamese-500-normal.woff2) format("woff2"); unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB; }
+@font-face { font-family: Mali; font-weight: 600 900; font-display: swap; src: url(fonts/mali-vietnamese-700-normal.woff2) format("woff2"); unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB; }
+@font-face { font-family: Pacifico; font-weight: 400; font-display: swap; src: url(fonts/pacifico-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Pacifico; font-weight: 400; font-display: swap; src: url(fonts/pacifico-vietnamese-400-normal.woff2) format("woff2"); unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB; }
+
+/* ---- Phỏng vấn Java: cột trái thành hàng nút ở trên, đồng hồ và chọn màu dùng của Wind ---- */
+.w-java #app { display: block; }
+.w-java aside { position: static; height: auto; overflow: visible; background: none; border: 0; border-radius: 0; padding: 22px clamp(16px,3vw,40px) 0; }
+.w-java #brand, .w-java #side, .w-java #tomato { display: none !important; }
+.w-java aside nav { position: static; display: flex; flex-wrap: wrap; gap: 8px; background: none; border: 0; padding: 0; }
+.w-java aside nav a { flex-direction: row; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--panel); border: 1.5px solid var(--line); font-size: 15px; font-weight: 500; }
+.w-java aside nav a [data-i] { display: none; }
+.w-java aside nav a[aria-current] { background: var(--pk); border-color: var(--accent); }
+.w-java main { padding: 18px clamp(16px,3vw,40px) 48px; }
+@media (max-width: 860px) { .w-java aside nav a { padding: 0 14px; font-size: 14px; } .w-java main { padding-bottom: 32px; } }
+
+/* ---- System Design: bảng màu cỏ, sơ đồ giữ nguyên bảng gỗ ---- */
+:root.w-sd, :root.w-sd[data-mau=sang] { color-scheme: light; --bg: #f0f7ee; --pan: #ffffff; --ink: #36423a; --dim: #4f5f53; --line: #d5e8d2; --ok: #3b7643; --bad: #a8172c; --amb: #7a4a00; --okbg: #2c5c34; --nt: #ffffff; --ambbg: #7dba80; --go: #6b3f1f; }
+:root.w-sd[data-mau=toi] { color-scheme: dark; --bg: #131a14; --pan: #243026; --ink: #e2ebe0; --dim: #bccbbb; --line: #35463a; --ok: #7dc087; --bad: #ff8f8a; --amb: #ffc560; --okbg: #3f7f4a; --nt: #ffffff; --ambbg: #7dc087; }
+.w-sd #top b, .w-sd #mau { display: none !important; }
+.w-sd .chinh, .w-sd .chinh:hover { background: var(--okbg); border-color: var(--okbg); box-shadow: none; }
+.w-sd h1, .w-sd .tr h2, .w-sd .tr h3 { font-family: Pacifico, cursive; font-weight: 400; letter-spacing: 0; line-height: 1.5; }
+.w-sd .tr h2 { font-size: 24px; } .w-sd .tr h3 { font-size: 19px; }
+
+/* ---- Ý tưởng: bỏ cột trái, chọn phần bằng hàng nút ---- */
+:root.w-yt { --bg: #f0f7ee; --side: #fff; --card: #fff; --text: #36423a; --muted: #4f5f53; --line: #d5e8d2; --accent: #3b7643; --chip: #e2f0df; --code: #edf6ea; --hover: #edf6ea; --new: #3b7643; --exploring: #8a5a00; --building: #24507c; color-scheme: light; }
+:root.w-yt.toi { --bg: #131a14; --side: #1e281f; --card: #243026; --text: #e2ebe0; --muted: #bccbbb; --line: #35463a; --accent: #7dc087; --chip: #35513a; --code: #1b271d; --hover: #28362a; --new: #3f7f4a; color-scheme: dark; }
+.w-yt body { font-family: Mali, "Comic Sans MS", system-ui, sans-serif; font-weight: 500; }
+.w-yt .layout { display: block; } .w-yt aside { display: none; }
+.w-yt main { max-width: none; padding: 26px clamp(16px,3vw,40px) 48px; }
+.w-yt article.detail, .w-yt .recipe { max-width: 860px; }
+.w-yt h1.title { font-family: Pacifico, cursive; font-weight: 400; letter-spacing: 0; line-height: 1.5; color: var(--accent); font-size: clamp(26px,4vw,38px); }
+.w-yt article.detail h1.title { font-size: clamp(22px,3vw,28px); }
+.w-yt .item, .w-yt .panel, .w-yt .subcard { border-width: 1.5px; border-radius: 18px; }
+.w-yt .item h2 { font-size: 1.05rem; }
+.yt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.yt-tabs a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); font-weight: 700; text-decoration: none; }
+.yt-tabs a[aria-current] { background: var(--chip); border-color: var(--accent); }
+.yt-tim { width: 100%; max-width: 420px; min-height: 46px; border-radius: 23px !important; padding: 0 18px !important; }
+.yt-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 20px; }
+.yt-the { background: var(--card); border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 22px; padding: 16px 20px; min-width: 0; }
+.yt-the h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; font-family: Pacifico, cursive; font-weight: 400; font-size: 20px; line-height: 1.5; }
+.yt-the h2 a { color: var(--accent); text-decoration: none; } .yt-the h2 small { flex: none; font: 500 13px Mali, sans-serif; color: var(--muted); }
+.yt-the > a { display: flex; align-items: center; min-height: 46px; padding: 6px 0; border-top: 1.5px solid var(--line); color: var(--text); text-decoration: none; line-height: 1.4; }
+.yt-the > a:hover { color: var(--accent); } .yt-the > a.het { font-weight: 700; color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent, #3b7643); outline-offset: 2px; }
+.w-sd .tiep, .w-sd .cham button[aria-pressed=true], .w-sd #v-bp button[aria-pressed=true] { background: var(--okbg); border-color: var(--okbg); box-shadow: none; }
+.w-sd #top .tab a[aria-current], .w-sd .tab a[aria-current] { background: color-mix(in srgb, var(--ambbg) 45%, var(--pan)); color: var(--ink); border-color: var(--okbg); box-shadow: none; }
+@media (min-width: 760px) and (max-width: 1179px) { .w-sd #top > .tab { display: flex; flex: 1; } .w-sd #top .tab a { padding: 0 11px; font-size: 14.5px; } .w-sd #top .tab svg { display: none; } }

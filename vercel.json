@@ -11,5 +11,20 @@
       "destination": "https://github.com/levantoc676/wind-planner-releases/releases/latest/download/latest.json",
       "permanent": false
     }
+  ],
+  "headers": [
+    {
+      "source": "/app/data/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
   ]
 }

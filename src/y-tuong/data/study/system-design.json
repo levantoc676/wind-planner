@@ -1,0 +1,18 @@
+[
+  {
+    "id": "designed-to-scale-system-design",
+    "title": "Muốn hiểu hệ thống chịu tải lớn hoạt động thế nào: khoá System Design tương tác (Designed to Scale)",
+    "summary": "Khoá học System Design dạng tương tác: mỗi chủ đề là một sơ đồ động, bấm để xem từng bước hệ thống xử lý khi lượng người dùng tăng.",
+    "url": "https://designed-to-scale.vercel.app/",
+    "details": "**Link:** [designed-to-scale.vercel.app](https://designed-to-scale.vercel.app/) – *System Design — an interactive course*, tác giả Dilum Sanjaya.\n\n**Các chủ đề:**\n- Load balancing (cân bằng tải)\n- Caching\n- Sharding (chia nhỏ database)\n- Consensus (đồng thuận giữa các node)\n- Queues (hàng đợi)\n- Thiết kế một hệ thống hoàn chỉnh\n\n**Áp dụng:** đối chiếu với dự án bán vé tàu Tết – cache (Redis), hàng đợi (Kafka), cân bằng tải khi mở bán; sau đó kiểm chứng bằng load test k6.\n\n> Trang cần bật JavaScript; nên xem trên máy tính để sơ đồ hiển thị rõ.",
+    "tags": [
+      "system-design",
+      "scaling",
+      "cache",
+      "queue",
+      "link"
+    ],
+    "status": "new",
+    "created": "2026-11-22"
+  }
+]

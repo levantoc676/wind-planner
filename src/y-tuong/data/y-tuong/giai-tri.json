@@ -1,0 +1,41 @@
+[
+  {
+    "id": "conan-guide-tra-cuu-tap-phim",
+    "title": "Muốn cày lại Conan hơn 1200 tập mà chỉ xem plot chính: tra cứu & lọc tập với Conan Guide (mã nguồn mở)",
+    "summary": "Trang web mã nguồn mở tra cứu toàn bộ tập anime Thám Tử Lừng Danh Conan: lọc Canon/Filler, theo cốt truyện, nhân vật, arc, chap/volume manga; có nút xem trên kênh YouTube bản quyền POPS Anime.",
+    "url": "https://conanguide.pages.dev/",
+    "details": "**Trải nghiệm:** [conanguide.pages.dev](https://conanguide.pages.dev/) · **Mã nguồn:** [github.com/Idealtic/Conan-guide](https://github.com/Idealtic/Conan-guide)\n\n**Vấn đề:** Nhiều bạn đã ngừng theo dõi truyện từ lâu, muốn cày lại từ đầu mà chỉ muốn xem tập trung vào plot chính, nhưng hiện tại Conan đã có tới hơn 1200 tập nên khó tìm những tập muốn xem.\n\n**Tính năng:**\n- Phân loại **Canon / Filler** rõ ràng để dễ dàng bỏ qua các tập không phải chuyển thể từ manga.\n- **Lọc theo Plot (Cốt truyện):** chọn xem riêng các tập thuộc cốt truyện chính, tập Tổ chức Áo Đen xuất hiện, hoặc theo tuyến tình cảm của từng cặp đôi.\n- **Tìm tập phim theo nhân vật:** hỗ trợ tìm cả tên chính thức lẫn biệt danh (vd. Kid, Sherry, Amuro, Bourbon, Đội thám tử nhí...).\n- **Tra cứu đa dạng:** đối chiếu số tập Nhật Bản / Việt Nam, lọc theo Arc, số Chap và số Volume manga.\n- Tích hợp sẵn nút xem trực tiếp qua kênh YouTube bản quyền của **POPS Anime** ngay cạnh tên tập.\n\n> Mới dùng lần đầu: xem mục **Hướng dẫn** trên thanh menu để nắm nhanh các cách lọc. Dữ liệu hơn 1200 tập do tác giả tự tổng hợp, có thể còn sai sót – tác giả mong nhận góp ý.",
+    "tags": [
+      "conan",
+      "anime",
+      "tra-cuu",
+      "ma-nguon-mo",
+      "link"
+    ],
+    "status": "new",
+    "created": "2026-11-24"
+  },
+  {
+    "id": "youtube-downloader-bat",
+    "title": "Muốn tải video/MP3 YouTube miễn phí mà sợ web tải đầy quảng cáo: file .bat có menu dán link là tải",
+    "summary": "Dùng yt-dlp + FFmpeg (miễn phí, mã nguồn mở, không quảng cáo) và một file .bat có menu: chọn số, dán link YouTube là tải MP4 hoặc MP3, cả playlist cũng được.",
+    "details": "## Vấn đề\nCác web tải YouTube (y2mate, savefrom…) đầy quảng cáo, popup, dễ dính link độc.\n\n## Cách làm\n1. Cài một lần (PowerShell):\n```\nwinget install yt-dlp.yt-dlp\nwinget install Gyan.FFmpeg\n```\nyt-dlp chỉ vài chục MB, FFmpeg vài trăm MB; không chạy ngầm, không nặng máy.\n2. Tải file `youtube-downloader.bat` bên dưới, bấm đúp để mở menu:\n   - 1: Tải video MP4 (chất lượng tốt nhất)\n   - 2: Tải MP3 (1 bài)\n   - 3 / 4: Tải cả playlist ra MP3 / MP4\n   - 5: Cập nhật yt-dlp (khi bị lỗi không tải được)\n   - 6: Mở thư mục chứa file\n3. File lưu ở `Downloads\\YouTube`, playlist tách thư mục riêng, có đánh số.\n\n## Lưu ý\n- Video của chính mình: tải gốc trong YouTube Studio → Nội dung → ⋮ → Tải xuống.\n- Không dùng nhạc/clip của người khác cho kênh YouTube để tránh dính bản quyền; nhạc lấy ở Thư viện âm thanh của YouTube Studio.\n- Windows báo \"Windows protected your PC\" → More info → Run anyway.\n- Gỡ: `winget uninstall yt-dlp.yt-dlp` và `winget uninstall Gyan.FFmpeg`.",
+    "files": [
+      {
+        "label": "youtube-downloader.bat",
+        "path": "files/youtube-downloader.bat",
+        "note": "Bấm đúp để mở menu, cần cài yt-dlp + FFmpeg trước"
+      }
+    ],
+    "tags": [
+      "youtube",
+      "download",
+      "mp3",
+      "yt-dlp",
+      "bat",
+      "windows"
+    ],
+    "status": "done",
+    "created": "2026-12-10"
+  }
+]

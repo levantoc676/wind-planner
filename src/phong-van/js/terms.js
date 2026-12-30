@@ -1,0 +1,38 @@
+/* Từ khó: [từ hiển thị, giải nghĩa, mẫu tìm trong đáp án (không bắt buộc)] */
+const TERMS=[
+['idempotent','làm lại nhiều lần thì kết quả vẫn như làm một lần'],
+['proxy','lớp bọc bên ngoài object, chặn lời gọi để làm thêm việc'],
+['deadlock','hai bên giữ đồ của nhau và chờ nhau mãi'],
+['race condition','kết quả sai vì nhiều thread chạy chen vào nhau'],
+['TTL','thời gian sống, hết giờ thì tự xóa'],
+['rollback','hủy thay đổi, quay về trạng thái trước'],
+['connection pool','nhóm kết nối DB mở sẵn để dùng chung','connection pool|hết pool|cạn pool'],
+['thread dump','ảnh chụp các thread đang làm gì','thread dump|jstack'],
+['heap dump','ảnh chụp toàn bộ object trong bộ nhớ'],
+['exponential backoff','mỗi lần thử lại thì chờ lâu hơn lần trước'],
+['jitter','cộng thêm thời gian chờ ngẫu nhiên để không dồn cùng lúc'],
+['webhook','bên kia chủ động gọi API của mình khi có việc'],
+['đối soát','so dữ liệu hai bên để tìm chỗ lệch'],
+['polling','hỏi lại định kỳ xem có gì mới'],
+['fallback','phương án dự phòng khi cách chính lỗi'],
+['circuit breaker','cầu dao: lỗi nhiều thì tạm ngừng gọi'],
+['dead letter','nơi chứa message lỗi để xem lại sau','dead letter|DLQ'],
+['offset','vị trí đã đọc tới đâu trong Kafka','commit offset|offset là'],
+['p95/p99','95% hoặc 99% request nhanh hơn mức này','p95|p99'],
+['upsert','có rồi thì sửa, chưa có thì thêm'],
+['cursor','dấu đánh vị trí để lấy tiếp trang sau'],
+['stateless','server không nhớ gì giữa các request'],
+['staging','môi trường thử, giống production'],
+['contract','bản thống nhất API: đường dẫn, field, mã lỗi','contract'],
+['sandbox','môi trường thử của đối tác'],
+['feature flag','công tắc bật tắt tính năng không cần deploy'],
+['canary','cho một ít người dùng bản mới trước'],
+['mock','object giả dùng khi test','\\bmock\\b'],
+['MDC','chỗ chứa thông tin tự kèm vào mọi dòng log'],
+['Bloom filter','cách kiểm tra rất nhanh một thứ chắc chắn không tồn tại'],
+['XSS','kẻ xấu chèn JavaScript vào trang của mình'],
+['serialize','đổi object thành JSON hoặc dạng để gửi đi'],
+['smoke test','chạy thử nhanh vài chức năng chính sau khi deploy']
+].map(([w,m,p])=>[w,m,new RegExp(p||w,'i'),new RegExp(w+'\\s*(là|\\(|nghĩa|:)','i')]);
+/* Tối đa 3 từ mỗi đáp án; bỏ qua từ đã được giải thích ngay trong đáp án */
+const termsIn=a=>TERMS.filter(([,,used,explained])=>used.test(a)&&!explained.test(a)).slice(0,3);

@@ -1,0 +1,289 @@
+[
+  {
+    "id": "lich",
+    "label": "Lịch",
+    "icon": "📅",
+    "view": "calendar",
+    "file": "data/lich.json",
+    "status": false,
+    "description": "Việc cần làm hằng ngày và lịch tháng."
+  },
+  {
+    "id": "study",
+    "label": "Study",
+    "icon": "🎓",
+    "status": true,
+    "description": "Các môn, chủ đề tôi sẽ học: mục tiêu, lộ trình, tài liệu.",
+    "children": [
+      {
+        "id": "st-test-api",
+        "label": "Test API & hiệu năng",
+        "icon": "🧪",
+        "file": "data/study/test-api.json",
+        "status": true,
+        "description": "Kiểm tra API chạy đúng và chịu tải."
+      },
+      {
+        "id": "st-devops",
+        "label": "DevOps & hạ tầng",
+        "icon": "☸️",
+        "file": "data/study/devops.json",
+        "status": true,
+        "description": "Kubernetes, Linux server, hạ tầng tự học."
+      },
+      {
+        "id": "st-system-design",
+        "label": "System Design",
+        "icon": "🏗️",
+        "file": "data/study/system-design.json",
+        "status": true,
+        "description": "Thiết kế hệ thống chịu tải lớn: load balancing, cache, sharding, queue…"
+      },
+      {
+        "id": "st-thuat-toan",
+        "label": "Cấu trúc dữ liệu & giải thuật",
+        "icon": "🧮",
+        "file": "data/study/thuat-toan.json",
+        "status": true,
+        "description": "Big-O, mảng, cây, đồ thị, quy hoạch động… luyện thuật toán."
+      },
+      {
+        "id": "st-aws",
+        "label": "AWS & Cloud",
+        "icon": "☁️",
+        "file": "data/study/aws.json",
+        "status": true,
+        "description": "Chứng chỉ AWS (SAA-C03…), kiến thức cloud, kinh nghiệm ôn thi."
+      },
+      {
+        "id": "st-co-so-du-lieu",
+        "label": "Cơ sở dữ liệu & SQL",
+        "icon": "🗄️",
+        "file": "data/study/co-so-du-lieu.json",
+        "status": true,
+        "description": "SQL nâng cao, index, cấu trúc cây (B-Tree, B+Tree…), tối ưu query."
+      },
+      {
+        "id": "st-tieng-anh",
+        "label": "Tiếng Anh",
+        "icon": "🇬🇧",
+        "file": "data/study/tieng-anh.json",
+        "status": true,
+        "description": "Nguồn học và cách luyện 4 kỹ năng Listening, Reading, Speaking, Writing."
+      }
+    ]
+  },
+  {
+    "id": "cuoc-song",
+    "label": "Cuộc sống",
+    "icon": "🌿",
+    "status": false,
+    "description": "Ăn uống, sinh hoạt hằng ngày.",
+    "children": [
+      {
+        "id": "cs-mon-an-toi",
+        "label": "Món ăn tối",
+        "icon": "🍲",
+        "view": "meals",
+        "file": "data/cuoc-song/mon-an-toi.json",
+        "status": false,
+        "description": "Thực đơn bữa tối từng ngày trong tuần."
+      },
+      {
+        "id": "cs-cong-thuc",
+        "label": "Công thức nấu ăn",
+        "icon": "🍳",
+        "file": "data/cuoc-song/cong-thuc.json",
+        "status": false,
+        "description": "Công thức chi tiết để mở khi đứng bếp: nguyên liệu kèm ảnh, sơ chế, các bước có hẹn giờ."
+      }
+    ]
+  },
+  {
+    "id": "so-tay",
+    "label": "Sổ tay",
+    "icon": "📒",
+    "status": false,
+    "description": "Ý tưởng, kinh nghiệm, ghi nhớ và bài học rút ra.",
+    "children": [
+      {
+        "id": "y-tuong",
+        "label": "Ý tưởng",
+        "icon": "💡",
+        "status": true,
+        "description": "Những ý tưởng muốn làm hoặc đang làm.",
+        "children": [
+          {
+            "id": "yt-may-tinh",
+            "label": "Máy tính & bảo mật",
+            "icon": "🔒",
+            "file": "data/y-tuong/may-tinh.json",
+            "status": true,
+            "description": "Theo dõi, bảo vệ máy tính cá nhân."
+          },
+          {
+            "id": "yt-app-iphone",
+            "label": "App iPhone",
+            "icon": "📱",
+            "file": "data/y-tuong/app-iphone.json",
+            "status": true,
+            "description": "App tự làm cho iPhone."
+          },
+          {
+            "id": "telegram",
+            "label": "Telegram bot",
+            "icon": "✈️",
+            "file": "data/y-tuong/telegram.json",
+            "status": true,
+            "description": "Những việc có thể tự động hoá bằng Telegram bot."
+          },
+          {
+            "id": "yt-thong-tin-ca-nhan",
+            "label": "Quản lý thông tin cá nhân",
+            "icon": "🗂️",
+            "file": "data/y-tuong/thong-tin-ca-nhan.json",
+            "status": true,
+            "description": "Gom và sắp xếp thông tin của mình."
+          },
+          {
+            "id": "yt-ai-claude",
+            "label": "AI & Claude",
+            "icon": "🤖",
+            "file": "data/y-tuong/ai-claude.json",
+            "status": true,
+            "description": "Dùng AI / Claude để code và làm việc tốt hơn."
+          },
+          {
+            "id": "yt-hoc-tap",
+            "label": "Học tập & năng suất",
+            "icon": "📚",
+            "file": "data/y-tuong/hoc-tap.json",
+            "status": true,
+            "description": "Công cụ giúp lên lịch học và theo dõi tiến độ."
+          },
+          {
+            "id": "yt-tai-chinh",
+            "label": "Tài chính cá nhân",
+            "icon": "💰",
+            "file": "data/y-tuong/tai-chinh.json",
+            "status": true,
+            "description": "Theo dõi thu chi, quản lý tiền của mình."
+          },
+          {
+            "id": "yt-thiet-ke",
+            "label": "Thiết kế & font chữ",
+            "icon": "🎨",
+            "file": "data/y-tuong/thiet-ke.json",
+            "status": true,
+            "description": "Font, hình minh hoạ, tài nguyên thiết kế để dùng cho web/app."
+          },
+          {
+            "id": "yt-tu-host",
+            "label": "Web tự host",
+            "icon": "🏠",
+            "file": "data/y-tuong/tu-host.json",
+            "status": true,
+            "description": "Dự án chạy ngay trên máy cá nhân mà vẫn có link công khai, không cần thuê host, server hay tên miền."
+          },
+          {
+            "id": "yt-giai-tri",
+            "label": "Giải trí & phim",
+            "icon": "🎬",
+            "file": "data/y-tuong/giai-tri.json",
+            "status": true,
+            "description": "Web/app tra cứu phim, anime, truyện; dự án giải trí hay."
+          },
+          {
+            "id": "yt-livestream",
+            "label": "Livestream & màn hình LED",
+            "icon": "🎥",
+            "file": "data/y-tuong/livestream.json",
+            "status": true,
+            "description": "Phần mềm điều khiển màn hình LED, vMix, livestream sự kiện."
+          },
+          {
+            "id": "yt-su-nghiep",
+            "label": "Sự nghiệp IT",
+            "icon": "💼",
+            "file": "data/y-tuong/su-nghiep.json",
+            "status": true,
+            "description": "Định hướng nghề, kỹ năng cần học để không bị bỏ lại."
+          },
+          {
+            "id": "yt-sfx",
+            "label": "SFX & âm thanh",
+            "icon": "🔊",
+            "file": "data/y-tuong/sfx.json",
+            "status": true,
+            "description": "Link, nguồn hiệu ứng âm thanh (SFX) để dành dùng sau."
+          },
+          {
+            "id": "yt-nhan-vat-3d",
+            "label": "Nhân vật 3D & video",
+            "icon": "🧍",
+            "file": "data/y-tuong/nhan-vat-3d.json",
+            "status": true,
+            "description": "Dựng nhân vật 3D, animation để dùng cho video, game và web."
+          }
+        ]
+      },
+      {
+        "id": "kinh-nghiem",
+        "label": "Kinh nghiệm",
+        "icon": "🧰",
+        "status": false,
+        "description": "Những vấn đề đã gặp và cách xử lý.",
+        "children": [
+          {
+            "id": "kn-may-tinh",
+            "label": "Máy tính Windows",
+            "icon": "💻",
+            "file": "data/kinh-nghiem/may-tinh.json",
+            "status": false,
+            "description": "Mua máy, dọn máy, chia ổ, mang máy đi sửa, màn hình."
+          },
+          {
+            "id": "kn-mang-bao-mat",
+            "label": "Mạng & bảo mật",
+            "icon": "🛡️",
+            "file": "data/kinh-nghiem/mang-bao-mat.json",
+            "status": false,
+            "description": "Kết nối lạ, chặn IP, bảo vệ máy."
+          },
+          {
+            "id": "kn-claude",
+            "label": "Làm việc với Claude",
+            "icon": "🤖",
+            "file": "data/kinh-nghiem/claude.json",
+            "status": false,
+            "description": "Mẹo dùng Claude hiệu quả hơn."
+          },
+          {
+            "id": "kn-phong-van",
+            "label": "Phỏng vấn",
+            "icon": "🎤",
+            "file": "data/kinh-nghiem/phong-van.json",
+            "status": false,
+            "description": "Trải nghiệm phỏng vấn xin việc, câu hỏi các công ty hay hỏi."
+          }
+        ]
+      },
+      {
+        "id": "ghi-nho",
+        "label": "Ghi nhớ",
+        "icon": "📌",
+        "file": "data/reminders.json",
+        "status": true,
+        "description": "Những việc cần nhớ để làm."
+      },
+      {
+        "id": "bai-hoc",
+        "label": "Bài học",
+        "icon": "📘",
+        "file": "data/lessons.json",
+        "status": false,
+        "description": "Những điều rút ra được."
+      }
+    ]
+  }
+]

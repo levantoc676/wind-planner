@@ -1,0 +1,18 @@
+[
+  {
+    "id": "font-viet-sach-xua-phucnt",
+    "title": "Cần font tiếng Việt đẹp, miễn phí cho web/app: bộ font Sách Xưa (fonts.phucnt.org)",
+    "summary": "Thư viện font tiếng Việt miễn phí, vẽ tay theo bìa sách Việt Nam 1920–1975; đủ dấu tiếng Việt, giấy phép SIL OFL 1.1.",
+    "url": "https://fonts.phucnt.org/",
+    "details": "**Link:** [fonts.phucnt.org](https://fonts.phucnt.org/) – tác giả Nguyễn Trọng Phúc.\n\n**Đặc điểm:**\n- Series 01 \"Sách Xưa\": 45 font, dựng lại từ bìa sách Việt Nam giai đoạn 1920–1975 (series vẫn đang làm tiếp)\n- Mỗi font vẽ lại từ đầu bằng code, không đồ theo ảnh\n- Đủ 146 ký tự có dấu tiếng Việt, dấu không bị đè nhau\n- Miễn phí, giấy phép **SIL Open Font License 1.1** – dùng được cho dự án cá nhân & thương mại\n- Tải về có TTF, WOFF2 (dùng cho web) và file nguồn UFO\n\n**Ý định dùng:** làm tiêu đề / điểm nhấn cho các web cá nhân (Wind, web học…).",
+    "tags": [
+      "font",
+      "tieng-viet",
+      "thiet-ke",
+      "mien-phi",
+      "link"
+    ],
+    "status": "new",
+    "created": "2026-11-24"
+  }
+]
