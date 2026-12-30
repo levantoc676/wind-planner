@@ -19,6 +19,8 @@ button{font:inherit;color:inherit;cursor:pointer}a{color:var(--line)}
 </style>
 <link rel="stylesheet" href="../nhung.css">
 <script src="../y-tuong/hinh.js"></script>
+<script src="../y-tuong/vendor/marked.js"></script>
+<script src="hoc.js"></script>
 <script>document.documentElement.classList.add("w-lt");try{document.documentElement.dataset.theme=parent!==window&&parent.document.documentElement.dataset.theme==="dark"?"dark":"light"}catch(e){}</script>
 </head>
 <body>
@@ -60,11 +62,13 @@ header p{max-width:60ch;margin:auto;color:var(--mut)}
 .n[data-s=now]{background:var(--now);border-color:var(--nowe)}.n[data-s=now]::after{content:"Đang học"}
 .n[data-s=skip]{background:var(--off);border-color:var(--hair);color:var(--mut)}.n[data-s=skip]::after{content:"Bỏ qua"}
 .n b{font-weight:inherit}
+.n .co{display:inline-block;padding:0 7px;border:1px solid var(--line);border-radius:7px;font-style:normal;font-size:12px;color:var(--line);white-space:nowrap}
 .m{position:relative;max-width:340px;margin:0 auto 44px;padding:9px 18px;border:1px solid var(--oke);border-radius:99px;background:var(--ok);text-align:center;font-size:15px;font-weight:500}
 @media(max-width:679px){
 .st,.st:nth-of-type(even){grid-template:none;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:32px}.st>*{grid-area:auto}
 .t,.p{margin-left:38px}.m{max-width:none;margin-bottom:32px}.s.n{text-align:left}}
 </style>
+<div id="on-lai" hidden></div>
 <main><div class="w"><div id="map"><svg id="wires" aria-hidden="true"></svg><div id="stages"></div></div></div>
 
 <style>
@@ -331,7 +335,9 @@ const id=i+1+'p';N[id]={t:s.p[0],w:'Sản phẩm chặng '+(i+1),d:s.p[1],c:s.p[
 N[i+1+'s']={t:s.t,w:'Chặng '+(i+1)+', '+s.w.toLowerCase(),d:s.g,o:s.q,r:[...new Set(s.q.flatMap(q=>q[5]))]}});
 const rd=x=>R[x][4]?`<button class="rd" data-note="${x}">Đọc ghi chú tiếng Việt</button>`:'';
 const res=k=>k.map(x=>`<li><a href="${R[x][1]}" target="_blank" rel="noopener">${R[x][0]}</a><span>${R[x][2]}. ${R[x][3]}</span>${rd(x)}</li>`).join('');
-const nb=q=>`<button class="n" data-id="${q[0]}"><b>${q[2]}</b><small>Tuần ${q[1]}. Làm ra: ${X[q[0]].o}</small></button>`;
+// Chủ đề đã có bài học trên web: số phút học. Nội dung ở bai/<id>.md
+const BAI={'1a':90,'1b':50};
+const nb=q=>`<button class="n" data-id="${q[0]}"><b>${q[2]}${q[0] in BAI?' <i class="co">Học trên web</i>':''}</b><small>Tuần ${q[1]}. Làm ra: ${X[q[0]].o}</small></button>`;
 $('stages').innerHTML=S.map((s,i)=>`<section class="st"><button class="n s" data-id="${i+1}s">${s.t}<small>${s.w}</small></button><div class="t">${s.q.map(nb).join('')}</div><div class="p"><button class="n" data-id="${i+1}p"><b>${s.p[0]}</b><small>Sản phẩm của chặng</small></button><p>${s.g}</p></div></section>${s.m?`<div class="m">${s.m}</div>`:''}`).join('');
 
 let st={};try{st=JSON.parse(localStorage.getItem('aie-progress'))||{}}catch{}
@@ -355,7 +361,8 @@ $('tabs').hidden=!two;for(const b of $('tabs').children)b.setAttribute('aria-sel
 const learn=n.o?box('Các chủ đề',`<div class="sub">${n.o.map(nb).join('')}</div>`)+box('Video, khóa học và repo',lks(n.r)):
 n.r?rec(n.r[0])+box('Tài liệu thêm',lks(n.r.slice(1)))+box('Cần nắm',ul(n.a))+box('Giải thích',`<dl class="ex">${x.e.map(e=>`<dt>${e[0]}</dt><dd>${e[1]}</dd>`).join('')}</dl>`):'';
 const work=n.o?'':box('Chuẩn bị',`<p>${x.i}</p>`)+box('Các bước làm',`<ol class="steps">${x.s.map(t=>`<li>${t}</li>`).join('')}</ol>`)+(n.b?box('Bài tập',`<p>${n.b}</p>`):'')+box('Đạt khi',ul(n.c))+box('Đầu ra',`<p>${up(x.o)}</p>`,'out')+box('Lỗi hay gặp',ul(x.m))+(x.k?box('Tự kiểm tra',`<details class="qa"><summary>${x.k[0]}</summary><p>${x.k[1]}</p></details>`):'');
-$('db').innerHTML=two?(tab?work:learn):learn+work;$('dc').scrollTop=0};
+$('db').innerHTML=(tab?'':hocNgay())+(two?(tab?work:learn):learn+work);$('dc').scrollTop=0};
+const hocNgay=()=>BAI[cur]?box('Học ngay trên web',`<div class="row"><div><b>${hoc.dang(cur)?'Bạn đang ở bước '+(hoc.dang(cur)+1):'Bài giảng từng bước, làm thử tại chỗ'}</b><span>Khoảng ${BAI[cur]} phút, dừng lúc nào cũng được.</span></div><button class="play" data-hoc="${cur}">${hoc.dang(cur)?'Học tiếp':'Bắt đầu'} →</button></div>`,'rec'):'';
 const flow=[];S.forEach((s,i)=>flow.push(i+1+'s',...s.q.map(q=>q[0]),i+1+'p'));
 const open=id=>{const n=N[id],k=flow.indexOf(id);cur=id;tab=0;seq++;$('nav').style.display='';$('dw').textContent=n.w;$('dt').textContent=n.t;$('sts').hidden=!!n.o;
 $('dl').textContent=n.d||'Học xong bạn làm ra: '+n.x.o+'.';
@@ -379,6 +386,7 @@ $('nb').innerHTML=d.innerHTML;window.HINH?.ve($('nb'));$('cp').disabled=false;$(
 }catch{if(me===seq)$('nb').textContent='Chưa mở được ghi chú. Hãy tải lại trang rồi thử lại.'}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(b)note(b.dataset.note)});
 $('cl').onclick=()=>$('dlg').close();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hoc]');if(b){$('dlg').close();hoc.mo(b.dataset.hoc)}});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top)$('dlg').close()}});
 $('next').onclick=()=>open(order.find(i=>st[i]==='now')||order.find(i=>!st[i])||order[order.length-1]);
 
@@ -394,6 +402,7 @@ else h+=`<path class="d" d="M20 ${b.y}H${b.l}"/>`})});
 $('wires').innerHTML=h};
 const ro=new ResizeObserver(wire);ro.observe($('map'));document.fonts?.ready.then(wire);
 paint();list('');wire();
+const hoc=Hoc({ten:id=>N[id].t,co:id=>id in BAI,xong:id=>put(id,'done'),batDau:id=>{if(!st[id])put(id,'now')},dongKhung:()=>$('dlg').close()});
 
 // Trang Hôm nay của Wind đọc tiến độ từ localStorage 'aie-progress' và danh sách mục từ muc.json
 }

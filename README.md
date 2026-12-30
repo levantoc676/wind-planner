@@ -193,3 +193,7 @@ wind-planner/
 ## Ghi chú Lộ trình AIE
 
 Mỗi ghi chú có hai file cùng tên trong `src/lo-trinh/notes/`: `.md` để sửa, `.html` để hiện trên web. Sửa `.md` xong chạy `node scripts/ghi-chu.js ten-file` để dựng lại `.html`. Hình minh hoạ viết như trong `src/y-tuong/HINH.md`. Ghi chú mới thì thêm tên file vào phần tử thứ 5 của tài liệu đó trong `R` ở `src/lo-trinh/trang.html`. Đầu mỗi ghi chú phải nói rõ đã đọc phần nào của nguồn.
+
+## Bài học trong Lộ trình AIE
+
+Bài học từng bước nằm ở `src/lo-trinh/bai/<id>.md`, cách viết xem `src/lo-trinh/bai/CACH-VIET.md`. `hoc.js` vẽ bài, `py.js` chạy Python trong trình duyệt bằng Pyodide tải từ jsDelivr (cần mạng ở lần đầu).
