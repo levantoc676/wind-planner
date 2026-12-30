@@ -8,9 +8,13 @@
 > | Ba trang con dùng chung màu và chữ | `src/nhung.css` | sửa thẳng |
 > | Phỏng vấn Java | `src/phong-van/` (câu hỏi ở `js/bank.js`, `js/deep.js`, lịch ở `js/plan.js`) | sửa thẳng, rồi `npm run sd` vì System Design dùng chung câu hỏi |
 > | System Design và Git | nguồn ở `nguon/system-design/`, bản chạy ở `src/system-design/` | sửa ở `nguon/`, chạy `npm run sd`, commit cả hai |
-> | Ý tưởng, Study, Kinh nghiệm, công thức | `src/y-tuong/data/` và `src/y-tuong/content/` | thêm object vào file JSON của mục |
+> | Ý tưởng, Study, Kinh nghiệm, công thức | `rieng/y-tuong/data/` và `rieng/y-tuong/content/` (không nằm trong `src/` để không lộ ra web) | thêm object vào file JSON của mục |
 > | Tin mỗi sáng | `src/data/tin-ai.json`, `src/data/tin-tiktok.json` | `node scripts/them-tin.js ai\|tiktok <file.json> [ngày]` |
 > | Blog chuyên gia đang theo dõi | `src/data/nguon-blog.json` | `nhip`: `ngay` là xem hằng ngày, `tuan` là mỗi Chủ nhật |
+>
+> **Khóa bằng Google (bản web).** Planner, Ý tưởng, Ghi chú, Thói quen, Tập trung, Chi tiêu, Lộ trình học, Cài đặt cần đăng nhập đúng email. Tin tức, Phỏng vấn Java, System Design mở tự do.
+> Biến môi trường trên Vercel: `GOOGLE_WEB_CLIENT_ID` (client loại Web application), `WIND_EMAILS` (cách nhau dấu phẩy), `WIND_PHIEN_KEY` (chuỗi ngẫu nhiên từ 32 ký tự; đổi chuỗi là mọi máy phải đăng nhập lại).
+> Ý tưởng được máy chủ kiểm tra trước khi trả về. Dữ liệu Planner nằm trong trình duyệt của từng máy, nên khóa chỉ che màn hình trên chính máy đó.
 >
 > Đẩy lên `main` là Vercel tự cập nhật web. Bản `.exe` lấy tin từ web nên có tin mới không cần cập nhật app; các phần khác cần `npm run release`.
 > Tiến độ học lưu trong trình duyệt theo từng địa chỉ. Mang tiến độ Java từ web cũ sang: ở web cũ bấm “Copy mã”, ở trang Phỏng vấn Java mới bấm “Gộp mã vừa dán” (cuối trang Lịch học).

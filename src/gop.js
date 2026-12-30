@@ -10,6 +10,53 @@ window.WindGop = ctx => {
   const ghi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bộ nhớ đầy */ } };
   const H1 = (t, sub, extra = "") => `<div class="page-head"><div><h1>${t}</h1><div class="sub">${sub}</div></div><div class="spacer"></div>${extra}</div>`;
 
+  // ---------- Khóa bằng tài khoản Google (chỉ bản web) ----------
+  // Tin tức, Phỏng vấn Java, System Design mở tự do; các trang còn lại cần đăng nhập. Nội dung Ý tưởng do máy chủ giữ (api/rieng.js).
+  // Bản .exe chạy trên máy của mình nên không khóa Planner; mở thử ở localhost cũng vậy.
+  const MO = ["home", "news", "hub", "java", "sd"];
+  const Khoa = { can: location.protocol.startsWith("http") && !ctx.isTauri() && !["localhost", "127.0.0.1"].includes(location.hostname), ok: false, xong: false, loi: "", email: "", clientId: "" };
+  const dangKhoa = () => Khoa.can && !Khoa.ok, biKhoa = v => dangKhoa() && !MO.includes(v);
+  const veKhoa = () => { document.documentElement.classList.toggle("khoa", dangKhoa()); const e = $("#dangXuat"); if (e) e.hidden = !(Khoa.can && Khoa.ok); };
+  veKhoa();
+  async function hoiKhoa() {
+    if (!Khoa.can) return;
+    try {
+      const r = await fetch("/api/dang-nhap", { cache: "no-store" }), o = await r.json();
+      Object.assign(Khoa, { ok: r.ok && o.ok === true, email: o.email || "", clientId: o.clientId || "", loi: r.ok ? "" : "Phần đăng nhập chưa được cài trên máy chủ." });
+    } catch (e) { Khoa.loi = "Chưa kiểm tra được đăng nhập. Xem lại mạng rồi tải lại trang."; }
+    Khoa.xong = true; veKhoa(); render();
+  }
+  let gsi = null;
+  const napGsi = () => gsi ||= new Promise((ok, no) => { const e = document.createElement("script"); e.src = "https://accounts.google.com/gsi/client"; e.onload = ok; e.onerror = () => { gsi = null; no(new Error("gsi")); }; document.head.append(e); });
+  async function nhanGoogle({ credential }) {
+    const bao = t => { const e = $("#khoaLoi"); if (e) e.textContent = t; };
+    bao("Đang kiểm tra…");
+    try {
+      const r = await fetch("/api/dang-nhap", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) }), o = await r.json();
+      if (r.ok && o.ok) { Object.assign(Khoa, { ok: true, email: o.email, loi: "" }); veKhoa(); return render(); }
+      bao(o.loi === "email" ? "Tài khoản này không có quyền xem. Hãy chọn đúng tài khoản Google của bạn." : "Google chưa xác nhận được. Hãy thử lại.");
+    } catch (e) { bao("Không gửi được. Xem lại mạng rồi thử lại."); }
+  }
+  const theKhoa = (ten, mo) => `<section class="panel khoa-the"><h3>${ten}</h3><p>${mo}</p><div id="nutGoogle"></div><p id="khoaLoi" role="status">${esc(Khoa.loi || (Khoa.xong ? "" : "Đang kiểm tra đăng nhập…"))}</p></section>`;
+  async function ganNut() {
+    if (!Khoa.xong || !Khoa.clientId || !$("#nutGoogle")) return;
+    try {
+      await napGsi();
+      const o = $("#nutGoogle"); if (!o || o.childElementCount) return;
+      if (!Khoa.da) { google.accounts.id.initialize({ client_id: Khoa.clientId, callback: nhanGoogle }); Khoa.da = true; }
+      google.accounts.id.renderButton(o, { theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "vi" });
+    } catch (e) { const l = $("#khoaLoi"); if (l) l.textContent = "Không tải được nút đăng nhập của Google. Xem lại mạng hoặc tiện ích chặn quảng cáo."; }
+  }
+  function trangKhoa() {
+    main.innerHTML = `<div class="page">${H1("Cần đăng nhập", "Phần này chỉ chủ web xem được")}${theKhoa("Đăng nhập bằng Google", "Tin tức, Phỏng vấn Java và System Design vẫn xem được mà không cần đăng nhập.")}</div>`;
+    ganNut();
+  }
+  async function dangXuat() {
+    try { await fetch("/api/dang-nhap", { method: "DELETE" }); } catch (e) { return toast("Chưa đăng xuất được", "Xem lại mạng rồi thử lại"); }
+    try { google.accounts.id.disableAutoSelect(); } catch (e) { /* chưa tải nút Google */ }
+    location.reload(); // bỏ hết nội dung riêng đang nằm trong trang
+  }
+
   // ---------- Khung chứa ba trang con ----------
   // Tên file là trang.html (không phải index.html) để đường dẫn tương đối vẫn đúng khi Vercel bỏ đuôi .html
   const KHUNG = { java: ["Phỏng vấn Java", "phong-van/trang.html"], sd: ["System Design", "system-design/trang.html"], ideas: ["Ý tưởng", "y-tuong/trang.html"] };
@@ -34,11 +81,14 @@ window.WindGop = ctx => {
     } catch (e) { /* trang chưa sẵn sàng */ }
   }
   function hien(view) {
-    const la = !!KHUNG[view];
+    const la = !!KHUNG[view] && !biKhoa(view) && !(view === "ideas" && ctx.isTauri());
     if (la) { const f = moKhung(view); if (view === "java" && !doc("wind-java", 0)) ghi("wind-java", 1); mauKhung(f); }
     Object.entries(khung).forEach(([k, f]) => { f.hidden = k !== view; });
     main.hidden = la;
-    return la;
+    if (la) return true;
+    if (biKhoa(view)) { trangKhoa(); return true; }
+    if (view === "ideas") { main.innerHTML = `<div class="page">${H1("Ý tưởng", "Mục này được khóa bằng tài khoản Google nên chỉ xem trên web")}<section class="panel"><p>Mở trong trình duyệt: <a href="https://wind-planner.vercel.app/app" target="_blank" rel="noopener noreferrer">wind-planner.vercel.app/app</a></p></section></div>`; return true; }
+    return false;
   }
 
   // ---------- Nối lịch Phỏng vấn Java với Planner ----------
@@ -123,21 +173,22 @@ window.WindGop = ctx => {
   const layBai = async () => { try { const r = await fetch("system-design/muc.json"); if (r.ok) { bai = await r.json(); if (ctx.view() === "home") ctx.veLai(); } } catch (e) { /* mở bằng file:// */ } };
   function sd() { const t = doc("wsd-tien", {}), xong = bai.filter(b => (t[b[0]] || []).length >= b[2]).length, sau = bai.find(b => (t[b[0]] || []).length < b[2]); return { xong, sau, tong: bai.length }; }
   function home() {
-    const td = today(), viec = [], s = sd(), st = S();
+    const td = today(), viec = [], s = sd(), st = S(), kh = dangKhoa();
     if (tinMoi().length) viec.push({ ten: "Đọc tin sáng", phu: `${tinMoi().length} tin, bản ${ngayGon(moiNhat())}`, xong: daDoc(), act: "homTin", id: "", mo: "news" });
-    ctx.viecHomNay().forEach(v => viec.push({ ...v, act: "homTick" }));
+    if (!kh) ctx.viecHomNay().forEach(v => viec.push({ ...v, act: "homTick" }));
     const xong = viec.filter(v => v.xong).length;
-    const iv = st.sessions.filter(x => x.courseId === Core.IV_COURSE), ivX = iv.filter(x => x.done).length;
+    const iv = kh ? [] : st.sessions.filter(x => x.courseId === Core.IV_COURSE), ivX = iv.filter(x => x.done).length;
     const tien = (ten, dem, p, phu, mo) => `<button class="hom-mon" data-act="moTrang" data-id="${mo}"><span class="hom-dong"><b>${ten}</b><span>${dem}</span></span><span class="bar"><i style="width:${p}%"></i></span><small>${esc(phu)}</small></button>`;
-    main.innerHTML = `<div class="page hom">${H1("Mỗi ngày một chút", `${["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][new Date(td + "T00:00").getDay()]}, ${vnDate(td)}. ${viec.length ? (xong === viec.length ? "Hôm nay xong hết rồi." : `Còn ${viec.length - xong} việc, làm lần lượt từ trên xuống.`) : "Hôm nay chưa có việc nào."}`, `<button class="btn primary" data-act="addTask">+ Thêm việc</button>`)}
-      <div class="hom-cot"><section class="panel"><h3>Việc hôm nay <span class="muted">${xong}/${viec.length}</span></h3>
+    main.innerHTML = `<div class="page hom">${H1("Mỗi ngày một chút", `${["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][new Date(td + "T00:00").getDay()]}, ${vnDate(td)}. ${kh ? "Đăng nhập để xem việc hôm nay." : viec.length ? (xong === viec.length ? "Hôm nay xong hết rồi." : `Còn ${viec.length - xong} việc, làm lần lượt từ trên xuống.`) : "Hôm nay chưa có việc nào."}`, kh ? "" : `<button class="btn primary" data-act="addTask">+ Thêm việc</button>`)}
+      <div class="hom-cot">${kh ? theKhoa("Việc hôm nay", "Planner, Ghi chú, Chi tiêu và Ý tưởng cần đăng nhập. Tin tức và bài học thì không.") : `<section class="panel"><h3>Việc hôm nay <span class="muted">${xong}/${viec.length}</span></h3>
         ${viec.map((v, i) => `<div class="hom-viec ${v.xong ? "xong" : ""}"><button class="hom-so" data-act="${v.act}" data-id="${esc(v.id)}" aria-pressed="${v.xong}" aria-label="Đánh dấu xong: ${esc(v.ten)}">${v.xong ? "✓" : i + 1}</button><div><b>${esc(v.ten)}</b><small>${esc(v.phu || "")}</small></div><button class="btn" data-act="moTrang" data-id="${v.mo}">Mở</button></div>`).join("")
-        || `<p class="tin-trong">Thêm việc, hoặc mở Phỏng vấn Java để lịch học tự hiện ở đây.</p>`}</section>
+        || `<p class="tin-trong">Thêm việc, hoặc mở Phỏng vấn Java để lịch học tự hiện ở đây.</p>`}</section>`}
       <section class="panel"><h3>Đang học tới đâu</h3>
         ${iv.length ? tien("Phỏng vấn Java", `${ivX}/${iv.length} chủ đề`, ivX / iv.length * 100, (n => n ? "Tiếp theo: " + n.what : "Đã học hết")(iv.filter(x => !x.done).sort((a, b) => (a.fixed || "").localeCompare(b.fixed || "")).find(x => (x.fixed || "") >= td) || iv.find(x => !x.done)), "java|#lich") : tien("Phỏng vấn Java", "", 0, "Mở để lấy lịch học", "java|#lich")}
         ${tien("System Design", s.tong ? `${s.xong}/${s.tong} bài` : "", s.tong ? s.xong / s.tong * 100 : 0, s.sau ? "Tiếp theo: " + s.sau[1] : s.tong ? "Đã học hết" : "Mở khóa học", "sd|" + (s.sau ? `#${s.sau[0]}-1` : ""))}</section></div>
       <section class="panel"><h3>Tin mới <button class="btn tiny" data-act="moTrang" data-id="news">Xem tất cả</button></h3>
         <div class="hom-tin">${baTin().map(t => `<div><small class="tin-ng">${esc(t.nguon || "")}${t.ngayDang ? ", " + esc(ngayGon(t.ngayDang)) : ""}</small><a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">${esc(t.tieuDe)}</a></div>`).join("") || `<p class="tin-trong">${Tin.xong ? "Chưa có tin." : "Đang tải tin…"}</p>`}</div></section></div>`;
+    if (kh) ganNut();
   }
 
   // ---------- Mục "Học tập" trên điện thoại: mọi trang không có trong thanh dưới ----------
@@ -149,10 +200,10 @@ window.WindGop = ctx => {
   }
 
   function batDau() {
-    layTin(); layBai();
+    layTin(); layBai(); hoiKhoa();
     setInterval(() => { if (!document.hidden) layTin(); }, 30 * 60 * 1000);
     // Đã từng mở Phỏng vấn Java: tải ngầm để lịch hôm nay có sẵn
     if (doc("wind-java", 0)) setTimeout(() => moKhung("java"), 600);
   }
-  return { home, news, hub, hien, act, javaDoi, batDau, laKhung: v => !!KHUNG[v], doiMau: () => Object.values(khung).forEach(mauKhung) };
+  return { home, news, hub, hien, act, javaDoi, batDau, dangKhoa, dangXuat, doiMau: () => Object.values(khung).forEach(mauKhung) };
 };

@@ -3324,6 +3324,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
 
   function checkReminders() {
+    if (Gop.dangKhoa()) return; // chưa đăng nhập: không hiện tên việc qua thông báo
     tickAlarms();
     if (!S.settings.notify) return;
     const now = new Date(), td = today(), hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -3351,7 +3352,8 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   }
 
   // ---------- Sidebar & phím tắt ----------
-  document.querySelectorAll(".nav button, #duoi button").forEach(b => b.addEventListener("click", () => { closeUserMenu(); switchView(b.dataset.view); }));
+  document.querySelectorAll(".nav button[data-view], #duoi button").forEach(b => b.addEventListener("click", () => { closeUserMenu(); switchView(b.dataset.view); }));
+  $("#dangXuat").addEventListener("click", () => Gop.dangXuat());
   const userMenu = $("#userMenu"), userChip = $("#userChip");
   function closeUserMenu() { userMenu.hidden = true; userChip.setAttribute("aria-expanded", "false"); }
   userChip.addEventListener("click", () => { userMenu.hidden = !userMenu.hidden; userChip.setAttribute("aria-expanded", String(!userMenu.hidden)); });
@@ -3367,6 +3369,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   qn.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveQuick(); } });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") return closeModal();
+    if (Gop.dangKhoa()) return; // chưa đăng nhập: không mở việc, ghi chú bằng phím tắt
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault(); switchView("plan"); $("#quickAdd input[name=title]").focus(); return;

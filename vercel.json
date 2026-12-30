@@ -26,5 +26,16 @@
         }
       ]
     }
+  ],
+  "functions": {
+    "api/rieng.js": {
+      "includeFiles": "rieng/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/app/y-tuong/:loai(data|content|files|images)/:f*",
+      "destination": "/api/rieng?f=:loai/:f*"
+    }
   ]
 }
