@@ -14,9 +14,9 @@ Ra nền tím chuyển màu, thẻ bo góc giống mọi trang | Ra đúng màu 
 Sửa mãi vì không biết đẹp là gì | So được với mẫu nên biết sai ở đâu
 ```
 
-Nguồn: bộ ảnh "Want all 21 links?" của Trinh Hao IT (TikTok @itlamcontent.th). Ý chính: thay vì để AI tự nghĩ giao diện (ra kiểu "AI slop" chung chung), hãy **đưa cho nó mẫu thật** – một website, một file DESIGN.md, hay component dựng sẵn.
+Nguồn: bộ ảnh "Want all 21 links?" của Trinh Hao IT ([TikTok @itlamcontent.th](https://www.tiktok.com/@itlamcontent.th)). Ý chính: thay vì để AI tự nghĩ giao diện (ra kiểu "AI slop" chung chung), hãy **đưa cho nó mẫu thật** – một website, một file DESIGN.md, hay component dựng sẵn.
 
-> Link có ghi chú "(tự tìm)" là mình chưa kiểm tra được địa chỉ chính xác – gõ tên trên Google.
+> Link được tìm và bổ sung ngày 30/12/2026. "DESIGN.md" và "Liquid Glass" là tên chung, có nhiều trang cùng loại; link bên dưới là trang khớp mô tả nhất.
 
 ## 1. Lấy cảm hứng từ thiết kế thật
 Dán website vào Claude và nói: *"Hãy làm giao diện của tôi giống thế này."*
@@ -24,8 +24,8 @@ Dán website vào Claude và nói: *"Hãy làm giao diện của tôi giống th
 | Công cụ | Dùng để | Link |
 |---|---|---|
 | Minimal Gallery | Website chọn lọc, gu đẹp | https://minimal.gallery |
-| Kage | Chọn thiết kế → copy thành prompt cho agent | (tự tìm) |
-| AppShot Gallery | 821 app mobile thật | (tự tìm) |
+| Kage | Chọn thiết kế → copy thành prompt cho agent | https://kage.design |
+| AppShot Gallery | 821 app mobile thật | https://www.appshot.gallery |
 | Component Gallery | 2.671 ví dụ từ 95 design system thật | https://component.gallery |
 
 ## 2. File phong cách cho AI (DESIGN.md)
@@ -33,10 +33,10 @@ DESIGN.md = file Markdown mô tả màu, font, spacing, component. Đặt ở g�
 
 | Công cụ | Dùng để | Link |
 |---|---|---|
-| DESIGN.md | Design system dạng file Claude đọc được | (tự tìm) |
+| DESIGN.md | Design system dạng file Claude đọc được | https://getdesign.md/design-md |
 | Refero Styles | 2.000+ style site thật dạng DESIGN.md, có MCP | https://styles.refero.design |
-| Jiro | Duyệt thiết kế → copy prompt | (tự tìm) |
-| VibePrompt | Prompt sẵn cho pricing, hero, dashboard | (tự tìm) |
+| Jiro | Duyệt thiết kế → copy prompt | https://jiro.build |
+| VibePrompt | Prompt sẵn cho pricing, hero, dashboard | https://vibeprompts.dev |
 
 ### Một DESIGN.md ngắn trông như thế nào
 
@@ -67,8 +67,8 @@ Mẫu trên ghi theo giao diện Wind đang dùng, chép vào repo là dùng đ�
 | Công cụ | Dùng để | Link |
 |---|---|---|
 | Motion Primitives | Phần tử animation, copy là xong | https://motion-primitives.com |
-| Kinetics | Hiệu ứng spring (CSS/React + prompt cho AI) | (tự tìm) |
-| MicroKit UI | 49 hiệu ứng hover/click nhỏ | (tự tìm) |
+| Kinetics | Hiệu ứng spring (CSS/React + prompt cho AI) | https://kinetics.colorion.co |
+| MicroKit UI | 49 hiệu ứng hover/click nhỏ | https://microkit.co |
 | Anime.js | Thư viện animation nhẹ | https://animejs.com |
 
 ## 5. Hiệu ứng "nhìn đắt tiền"
@@ -76,12 +76,12 @@ Mẫu trên ghi theo giao diện Wind đang dùng, chép vào repo là dùng đ�
 |---|---|---|
 | mapcn | Bản đồ React (marker, route) cài 1 lệnh | https://mapcn.dev |
 | Uiverse | Nút, toggle… cộng đồng làm, copy được | https://uiverse.io |
-| Liquid Glass | Hiệu ứng kính kiểu Apple cho web | (tự tìm) |
+| Liquid Glass | Hiệu ứng kính kiểu Apple cho web | https://github.com/rdev/liquid-glass-react |
 
 ## 6. Minh hoạ & icon 3D
 | Công cụ | Dùng để | Link |
 |---|---|---|
-| Kitbitz | 2.000+ minh hoạ vẽ tay miễn phí (CC0) | (tự tìm) |
+| Kitbitz | 2.000+ minh hoạ vẽ tay miễn phí (CC0) | https://kitbitz.art |
 | 3dicons | 1.440+ icon 3D | https://3dicons.co |
 
 ## Cách áp dụng cho project của mình

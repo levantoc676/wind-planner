@@ -69,4 +69,8 @@ Viết email bằng ChatGPT cũng dùng được: mục tiêu là "xin lùi hạ
 - [ ] Đưa câu "nhắc lại trước khi làm" vào `CLAUDE.md` của dự án Java
 - [ ] Đọc cùng [bộ hướng dẫn Karpathy](#yt-ai-claude/karpathy-guidelines-claude-code): nguyên tắc 1 và 4 nói cùng một ý
 
-Nguồn: video Facebook của trang Technology News, "Kỹ sư Grok Bot: agent giỏi rồi, nút thắt là…".
+## Nguồn
+
+- Video Facebook của trang Technology News, "Kỹ sư Grok Bot: agent giỏi rồi, nút thắt là…" (lúc lưu không kèm link video)
+- [Tổng hợp bài viết của Lauren Tan về làm việc với agent](https://poteto.fyi/en/) (tiếng Anh)
+- [Flavio Copes: A deep dive into Grok Bot](https://flaviocopes.com/grok-bot/), có mẹo "nói hết ra rồi bảo bot nhắc lại"

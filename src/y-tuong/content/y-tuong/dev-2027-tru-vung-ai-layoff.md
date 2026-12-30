@@ -13,13 +13,13 @@ Cuối 2026, tuần nào cũng có tin layoff. Junior gửi hàng trăm CV khôn
 
 **Trả lời ngắn:** không thay hẳn, nhưng định nghĩa "dev giỏi" đang đổi. Ai không đổi theo sẽ bị bỏ lại.
 
-> Nguồn: bài chia sẻ trên mạng, nội dung do AI soạn. Con số layoff của TrueUp đã kiểm tra lại: khoảng 207.000 người tính đến giữa tháng 11/2026. Các số liệu còn lại (Stack Overflow, Toptal, khảo sát 250 lãnh đạo IT) chưa kiểm chứng, đọc để tham khảo.
+> Nguồn: bài chia sẻ trên mạng, nội dung do AI soạn (lúc lưu không kèm link). Con số layoff của [TrueUp](https://www.trueup.io/layoffs?year=2026) đã kiểm tra lại: khoảng 207.000 người tính đến giữa tháng 11/2026. Các số liệu còn lại (Stack Overflow, Toptal, khảo sát 250 lãnh đạo IT) chưa kiểm chứng, đọc để tham khảo.
 
 ## Bức tranh thị trường cuối 2026
 
 | Chỉ số | Ý nghĩa |
 |---|---|
-| ~207.000 người bị layoff ở công ty công nghệ (TrueUp) | Cắt giảm nhiều thật |
+| ~207.000 người bị layoff ở công ty công nghệ ([TrueUp](https://www.trueup.io/layoffs?year=2026)) | Cắt giảm nhiều thật |
 | Vẫn còn hơn 65.000 vị trí kỹ sư đang tuyển | Vẫn có việc, nhưng chọn lọc hơn |
 | Tin tuyển 0–2 năm kinh nghiệm giảm ~64% so với 2022 | **Junior thiệt nhất** |
 | Gần nửa công ty nói AI tạo thêm việc, ~18% layoff vì AI | AI không chỉ cắt việc |

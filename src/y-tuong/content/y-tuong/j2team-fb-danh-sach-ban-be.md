@@ -20,6 +20,8 @@ Facebook cho tự tải dữ liệu của mình, trong đó có **danh sách tê
 2. **Trung tâm tài khoản** (Meta Account) → **Thông tin và quyền của bạn → Xuất thông tin của bạn**.
 3. Chỉ chọn mục **bạn bè**, định dạng **JSON**, xuất về thiết bị.
 
+Nguồn: [hướng dẫn xuất dữ liệu Facebook, có ảnh](https://redact.dev/blog/download-facebook-data) (tiếng Anh).
+
 | | Xuất từ Facebook | Tiện ích J2TEAM |
 |---|---|---|
 | Chi phí | Miễn phí | Có gói trả phí |

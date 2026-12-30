@@ -12,7 +12,9 @@ Kiểm tra một cái máy phải mở 5–6 phần mềm rời, mỗi cái mộ
 
 ## Giao diện tham khảo
 
-Tham khảo Bạch Tịnh Phong Tool Pro (BTP Tool).
+Tham khảo Bạch Tịnh Phong Tool Pro ([bài giới thiệu BTP Tool](https://www.thuthuatblogspot.com/2026/02/btp-tool-cong-cu-fix-loi-may-tinh-may-in.html)).
+
+> Đây là trang của bên thứ ba, chỉ để xem tính năng. File tải ở đó chưa được kiểm tra, và công cụ có phần kích hoạt Windows/Office không nên dùng.
 
 ![Công cụ kỹ thuật máy tính](images/may-tinh/cong-cu-ky-thuat-may-tinh.png)
 

@@ -51,7 +51,7 @@ App Đồng hồ của iPhone để mọi báo thức chung một danh sách dà
 | Máy Mac cài Xcode 26 | Bắt buộc để build app iPhone |
 | Biết Swift, SwiftUI cơ bản | Khác Java nhưng đọc hiểu được |
 
-Đọc thêm: [Scheduling an alarm with AlarmKit](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit).
+Nguồn: [MacRumors về AlarmKit](https://www.macrumors.com/2025/06/11/ios-26-third-party-alarm-apps/) · [Apple: Scheduling an alarm with AlarmKit](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit).
 
 ## Thử bản không cần code trước
 

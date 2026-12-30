@@ -13,4 +13,9 @@ Viết khối code với tên loại. Dòng đầu `= Tiêu đề` không bắt 
 | `the` | Vài ý ngang hàng | `icon \| tên \| giải thích` |
 | `thu` | Bản thử bấm được | `chi-tieu`, `nhac`, `bao-thuc`, `canh-gioi` |
 
+## Nguồn và link
+
+- Ghi nguồn thì phải kèm link: `[Tên bài](https://…)`. Không có link gốc thì ghi rõ "lúc lưu không kèm link", không đoán link.
+- Link ngoài tự mở tab mới, viết như link Markdown bình thường.
+
 Phần vẽ nằm ở `hinh.js`.

@@ -7,7 +7,7 @@
 💼 | Kích hoạt Premium | 1 năm
 ```
 
-> **Kiểm tra lại ngày 30/12/2026:** [trang chương trình](https://ada.aseanfoundation.org/asean-ahead) vẫn mở và có khoá "AI Career Readiness", nhưng **không nhắc tới LinkedIn Premium** và không ghi hạn. Ưu đãi Premium trong bài này lấy từ bài chia sẻ trên Facebook. Hỏi ASEAN Foundation trước nếu chỉ học vì Premium.
+> **Kiểm tra lại ngày 30/12/2026:** ưu đãi 1 năm LinkedIn Premium **có thật**, theo [hướng dẫn cho người học](https://aseanahead.smartct.org/participants.html) của một đơn vị triển khai. Học xong phải nộp thêm **link hồ sơ LinkedIn và CV làm đúng theo bài học**, ASEAN Foundation duyệt rồi mới gửi email kích hoạt. Chương trình hướng tới người trẻ, có nơi ghi [từ 16 đến 35 tuổi](https://www.threads.com/@digitalmy.official/post/DdLBSV_jyx1/).
 
 ## Khoá học gồm gì
 
@@ -26,7 +26,8 @@ Khoá này không dạy kỹ thuật AI, mà dạy **dùng AI để chuẩn bị
 1. Vào trang chương trình, đăng ký bằng email hoặc Google. Không thấy thư xác nhận thì xem mục Spam.
 2. Chọn **ASEAN Ahead → "Sẵn sàng nghề nghiệp cùng AI"**.
 3. Làm khảo sát và học hết nội dung.
-4. Bấm **Submit**, chờ email từ ASEAN Ahead Project.
+4. Ở bài đánh giá cuối khoá, nộp link LinkedIn và CV đã sửa theo bài học.
+5. Bấm **Submit**, chờ email từ ASEAN Ahead Project.
 
 ## Premium dùng để làm gì
 
@@ -46,8 +47,11 @@ Nếu được một năm miễn phí, nên **kích hoạt khi CV và hồ sơ �
 
 ## Việc cần làm
 
-- [ ] Hỏi ưu đãi Premium còn không
 - [ ] Đăng ký, học module 2 và 4 trước vì dùng được ngay
 - [ ] Sửa hồ sơ LinkedIn theo bài học
 
-Nguồn: bài chia sẻ trên Facebook (Xóm Data).
+## Nguồn
+
+- [Trang đăng ký ASEAN Ahead](https://ada.aseanfoundation.org/asean-ahead)
+- [Hướng dẫn cho người học](https://aseanahead.smartct.org/participants.html) và [nội dung 5 module](https://aseanahead.smartct.org/) (tiếng Anh)
+- Bài chia sẻ trên Facebook của Xóm Data (lúc lưu không kèm link)
