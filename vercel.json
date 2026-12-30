@@ -26,5 +26,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/tai-tieng.py": {
+      "maxDuration": 60
+    }
+  }
 }

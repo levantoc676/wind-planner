@@ -7,6 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>">
 <script src="vendor/marked.js" defer></script>
 <script src="hinh.js" defer></script>
+<script src="vendor/lamejs.js" defer></script>
+<script src="tai-tieng.js" defer></script>
 <style>
   :root {
     --bg: #f7f6f2; --side: #efeee8; --card: #fff; --text: #1d1d1b; --muted: #6b6a65; --line: #e4e2db;
@@ -146,6 +148,16 @@
   .gkey input { flex: 1; font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
 
   /* ---- món ăn tối ---- */
+  .tools-h { margin: 28px 0 0; font-size: 1.15rem; } #taiTieng { margin-top: 20px; } #taiTieng h3 { margin: 18px 0 8px; font-size: 1.02rem; overflow-wrap: anywhere; }
+  .tt-f, .tt-them, .tt-hang { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .tt-hang { margin-top: 12px; } .tt-f input { flex: 1 1 240px; }
+  #taiTieng input[type=url], #taiTieng input[type=text], .tt-them input { min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+  .tt-them { margin-top: 14px; } .tt-them span { flex: 1 1 100%; } .tt-them input { width: 104px; }
+  #taiTieng button { font: inherit; cursor: pointer; background: none; color: var(--accent); } #taiTieng button.tai { font-weight: 600; } #taiTieng button:disabled { opacity: .5; cursor: default; }
+  .tt-them button, .tt-nghe, .tt-tai1 { min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+  .tt-file { display: block; margin-top: 12px; font-size: .95rem; } .tt-file input { font: inherit; max-width: 100%; margin-top: 4px; } .tool .tt-bao { margin: 12px 0 0; } .tool .tt-bao:empty { display: none; } .tt-bao.loi { color: #b3261e; } .toi .tt-bao.loi { color: #ff9b8f; }
+  #taiTieng audio { width: 100%; } .tt-song { width: 100%; height: 72px; display: block; border-radius: 10px; border: 1px solid var(--line); }
+  .tt-nhay { display: flex; gap: 10px; align-items: center; margin-top: 10px; min-height: 44px; } .tt-nhay input { flex: 1; min-width: 0; accent-color: var(--accent); } .tool .tt-goi { font-size: .92rem; }
+  .tt-ds { list-style: none; margin: 0; padding: 0; } .tt-ds li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .tt-ds input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); } .tt-ds small { grid-row: 2; grid-column: 3 / -1; }
   .tools { display: grid; gap: 14px; margin-top: 20px; }
   .tool { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; }
   .tool h2 { margin: 0 0 6px; font-size: 1.08rem; line-height: 1.4; } .tool h2 a { color: inherit; } .tool p { margin: 0 0 10px; }
@@ -347,8 +359,11 @@ function renderTools(sec) {
   const co = allItems().filter(i => (i.files || []).length).sort((a, b) => String(b.created).localeCompare(String(a.created)));
   $("view").innerHTML = `${crumbs(sec, false)}${hangNut(sec)}
     <h1 class="title">${esc(sec.label)}</h1><p class="lead">${esc(sec.description || "")}</p>
+    <section class="tool" id="taiTieng"></section>
+    <h2 class="tools-h">File .bat chạy trên máy tính Windows</h2>
     <div class="tools">${co.map(i => `<section class="tool"><h2><a href="#${i._sec.id}/${encodeURIComponent(i.id)}">${esc(i.title)}</a></h2>
       <p>${esc(i.summary)}</p>${i.files.map(f => `<div class="tf"><a class="tai" href="${esc(f.path)}" download>⬇ ${esc(f.label || f.path)}</a>${f.note ? `<span>${esc(f.note)}</span>` : ""}</div>`).join("")}</section>`).join("") || `<div class="empty">Chưa có công cụ nào.</div>`}</div>`;
+  const e = $("taiTieng"); document.readyState === "complete" ? TAI_TIENG.gan(e) : window.addEventListener("load", () => e.isConnected && TAI_TIENG.gan(e), { once: true });
 }
 
 /* ---------- list ---------- */

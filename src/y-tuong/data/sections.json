@@ -274,7 +274,7 @@
         "icon": "🛠️",
         "view": "tools",
         "status": false,
-        "description": "File .bat chạy trên máy tính Windows. Tải về, bấm đúp là dùng."
+        "description": "Công cụ dùng ngay trên web và file .bat cho máy Windows."
       },
       {
         "id": "ghi-nho",

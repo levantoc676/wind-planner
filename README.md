@@ -7,6 +7,7 @@
 > | Khung chung, Hôm nay, Tin tức, giao diện điện thoại | `src/index.html`, `src/gop.js`, `src/gop.css` | sửa thẳng |
 > | Ba trang con dùng chung màu và chữ | `src/nhung.css` | sửa thẳng |
 > | Phỏng vấn Java | `src/phong-van/` (câu hỏi ở `js/bank.js`, `js/deep.js`, lịch ở `js/plan.js`) | sửa thẳng, rồi `npm run sd` vì System Design dùng chung câu hỏi |
+> | Tải MP3 từ link | `api/tai-tieng.py` (máy chủ, thư viện ở `requirements.txt`) và `src/y-tuong/tai-tieng.js` (tách tiếng) | Facebook, TikTok đổi cách chặn thì nâng số phiên bản `yt-dlp` trong `requirements.txt` |
 > | System Design và Git | nguồn ở `nguon/system-design/`, bản chạy ở `src/system-design/` | sửa ở `nguon/`, chạy `npm run sd`, commit cả hai |
 > | Lộ trình AIE | `src/lo-trinh/trang.html`, ghi chú video ở `src/lo-trinh/notes/` | sửa thẳng, rồi `node scripts/muc-lo-trinh.js` |
 > | Ý tưởng, Study, Kinh nghiệm, công thức | `src/y-tuong/data/` và `src/y-tuong/content/` | thêm object vào file JSON của mục; hình trong bài viết: `src/y-tuong/HINH.md` |

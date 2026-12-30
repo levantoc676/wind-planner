@@ -6,9 +6,20 @@
 🎧 | Nghe lại bằng loa điện thoại | Người xem nghe bằng loa này
 ```
 
-## Tải reel và tách từng tiếng
+## Reel đã lưu
 
-Có công cụ riêng cho việc này: **tai-va-tach-sfx.bat**, nút tải ở phần file đính kèm của bài. Dán link reel, máy tự tải tiếng rồi cắt thành từng file.
+[Mở reel trên Facebook](https://www.facebook.com/share/r/1AC5rpm6BX/), của trang **Graphic Stuzo**, tên *Trending SFX Part 3*. Dài 14 giây, giới thiệu **5 tiếng** để làm reel cuốn hơn.
+
+## Cách nhanh: làm ngay trên web
+
+Mở [Công cụ](#cong-cu), dán link, bấm **Lấy MP3**. Nghe thử, tải cả bài hoặc tách riêng từng tiếng rồi tải về. Dùng được trên điện thoại, không phải cài gì.
+
+- Chỉ lấy được video **công khai**, dài tối đa 5 phút.
+- Facebook hay đổi cách chặn, nên có lúc web không lấy được. Khi đó dùng file `.bat` bên dưới.
+
+## Cách dự phòng: file .bat trên máy tính
+
+Có công cụ riêng chạy trên Windows: **tai-va-tach-sfx.bat**, nút tải ở phần file đính kèm của bài. Dán link reel, máy tự tải tiếng rồi cắt thành từng file.
 
 ```luong
 🔗 | Dán link reel | Facebook, TikTok hoặc YouTube
@@ -93,7 +104,7 @@ Giấy phép có thể đổi, mở lại trang giấy phép trước khi dùng 
 
 ## Việc cần làm
 
-- [ ] Chạy công cụ với reel đã lưu, nghe thử và đổi tên các tiếng hay
+- [ ] Dán reel đã lưu vào [Công cụ](#cong-cu), nghe thử và đổi tên các tiếng hay
 - [ ] Tải bộ 10 tiếng, đặt tên rõ: `whoosh-ngan.mp3`, `ding-dung.mp3`
 - [ ] Ghi link và giấy phép từng file vào một file `NGUON.txt`
 - [ ] Dùng thử cho video có [nhân vật 3D Thắng](#yt-nhan-vat-3d/nhan-vat-3d-thang)
