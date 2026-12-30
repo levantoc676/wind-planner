@@ -1,7 +1,8 @@
-"""Lấy tiếng từ link reel/video, trả về MP3.
-GET /api/tai-tieng?link=<link công khai>
+"""Lấy tiếng hoặc khung hình từ link reel/video.
+GET /api/tai-tieng?link=<link công khai>          -> MP3
+GET /api/tai-tieng?link=<link công khai>&hinh=1   -> JSON: tấm ảnh ghép các khung hình + độ thay đổi hình theo thời gian
 Chỉ nhận các trang trong TRANG, tối đa GIAY_TOI_DA giây. Không lưu gì lại trên máy chủ."""
-import glob, json, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
+import base64, glob, json, math, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
@@ -66,10 +67,8 @@ def toc_do(giay):
     return next((k for k in (320, 256, 192, 160, 128, 112, 96) if k <= vua), 96)
 
 
-def lay(link, muc):
-    import imageio_ffmpeg
+def tai(link, muc, loai):
     import yt_dlp
-    ff = imageio_ffmpeg.get_ffmpeg_exe()
 
     def loc(info, *, incomplete=False):
         if info.get("is_live"):
@@ -78,7 +77,7 @@ def lay(link, muc):
             return "dài quá"
         return None
 
-    chon = {"quiet": True, "no_warnings": True, "noplaylist": True, "format": "ba/b/w", "outtmpl": os.path.join(muc, "goc.%(ext)s"),
+    chon = {"quiet": True, "no_warnings": True, "noplaylist": True, "format": loai, "outtmpl": os.path.join(muc, "goc.%(ext)s"),
             "max_filesize": 80_000_000, "socket_timeout": 15, "retries": 1, "cachedir": False, "match_filter": loc, "playlist_items": "1",
             "allowed_extractors": ["facebook.*", "tiktok.*", "vm.tiktok", "instagram.*", "youtube.*"]}
     try:
@@ -95,14 +94,47 @@ def lay(link, muc):
     goc = glob.glob(os.path.join(muc, "goc.*"))
     if not goc:
         raise Loi(413, f"Video dài quá {GIAY_TOI_DA // 60} phút hoặc không có tiếng.")
-    giay = float((info or {}).get("duration") or 60)
+    return goc[0], info or {}
+
+
+def lay(link, muc):
+    import imageio_ffmpeg
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    goc, info = tai(link, muc, "ba/b/w")
+    giay = float(info.get("duration") or 60)
     ra = os.path.join(muc, "ra.mp3")
-    r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", goc[0], "-vn", "-t", str(GIAY_TOI_DA),
+    r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", goc, "-vn", "-t", str(GIAY_TOI_DA),
                         "-b:a", f"{toc_do(giay)}k", ra], capture_output=True, timeout=120)
     if r.returncode or not os.path.exists(ra):
         raise Loi(422, "Video này không có tiếng.")
     with open(ra, "rb") as f:
-        return f.read(), (info or {}).get("title") or "reel", giay
+        return f.read(), info.get("title") or "reel", giay
+
+
+KHUNG_TOI_DA, COT, RONG = 200, 20, 144
+
+
+def lay_hinh(link, muc):
+    """Ghép các khung hình vào một tấm ảnh, kèm độ thay đổi giữa hai khung liền nhau (để biết lúc nào đổi cảnh)."""
+    import imageio_ffmpeg
+    goc, info = tai(link, muc, "bv*[width<=480]/b[width<=480]/wv*/w")
+    do = os.path.join(muc, "do.txt")
+    ff = [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", goc, "-an", "-t", str(GIAY_TOI_DA)]
+    r = subprocess.run([*ff, "-vf", f"fps=30,scale=96:-2,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file={do}", "-f", "null", "-"],
+                       capture_output=True, timeout=50)
+    doi = [round(float(x), 1) for x in re.findall(r"YDIF=([\d.]+)", open(do).read())] if os.path.exists(do) else []
+    if r.returncode or not doi:
+        raise Loi(422, "Video này không có hình.")
+    giay = len(doi) / 30
+    nhip = min(10, KHUNG_TOI_DA / giay)
+    n = max(1, math.floor(giay * nhip))
+    anh = os.path.join(muc, "tam.jpg")
+    r = subprocess.run([*ff, "-vf", f"fps={nhip:.5f},scale={RONG}:-2,tile={COT}x{math.ceil(n / COT)}", "-frames:v", "1", "-q:v", "6", anh],
+                       capture_output=True, timeout=50)
+    if r.returncode or not os.path.exists(anh):
+        raise Loi(422, "Không đọc được hình của video này.")
+    with open(anh, "rb") as f:
+        return {"nhip": nhip, "so": n, "cot": COT, "rong": RONG, "doi": doi, "anh": base64.b64encode(f.read()).decode()}
 
 
 class handler(BaseHTTPRequestHandler):
@@ -127,7 +159,10 @@ class handler(BaseHTTPRequestHandler):
             return self.loi(403, "Hãy dùng công cụ này từ trang Wind.")
         muc = tempfile.mkdtemp()
         try:
-            link = link_that(kiem_link(parse_qs(urlsplit(self.path).query).get("link", [""])[0]))
+            hoi = parse_qs(urlsplit(self.path).query)
+            link = link_that(kiem_link(hoi.get("link", [""])[0]))
+            if hoi.get("hinh"):
+                return self.tra(200, "application/json; charset=utf-8", json.dumps(lay_hinh(link, muc)).encode(), them)
             mp3, ten, _ = lay(link, muc)
             self.tra(200, "audio/mpeg", mp3, [("X-Ten", quote(ten[:200])), *them])
         except Loi as e:
