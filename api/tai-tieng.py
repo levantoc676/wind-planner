@@ -1,9 +1,9 @@
 """Lấy tiếng từ link reel/video, trả về MP3.
 GET /api/tai-tieng?link=<link công khai>
 Chỉ nhận các trang trong TRANG, tối đa GIAY_TOI_DA giây. Không lưu gì lại trên máy chủ."""
-import glob, json, os, re, shutil, subprocess, tempfile
+import glob, json, os, re, shutil, subprocess, tempfile, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 TRANG = {"facebook.com": "facebook", "fb.watch": "facebook", "tiktok.com": "tiktok", "instagram.com": "instagram",
          "youtube.com": "youtube", "youtu.be": "youtube"}
@@ -27,6 +27,36 @@ def kiem_link(link):
         if host == t or host.endswith("." + t):
             return link
     raise Loi(400, "Chỉ hỗ trợ link Facebook, TikTok, Instagram và YouTube.")
+
+
+class KhongTuChuyen(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def link_that(link):
+    """Link chia sẻ (facebook.com/share, fb.watch…) chỉ chuyển hướng sang link thật. Mỗi lần chuyển đều kiểm tra lại trang."""
+    mo = urllib.request.build_opener(KhongTuChuyen)
+    for _ in range(5):
+        u = urlsplit(link)
+        if not (u.hostname.lower().endswith("fb.watch") or "/share/" in u.path):
+            return link
+        yc = urllib.request.Request(link, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+                                                   "Accept": "text/html", "Accept-Language": "en-US,en;q=0.9", "Sec-Fetch-Mode": "navigate"})
+        try:
+            with mo.open(yc, timeout=15) as r:
+                html = r.read(600_000).decode("utf-8", "replace")
+            m = re.search(r'(?:rel="canonical" href|property="og:url" content)="([^"]+)"', html)
+            toi = m and m.group(1).replace("&amp;", "&")
+        except urllib.error.HTTPError as e:
+            toi = e.headers.get("Location")
+        if not toi:
+            raise Loi(502, "Facebook không cho máy chủ mở link này.")
+        toi = kiem_link(urljoin(link, toi))
+        if "/login" in urlsplit(toi).path:
+            raise Loi(502, "Facebook bắt đăng nhập mới xem được link này.")
+        link = toi
+    return link
 
 
 def toc_do(giay):
@@ -85,8 +115,9 @@ class handler(BaseHTTPRequestHandler):
         q = parse_qs(urlsplit(self.path).query)
         muc = tempfile.mkdtemp()
         try:
-            mp3, ten, giay = lay(kiem_link(q.get("link", [""])[0]), muc)
-            self.tra(200, "application/json", json.dumps({"ten": ten, "giay": giay, "byte": len(mp3)}).encode())
+            that = link_that(kiem_link(q.get("link", [""])[0]))
+            mp3, ten, giay = lay(that, muc)
+            self.tra(200, "application/json", json.dumps({"ten": ten, "giay": giay, "byte": len(mp3), "that": that}).encode())
         except Loi as e:
             self.tra(e.ma, "application/json; charset=utf-8", json.dumps({"loi": str(e)}, ensure_ascii=False).encode())
         except Exception as e:
