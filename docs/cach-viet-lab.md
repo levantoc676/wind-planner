@@ -17,6 +17,13 @@ Phần đọc, không có ô đánh dấu xong.
 
 ## TH1. Tên trường hợp
 
+~~~ viết bằng ba dấu ` như khối code, tên ngôn ngữ là huong
+huong
+Hướng giải quyết của TH này.
+---
+Vấn đề mà hướng này để lại. TH sau phải sửa đúng vấn đề này.
+~~~
+
 ~~~ viết bằng ba dấu ` như khối code, tên ngôn ngữ là de
 de
 Công nghệ: Spring Boot, PostgreSQL.
@@ -39,6 +46,7 @@ Kết quả mong đợi và cách sửa. Phần này được ẩn, người h�
 - Bài toán cùng `nhom` nằm chung một khung ở trang danh sách. Nhóm mới thì chỉ cần ghi tên mới.
 - `thuTu` là vị trí trong danh sách, không ghi thì nằm cuối.
 - Tiến độ lưu theo **số TH**. Thêm TH mới thì dùng số tiếp theo, không đánh số lại TH cũ.
-- Mỗi TH mở đầu bằng đúng một khối đề bài. Đề phải tự đủ nghĩa, copy sang chỗ khác vẫn hiểu, và không lộ lời giải khi chưa cần. Phần sau đề là code mẫu, được thu gọn.
+- **Các TH nối thành chuỗi:** TH1 là cách làm đơn giản nhất, lộ ra vấn đề; TH2 sửa đúng vấn đề đó rồi lộ ra vấn đề mới, cứ thế tiếp tục. TH cuối ghi vấn đề còn lại và "Hướng tiếp". Web tự đưa vấn đề của TH trước vào đầu đề của TH sau.
+- Sau khối hướng, mỗi TH có đúng một khối đề bài. Đề phải tự đủ nghĩa, copy sang chỗ khác vẫn hiểu, và không lộ lời giải khi chưa cần. Phần sau đề là code mẫu, được thu gọn.
 - Mỗi TH có đúng một `### Kết quả`. Mỗi TH nên gây được lỗi trước, rồi mới sửa.
 - Code phải chép ra là dùng được. SQL nên chạy thử trước khi đăng. Tài liệu đã tra thì để link ở cuối.

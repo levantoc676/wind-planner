@@ -76,6 +76,12 @@ Các con số trong phần kết quả là số đo thử, máy bạn sẽ khác
 
 ## TH1. Cập nhật DB mà quên xoá cache
 
+```huong
+Cất giá vào Redis có thời hạn, khi đổi giá thì xoá cache.
+---
+Xoá cache lúc nào? Xoá trước khi ghi database thì người đọc xen giữa sẽ nạp lại giá cũ.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Redis.
 
@@ -122,6 +128,12 @@ Không xoá: khách vẫn thấy 100, đến khi cache hết hạn mới thấy 
 Thực tế hay quên khi có người sửa thẳng trong DB, hoặc một service khác cũng ghi bảng đó. Vì vậy cache **luôn phải có thời hạn**, để sai thì cũng tự đúng lại.
 
 ## TH2. Xoá cache sai thứ tự
+
+```huong
+Ghi database, commit xong rồi mới xoá cache.
+---
+Mỗi lần xoá hoặc hết hạn, mọi người đang xem cùng dồn vào database để nạp lại.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Redis.
@@ -178,6 +190,12 @@ Xoá sau vẫn còn một khe rất hẹp: người đọc lấy giá cũ từ D
 # Nhóm 2: Cache làm sập DB
 
 ## TH3. Nhiều người cùng hỏi lúc cache vừa hết hạn
+
+```huong
+Dùng khoá trong Redis: một người nạp, những người khác chờ rồi lấy từ cache.
+---
+Chỉ có ích khi có dữ liệu để cất. Mã không tồn tại thì lần nào cũng xuống database.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Redis.
@@ -240,6 +258,12 @@ Trong `giaCoKhoa`, người giữ khoá gọi `k.gia`, tức là **xem lại cac
 
 ## TH4. Hỏi liên tục thứ không tồn tại
 
+```huong
+Cất cả kết quả "không có" vào cache với thời hạn ngắn.
+---
+Khoá và kết quả rỗng xử lý từng key một. Hàng trăm key hết hạn cùng lúc thì database vẫn bị dồn.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Redis.
 
@@ -292,6 +316,12 @@ Không sửa: 1.000 lần đọc DB, cache vô dụng vì không có gì để c
 Thời hạn của giá trị rỗng phải ngắn, và khi tạo mới sản phẩm phải xoá key đó. Nếu kẻ xấu đổi id liên tục thì cách này không đủ, còn làm đầy Redis: cần kiểm tra id hợp lệ, giới hạn số request, hoặc Bloom filter.
 
 ## TH5. Nhiều key hết hạn cùng lúc
+
+```huong
+Cộng thêm một đoạn ngẫu nhiên vào thời hạn để các key hết hạn rải rác.
+---
+Redis khởi động lại thì mất hết key cùng lúc. Hướng tiếp: giới hạn số truy vấn database đồng thời, hoặc nạp sẵn cache trước khi mở cho khách.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Redis.

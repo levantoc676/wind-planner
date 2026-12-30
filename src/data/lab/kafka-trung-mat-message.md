@@ -65,6 +65,12 @@ Luôn chạy consumer **trước**, đợi log báo `partitions assigned`, rồi
 
 ## TH1. Báo xong trước khi làm: mất message
 
+```huong
+Nhận tin rồi lưu vào database, tự chọn lúc báo xong cho Kafka. Báo trước thì mất tin, nên chuyển sang báo sau khi lưu.
+---
+Chết sau khi lưu mà chưa kịp báo thì Kafka giao lại, một đơn bị xử lý hai lần.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Kafka.
 
@@ -113,6 +119,12 @@ Không sửa: `d1` biến mất. Kafka tưởng đã làm xong nên không giao 
 Báo xong trước là **tối đa một lần** (có thể mất). Báo xong sau là **ít nhất một lần** (có thể trùng). Đơn hàng và tiền luôn chọn cách sau, rồi xử lý trùng ở TH2.
 
 ## TH2. Làm xong nhưng chưa kịp báo: xử lý trùng
+
+```huong
+Ghi mã tin đã xử lý vào bảng unique, chung transaction với việc lưu đơn. Gặp lại thì bỏ qua.
+---
+Không còn trùng dữ liệu, nhưng nếu xử lý quá lâu thì consumer bị đuổi khỏi nhóm, tin bị giao lại mãi không tiến lên được.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Kafka.
@@ -172,6 +184,12 @@ Hai lệnh ghi phải nằm trong **cùng một transaction**: nếu ghi `da_xu_
 
 ## TH3. Xử lý quá lâu, bị đuổi khỏi nhóm
 
+```huong
+Lấy ít tin hơn mỗi lần để luôn kịp hỏi lại Kafka trước giới hạn.
+---
+Consumer chạy đều, nhưng gặp một tin hỏng thì thử lại nhiều lần rồi bỏ, tin đó coi như mất.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Kafka.
 
@@ -222,6 +240,12 @@ Lấy 5 tin một lần: log báo consumer rời nhóm vì quá hạn, việc b�
 Lấy 1 tin một lần: mỗi vòng 4 giây, không trùng. Cách sửa theo thứ tự nên thử: giảm `max-poll-records`, làm việc nhanh hơn, rồi mới tăng `max.poll.interval.ms`.
 
 ## TH4. Một message lỗi
+
+```huong
+Thử lại vài lần có giãn cách, vẫn lỗi thì chuyển sang topic lỗi riêng để xem sau.
+---
+Muốn nhanh thì chạy nhiều partition song song, khi đó các sự kiện của cùng một đơn có thể bị xử lý ngược thứ tự.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Kafka.
@@ -288,6 +312,12 @@ Có sửa: thử 3 lần rồi chuyển sang topic `don-loi`, tin sau vẫn ch�
 Lỗi do dữ liệu sai thì thử lại bao nhiêu lần cũng vô ích, nên chuyển thẳng. Lỗi do mạng hoặc DB tạm chết thì mới nên thử lại có giãn cách.
 
 ## TH5. Sai thứ tự
+
+```huong
+Dùng mã đơn làm key để mọi sự kiện của một đơn vào cùng partition.
+---
+Tăng số partition làm key đổi chỗ, tin chuyển sang topic lỗi cũng làm đứt thứ tự. Hướng tiếp: kiểm tra trạng thái hiện tại của đơn trước khi đổi.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Kafka.

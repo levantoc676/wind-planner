@@ -63,6 +63,12 @@ java -jar target/lab.jar "--spring.profiles.active=dat,dat1"
 
 ## TH1. Không chặn gì
 
+```huong
+Mỗi yêu cầu gửi đến thì tạo một đơn, chỉ làm mờ nút bấm ở giao diện.
+---
+App tự gửi lại khi mạng chậm, một lần mua thành nhiều đơn.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
 
@@ -102,6 +108,12 @@ Nhiều người chặn bằng cách làm mờ nút sau khi bấm. Vì sao chưa
 11 đơn cho một lần mua. Làm mờ nút chỉ chặn được khách bấm nhanh trên một màn hình, không chặn được app tự gửi lại khi mất mạng, khách mở hai tab, hay gateway tự retry.
 
 ## TH2. Kiểm tra trước rồi mới thêm
+
+```huong
+Gắn mã cho mỗi lần đặt, SELECT xem mã đã có chưa rồi mới INSERT.
+---
+Các yêu cầu đến cùng lúc đều thấy "chưa có", vẫn tạo nhiều đơn.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
@@ -144,6 +156,12 @@ Vẫn ra 10 đơn. Cả 10 request cùng kiểm tra lúc chưa có đơn nào, n
 Cách này nguy hiểm vì test tay, bấm từng lần một, thì luôn đúng. Chỉ lỗi khi hai request đến sát nhau.
 
 ## TH3. Để database chặn bằng khoá chính
+
+```huong
+Để database chặn bằng khoá unique, ai thêm được mã trước thì người đó tạo đơn, người sau nhận lại đơn cũ.
+---
+Phía gọi dùng lại mã cũ cho đơn khác nội dung thì bị trả nhầm đơn cũ.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
@@ -200,6 +218,12 @@ Còn một lỗ hổng: request đổi tiền thành 900 vẫn được trả "�
 
 ## TH4. Cùng khoá nhưng khác nội dung
 
+```huong
+Lưu kèm nội dung yêu cầu, cùng mã mà khác nội dung thì từ chối.
+---
+Mọi thứ nằm trong một transaction. Khi phải gọi API thanh toán, transaction bị giữ mở theo API chậm.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
 
@@ -252,6 +276,12 @@ class Dat4 implements CachDat {
 10 request giống nhau vẫn ra 1 đơn. Request 900 nhận lỗi 422 rõ ràng thay vì bị trả nhầm đơn cũ.
 
 ## TH5. Request đầu chết giữa chừng
+
+```huong
+Lưu mã và commit trước, gọi API sau. Mã đang xử lý quá lâu thì cho yêu cầu sau làm tiếp.
+---
+Không biết app chết trước hay sau khi trừ tiền. Hướng tiếp: gửi chính mã đó cho API thanh toán, như TH7 của bài Job chạy trên nhiều instance.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL.

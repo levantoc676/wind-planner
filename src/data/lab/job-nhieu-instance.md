@@ -155,6 +155,12 @@ TRUNCATE job_log, shedlock, bao_cao, don_hang, tru_tien, xu_ly;
 
 ## TH1. Không có lock
 
+```huong
+Dùng @Scheduled của Spring, deploy bao nhiêu instance cũng được.
+---
+Mỗi instance tự chạy một lần. Có 3 instance thì khách nhận 3 email.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
 
@@ -203,6 +209,12 @@ Mỗi mốc 15 giây có 3 lần chạy, của cả A, B và C. Nếu job này g
 
 ## TH2. Thêm ShedLock
 
+```huong
+Dùng distributed lock (ShedLock): instance nào lấy được lock mới được chạy.
+---
+Instance đang giữ lock mà chết thì không ai nhả lock, các instance khác có thể đứng chờ.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL, ShedLock.
 
@@ -250,6 +262,12 @@ FROM shedlock;
 Mỗi mốc còn đúng 1 dòng, instance chạy có thể đổi qua từng mốc. `con_lai` âm nghĩa là lock đã nhả. ShedLock không xếp hàng: instance không lấy được lock thì **bỏ qua** lần đó, không chờ.
 
 ## TH3. Instance chết giữa chừng
+
+```huong
+Đặt thời hạn tối đa cho lock (2 phút), hết hạn thì instance khác lấy được.
+---
+Sau sự cố phải chờ hết 2 phút mới có instance chạy tiếp. Muốn chờ ít hơn thì phải rút ngắn thời hạn.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, ShedLock.
@@ -304,6 +322,12 @@ Suy ra: `lockAtMostFor` quá dài thì hệ thống đứng lâu sau sự cố, 
 
 ## TH4. Lock hết hạn khi job còn chạy
 
+```huong
+Rút ngắn thời hạn lock xuống 10 giây để hồi phục nhanh, rồi chỉnh lại theo thời gian chạy thật của job.
+---
+Thời hạn ngắn hơn thời gian chạy thì hai instance chạy chồng nhau. Thời hạn đủ dài thì lại gặp chuyện khác: job quá nhanh nhả lock sớm, instance lệch đồng hồ vẫn chạy thêm lần nữa.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL, ShedLock.
 
@@ -357,6 +381,12 @@ Với `10s`: có các cặp chạy chồng, lock không bảo vệ được gì.
 Tăng thời hạn chỉ giảm khả năng xảy ra. GC pause dài hoặc DB chậm bất thường vẫn có thể làm job vượt hạn, nên cần thêm TH6.
 
 ## TH5. Job quá nhanh và lệch đồng hồ
+
+```huong
+Đặt thêm thời gian giữ lock tối thiểu, job xong sớm cũng chưa nhả ngay.
+---
+Lock vẫn không đảm bảo tuyệt đối: GC pause hay DB chậm bất thường vẫn làm job chạy hai lần.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, ShedLock.
@@ -417,6 +447,12 @@ Với `0s`: mỗi phút chạy 2 lần. A xong sau 100 ms và nhả lock, 3 giâ
 
 ## TH6. Chặn trùng bằng unique key
 
+```huong
+Chấp nhận job có thể chạy hai lần, nhưng làm cho kết quả vẫn đúng: unique key theo kỳ dữ liệu (idempotent).
+---
+Unique key chỉ bảo vệ database của mình. Job gọi API trừ tiền bên ngoài rồi chết thì chạy lại vẫn trừ lần hai.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL, ShedLock.
 
@@ -471,6 +507,12 @@ Số lần chạy gấp đôi số báo cáo: job chạy 2 lần mỗi phút nh�
 `run_key` phải là **kỳ dữ liệu** (ngày, phút, tháng của báo cáo), không phải giờ hiện tại chính xác hay UUID mới. Nếu job còn ghi bảng khác, đặt cả hai lệnh ghi trong cùng một transaction.
 
 ## TH7. Chết sau khi gọi API, trước khi commit
+
+```huong
+Gửi kèm khoá cố định theo đơn (Idempotency-Key) để bên nhận tự nhận ra yêu cầu trùng.
+---
+Job đã đúng nhưng mỗi lúc chỉ một instance làm việc. 1.000 đơn thì quá chậm, các instance khác ngồi không.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
@@ -558,6 +600,12 @@ ShedLock không cứu được lỗi này vì hai lần gọi không chạy cùn
 # Nhóm 3: Chia việc
 
 ## TH8. Ba instance chia nhau 1.000 đơn
+
+```huong
+Bỏ lock cả job, chuyển sang khoá từng dòng để các instance chia nhau làm: FOR UPDATE SKIP LOCKED.
+---
+Transaction mở suốt lúc xử lý. Mỗi đơn mất nhiều giây hoặc phải gọi API thì giữ kết nối quá lâu. Hướng tiếp: đánh dấu PROCESSING rồi commit ngay, hoặc đẩy việc sang Kafka.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL.

@@ -75,6 +75,12 @@ Các con số trong phần kết quả là số đo thử, máy bạn sẽ khác
 
 ## TH1. Đọc rồi mới ghi
 
+```huong
+Đọc số tồn, còn hàng thì trừ 1 rồi lưu, bọc trong một transaction.
+---
+Nhiều người cùng đọc một con số cũ rồi ghi đè lên nhau, bán quá số lượng.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
 
@@ -123,6 +129,12 @@ Transaction ở mức mặc định `READ COMMITTED` không chặn được, vì
 
 ## TH2. UPDATE có điều kiện
 
+```huong
+Gộp kiểm tra và trừ kho vào một câu UPDATE có điều kiện.
+---
+Chỉ dùng được khi điều kiện viết gọn trong một câu SQL. Phải đọc ra tính toán (giá theo bậc, giới hạn mỗi khách) thì không đủ.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
 
@@ -168,6 +180,12 @@ class Kho2 implements CachMua {
 Đây nên là lựa chọn đầu tiên khi chỉ cần trừ số. Nhớ kiểm tra số dòng bị sửa, vì `UPDATE` không trúng dòng nào thì không báo lỗi.
 
 ## TH3. Optimistic lock
+
+```huong
+Đọc ra tính toán thoải mái, lúc lưu mới kiểm tra version xem có ai sửa trước không (optimistic lock).
+---
+Đông người giành một món thì phần lớn bị lỗi hoặc phải thử lại nhiều lần, dù kho vẫn còn.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
@@ -232,6 +250,12 @@ Optimistic lock hợp khi **ít tranh chấp**, ví dụ hai nhân viên cùng s
 
 ## TH4. Pessimistic lock
 
+```huong
+Khoá dòng ngay khi đọc để người sau xếp hàng chờ (pessimistic lock).
+---
+Hết lỗi nhưng chậm. Khi một đơn mua nhiều món, hai khách khoá ngược thứ tự nhau sẽ bị deadlock.
+```
+
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
 
@@ -279,6 +303,12 @@ So với TH1 chỉ khác hai chữ `FOR UPDATE`. So sánh thời gian chạy v�
 Dùng khi phải đọc ra, tính toán phức tạp rồi mới ghi. Tuyệt đối không gọi API ngoài trong lúc giữ khoá: một API chậm sẽ kéo cả hệ thống chờ theo.
 
 ## TH5. Deadlock khi mua nhiều món
+
+```huong
+Mọi đơn đều khoá các món theo cùng một thứ tự, id nhỏ trước.
+---
+Đã đúng, nhưng mọi lượt bấm mua vẫn đổ vào database. Flash sale hàng chục nghìn người thì database quá tải.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL.
@@ -349,6 +379,12 @@ Có sắp xếp: cả hai mua xong. Khoá luôn theo cùng thứ tự (theo id t
 # Nhóm 2: Chặn trước database
 
 ## TH6. Trừ kho bằng Redis
+
+```huong
+Trừ kho trong Redis trước để chặn người đến sau, chỉ người mua được mới chạm vào database.
+---
+Redis và database có thể lệch nhau khi app chết giữa chừng. Hướng tiếp: job đối chiếu định kỳ, và giữ câu UPDATE của TH2 làm chốt cuối trong database.
+```
 
 ```de
 Công nghệ: Spring Boot, PostgreSQL, Redis.

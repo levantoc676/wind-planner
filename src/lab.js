@@ -13,6 +13,8 @@ window.LAB_DOC = md => {
     else if (h) { const t = h[2].match(/^TH(\d+)\. (.+)$/); d.phan.push(p = { so: t ? +t[1] : 0, ten: t ? t[2] : h[2], nhom, md: "" }); }
     else if (p) { p.md += l + "\n"; if (!code && l === "### Kết quả") p.coKq = true; }
   }
+  // Mỗi TH: hướng giải quyết, và vấn đề của hướng đó (được sửa ở TH sau)
+  d.phan.filter(p => p.so).forEach(p => p.md = p.md.replace(/^```huong\n([\s\S]*?)\n---\n([\s\S]*?)\n```\n/m, (_, h, v) => { p.huong = h; p.vanDe = v; return ""; }));
   return d;
 };
 
@@ -61,18 +63,21 @@ window.WindLab = ctx => {
     });
     return h.innerHTML;
   }
-  const deBai = t => `<div class="lab-de"><div class="lab-de-dau"><b>Đề bài</b><button class="btn tiny" data-act="labCopy">Copy đề</button></div><pre>${esc(t).replace(/^(Công nghệ|Bối cảnh|Yêu cầu|Đạt khi):/gm, "<b>$1:</b>")}</pre></div>`;
+  const deBai = t => `<div class="lab-de"><div class="lab-de-dau"><b>Đề bài</b><button class="btn tiny" data-act="labCopy">Copy đề</button></div><pre>${esc(t).replace(/^(Vấn đề cần giải quyết|Hướng giải quyết|Công nghệ|Bối cảnh|Yêu cầu|Đạt khi):/gm, "<b>$1:</b>")}</pre></div>`;
   const moKhoa = (k, dau, than, lop = "") => `<details class="gap ${lop}" data-lab="${esc(k)}" ${moRa.has(k) ? "open" : ""}><summary>${dau}</summary>${than}</details>`;
   main.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.lab; if (k) moRa[e.target.open ? "add" : "delete"](k); }, true);
-  function than(p, k) {
+  function than(p, k, truoc, sau) {
     if (!p.coKq) return noiDung(p.md);
     const [a, b] = p.md.split("### Kết quả\n"), de = a.match(/^```de\n([\s\S]*?)\n```\n/m);
-    return (de ? deBai(de[1]) + moKhoa(k + "/mau", "<b>Xem code mẫu và cách chạy</b><span>Tự làm theo đề trước, bí thì mở</span>", noiDung(a.replace(de[0], "")), "lab-kq") : noiDung(a)) + moKhoa(k + "/kq", "<b>Xem kết quả mong đợi</b><span>Tự đoán và chạy thử trước khi mở</span>", noiDung(b), "lab-kq");
+    return (de ? deBai((truoc ? "Vấn đề cần giải quyết: " + truoc.vanDe + "\n\n" : "") + "Hướng giải quyết: " + p.huong + "\n\n" + de[1]) + moKhoa(k + "/mau", "<b>Xem code mẫu và cách chạy</b><span>Tự làm theo đề trước, bí thì mở</span>", noiDung(a.replace(de[0], "")), "lab-kq") : noiDung(a)) + moKhoa(k + "/kq", "<b>Xem kết quả mong đợi</b><span>Tự đoán và chạy thử trước khi mở</span>", noiDung(b), "lab-kq")
+      + `<div class="lab-vd"><b>Vấn đề của hướng này</b><p>${esc(p.vanDe)}</p>${sau ? `<button class="btn" data-act="labSau" data-id="${sau.so}">TH${sau.so} sẽ sửa: ${esc(sau.ten)} →</button>` : ""}</div>`;
   }
+  // Toàn cảnh: hướng nào, vấn đề gì, TH nào sửa
+  const toanCanh = th => `<ol class="lab-chuoi">${th.map(p => `<li><b>TH${p.so}. ${esc(p.ten)}</b><p>${esc(p.huong)}</p><p class="vd"><b>Vấn đề:</b> ${esc(p.vanDe)}</p></li>`).join("")}</ol>`;
   function ve() {
     if (id) return veBai();
     const nhom = [...new Set(muc.map(b => b.nhom))];
-    main.innerHTML = `<div class="page lab" data-keep-scroll="lab">${H1("Lab thực hành", "Mỗi trường hợp có một đề bài để tự làm, kèm code mẫu khi bí")}
+    main.innerHTML = `<div class="page lab" data-keep-scroll="lab">${H1("Lab thực hành", "Mỗi hướng giải quyết lộ ra một vấn đề, trường hợp sau sẽ sửa vấn đề đó")}
       ${nhom.map(n => `<section class="panel"><h3>${esc(n)}</h3>${muc.filter(b => b.nhom === n).map(b => `<button class="hom-mon" data-act="labMo" data-id="${esc(b.id)}"><span class="hom-dong"><b>${esc(b.ten)}</b><span>${demXong(b)}/${b.th.length} trường hợp</span></span>${thanh(b)}<small>${esc(b.mo)}</small></button>`).join("")}</section>`).join("")
       || `<p class="muted">${!daTai ? "Đang tải…" : loi ? "Chưa tải được danh sách bài. Kiểm tra mạng rồi mở lại." : "Chưa có bài nào."}</p>`}</div>`;
   }
@@ -87,14 +92,15 @@ window.WindLab = ctx => {
     const x = tien(id); let nhom = "";
     const th = d.phan.filter(p => p.so);
     main.innerHTML = `<div class="page lab" data-keep-scroll="lab-${esc(id)}">${H1(esc(d.ten), `Đã xong ${th.filter(p => x.includes(p.so)).length}/${th.length} trường hợp`, ve)}
-      <section class="panel"><p class="lab-mo">${esc(d.mo)}</p>${d.phan.map((p, i) => {
+      <section class="panel"><p class="lab-mo">${esc(d.mo)}</p><div class="lab-th">${moKhoa(id + "/tc", "<b>Toàn cảnh: từng hướng và vấn đề của nó</b>", `<div class="lab-nd">${toanCanh(th)}</div>`)}</div>${d.phan.map((p, i) => {
         const k = id + "/" + (p.so || "p" + i), dau = p.nhom !== nhom ? `<h3>${esc(nhom = p.nhom)}</h3>` : "", ok = x.includes(p.so);
-        return dau + `<div class="lab-th ${ok ? "xong" : ""}">${p.so ? `<button class="hom-so" data-act="labTick" data-id="${p.so}" aria-pressed="${ok}" aria-label="Đánh dấu xong TH${p.so}: ${esc(p.ten)}">${ok ? "✓" : p.so}</button>` : ""}${moKhoa(k, `<b>${p.so ? `TH${p.so}. ` : ""}${esc(p.ten)}</b>`, `<div class="lab-nd">${than(p, k)}</div>`)}</div>`;
+        return dau + `<div class="lab-th ${ok ? "xong" : ""}">${p.so ? `<button class="hom-so" data-act="labTick" data-id="${p.so}" aria-pressed="${ok}" aria-label="Đánh dấu xong TH${p.so}: ${esc(p.ten)}">${ok ? "✓" : p.so}</button>` : ""}${moKhoa(k, `<b>${p.so ? `TH${p.so}. ` : ""}${esc(p.ten)}</b>`, `<div class="lab-nd">${than(p, k, th[th.indexOf(p) - 1], p.so && th[th.indexOf(p) + 1])}</div>`)}</div>`;
       }).join("")}</section></div>`;
   }
   const chuyen = k => { ctx.suaUrl(); id = k; ctx.themUrl(); ctx.render(); if (!k) return; const p = main.querySelector(".page"); if (p) p.scrollTop = 0; main.scrollTop = 0; };
   const act = {
     labMo: el => chuyen(el.dataset.id), labVe: () => chuyen(""),
+    labSau: el => { const k = id + "/" + el.dataset.id; moRa.add(k); ctx.render(); const o = [...main.querySelectorAll("[data-lab]")].find(x => x.dataset.lab === k); if (o) o.scrollIntoView({ block: "start" }); },
     labTick: el => { const t = doc(KHOA, {}), n = +el.dataset.id, l = t[id] || []; t[id] = l.includes(n) ? l.filter(v => v !== n) : [...l, n]; ghi(KHOA, t); ctx.render(); },
     labCopy: async el => { try { await navigator.clipboard.writeText(el.closest(".lab-code, .lab-de").querySelector("pre").textContent.replace(/\n$/, "")); toast("Đã copy"); } catch (e) { toast("Không copy được", "Hãy bôi đen đoạn code rồi copy"); } },
   };
