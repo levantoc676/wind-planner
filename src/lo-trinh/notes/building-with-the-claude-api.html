@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Building with the Claude API</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>Building with the Claude API</h1>
+<p class="meta">Claude Academy · 67 bài, khoảng 9 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/building-with-the-claude-api">Mở khóa học ↗</a></p>
+<p>Ghi chú và bản đồ học cho khoá API dài nhất, 9 phần.</p>
+<blockquote>
+<p>Đã đọc: danh sách đầy đủ 67 bài và mục tiêu khoá. Chưa xem video. Phần giải thích là viết thêm.</p>
+</blockquote>
+<blockquote>
+<p><strong>Nên biết trước:</strong> trang khoá có thông báo <em>sắp ngừng</em> và gợi ý 4 khoá thay thế. Không thấy ghi ngày. Nếu bắt đầu từ bây giờ, học bốn khoá mới bên dưới, dùng khoá này để tra phần còn thiếu.</p>
+</blockquote>
+<h2>Học khoá nào thay</h2>
+<pre><code class="language-sosanh">Phần trong khoá cũ | Khoá mới thay thế
+Gọi API, agent | Claude Platform 101 (1,5 giờ)
+Tool use | Tool use with the Messages API (1,5 giờ)
+Đánh giá prompt | Introduction to evals (1 giờ)
+RAG, cache, file | Give Claude the right context (2 giờ)
+</code></pre>
+<p>Tổng khoảng 6 giờ thay vì 9. Phần <strong>Prompt engineering</strong> của khoá cũ không có khoá thay riêng, nên vẫn đáng xem.</p>
+<h2>Bản đồ 9 phần</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Phần</th>
+<th>Nội dung chính</th>
+<th>Học tuần nào</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. Truy cập API</td>
+<td>Key, request, hội thoại nhiều lượt, system prompt, temperature, streaming, dữ liệu có cấu trúc</td>
+<td><strong>2</strong></td>
+</tr>
+<tr>
+<td>2. Đánh giá prompt</td>
+<td>Tạo bộ test, chạy, chấm bằng code và bằng model</td>
+<td>2 và 18</td>
+</tr>
+<tr>
+<td>3. Viết prompt</td>
+<td>Rõ ràng, cụ thể, thẻ XML, ví dụ mẫu</td>
+<td><strong>2</strong></td>
+</tr>
+<tr>
+<td>4. Tool use</td>
+<td>Schema, gửi kết quả, nhiều lượt, nhiều công cụ</td>
+<td>7</td>
+</tr>
+<tr>
+<td>5. RAG</td>
+<td>Cắt đoạn, embedding, BM25, nhiều chỉ mục</td>
+<td>10–12</td>
+</tr>
+<tr>
+<td>6. Tính năng</td>
+<td>Suy nghĩ sâu, ảnh, PDF, trích nguồn, cache</td>
+<td>3 và 12</td>
+</tr>
+<tr>
+<td>7. MCP</td>
+<td>Server, client, tools, resources, prompts</td>
+<td>8</td>
+</tr>
+<tr>
+<td>8. Claude Code</td>
+<td>Cài đặt, thêm MCP</td>
+<td>4</td>
+</tr>
+<tr>
+<td>9. Agent và workflow</td>
+<td>Song song, nối chuỗi, định tuyến</td>
+<td>7</td>
+</tr>
+</tbody></table></div>
+<h2>Phần 1: ba điều dễ sai</h2>
+<pre><code class="language-the">🧵 | Hội thoại nhiều lượt | API không nhớ, bạn gửi lại cả lịch sử
+🌡️ | Temperature | Thấp thì ổn định, cao thì đa dạng. Trích dữ liệu thì để thấp
+🚿 | Streaming | Chữ hiện dần. Người dùng thấy nhanh hơn dù tổng thời gian như cũ
+</code></pre>
+<h2>Phần 2 và 3: viết prompt như viết code</h2>
+<pre><code class="language-luong">✍️ | Bản đầu | Viết đơn giản
+🧪 | Bộ test | 10–20 đầu vào
+📊 | Chấm | Code hoặc model
+🔧 | Sửa một chỗ | Rồi chấm lại
+</code></pre>
+<p>Bốn kỹ thuật của khoá, xem trên cùng một ví dụ:</p>
+<pre><code class="language-sosanh">= Từ prompt yếu tới prompt chắc
+Trước | Sau
+&quot;Tóm tắt hoá đơn này&quot; | &quot;Trích số hoá đơn, ngày, tổng tiền&quot;
+Không nói định dạng | &quot;Trả về JSON với 3 khoá: so, ngay, tong&quot;
+Dán dữ liệu lẫn vào câu lệnh | Đặt trong `&lt;hoa_don&gt;…&lt;/hoa_don&gt;`
+Không có ví dụ | Kèm 2 ví dụ, có 1 hoá đơn thiếu ngày
+</code></pre>
+<ul>
+<li><strong>Rõ và trực tiếp:</strong> bắt đầu bằng động từ, nói kết quả cần.</li>
+<li><strong>Cụ thể:</strong> độ dài, định dạng, việc phải làm khi thiếu dữ liệu.</li>
+<li><strong>Thẻ XML:</strong> ngăn model nhầm dữ liệu với mệnh lệnh.</li>
+<li><strong>Ví dụ mẫu:</strong> nhất là các trường hợp lạ.</li>
+</ul>
+<h2>Phần 9: ba kiểu workflow</h2>
+<pre><code class="language-the">🔀 | Song song | Một việc chia ba phần làm cùng lúc
+🔗 | Nối chuỗi | Bước sau dùng kết quả bước trước
+🚦 | Định tuyến | Xem loại câu hỏi rồi gửi đúng chỗ
+</code></pre>
+<p>Biết trước các bước thì dùng workflow. Không biết trước mới dùng agent.</p>
+<h2>Áp dụng cho tool đọc hoá đơn</h2>
+<ol>
+<li>Phần 1: gửi ảnh hoá đơn, nhận JSON.</li>
+<li>Phần 3: thêm thẻ và 2 ví dụ mẫu.</li>
+<li>Phần 2: chấm 20 hoá đơn mẫu bằng code, so từng trường.</li>
+<li>Phần 6: thử gửi PDF, bật trích nguồn.</li>
+</ol>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Khi nào chấm bằng code, khi nào chấm bằng model?</li>
+<li>Vì sao phải tách dữ liệu bằng thẻ?</li>
+<li>Bài toán của bạn là workflow hay agent?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Streaming</td>
+<td>Nhận câu trả lời từng mẩu ngay khi có</td>
+</tr>
+<tr>
+<td>Embedding</td>
+<td>Dãy số thể hiện nghĩa của đoạn chữ</td>
+</tr>
+<tr>
+<td>BM25</td>
+<td>Cách tìm theo từ khoá, chấm điểm theo độ hiếm của từ</td>
+</tr>
+<tr>
+<td>Prompt caching</td>
+<td>Nhớ phần đầu prompt để lần sau rẻ và nhanh hơn</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

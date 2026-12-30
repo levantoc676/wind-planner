@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hello-agents, chương 12: đánh giá agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>hello-agents, chương 12: đánh giá agent</h1>
+<p class="meta">Datawhale (GitHub) · Có bản tiếng Anh, đọc khoảng 3 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter12/Chapter12-Agent-Performance-Evaluation.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú cho chương đánh giá agent: chấm gọi công cụ, chấm việc tổng hợp, chấm bằng model.</p>
+<blockquote>
+<p>Đọc phần chữ của bản tiếng Anh trong repo. Không chạy bộ đo. Phần áp dụng là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Chấm agent khó hơn test phần mềm vì ba lẽ: <strong>nhiều đáp án đúng</strong>, <strong>mỗi việc một tiêu chí</strong>, <strong>chạy tốn tiền</strong>. Chương đưa ra ba kiểu chấm cho ba tình huống.</p>
+<pre><code class="language-the">🔧 | BFCL | Gọi công cụ có đúng không
+🌍 | GAIA | Làm việc nhiều bước có ra đáp án không
+📝 | Judge, Win rate, người | Nội dung viết ra có tốt không
+</code></pre>
+<h2>1. BFCL: chấm lần gọi công cụ</h2>
+<p>Hơn 1.100 câu, bốn nhóm khó dần:</p>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Tình huống</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Simple</td>
+<td>Một hàm, gọi một lần</td>
+</tr>
+<tr>
+<td>Multiple</td>
+<td>Nhiều hàm, chọn đúng một</td>
+</tr>
+<tr>
+<td>Parallel</td>
+<td>Phải gọi nhiều hàm cùng lúc</td>
+</tr>
+<tr>
+<td>Irrelevance</td>
+<td><strong>Không hàm nào hợp</strong>, đúng ra không được gọi</td>
+</tr>
+</tbody></table></div>
+<p>Chấm bằng cách so <strong>cấu trúc</strong> chứ không so chữ:</p>
+<pre><code class="language-sosanh">= Đều tính là đúng
+Model gọi | Đáp án
+`dat(gio=14, phong=&quot;A&quot;)` | `dat(phong=&quot;A&quot;, gio=14)`
+`cong(2+3)` | `cong(5)`
+</code></pre>
+<p>Tên hàm phải đúng y hệt, thứ tự tham số không quan trọng.</p>
+<h2>2. GAIA: chấm việc thật</h2>
+<p>466 câu hỏi đời thực, ba mức khó. Phải đọc file, tìm web, suy luận nhiều bước. Đáp án ngắn nên so được sau khi <strong>chuẩn hoá</strong>: bỏ dấu phẩy và đơn vị ở số, bỏ hoa thường và mạo từ ở chữ.</p>
+<pre><code class="language-manhinh">= Đọc kết quả theo mức (ví dụ)
+~ Mức 1 | 90 | 90%
+~ Mức 2 | 60 | 60%
+~ Mức 3 | 30 | 30%
+! Tụt mạnh từ mức 1 sang 2: agent yếu ở nối nhiều bước, không phải yếu kiến thức
+</code></pre>
+<p>Hai số nên học theo: <strong>độ tụt giữa các mức</strong> và <strong>số bước trung bình</strong> cho câu làm đúng.</p>
+<h2>3. Chấm nội dung không có đáp án</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Cách</th>
+<th>Làm</th>
+<th>Đọc kết quả</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>LLM Judge</strong></td>
+<td>Model chấm 1–5 theo 4 tiêu chí</td>
+<td>Từ 3,5 là đạt, từ 4,5 là xuất sắc</td>
+</tr>
+<tr>
+<td><strong>Win rate</strong></td>
+<td>Đặt hai bài cạnh nhau, hỏi bài nào hơn</td>
+<td>Khoảng 50% nghĩa là ngang hàng thật</td>
+</tr>
+<tr>
+<td><strong>Người chấm</strong></td>
+<td>Duyệt, từ chối, cần sửa</td>
+<td>Chuẩn nhất, đắt nhất</td>
+</tr>
+</tbody></table></div>
+<p>Model làm giám khảo có tật: thích bài <strong>dài</strong>, thích bài <strong>đứng trước</strong>, thích giọng giống mình. Cách bớt: đảo thứ tự hai bài, chấm hai lần, và cho người chấm lại một mẫu nhỏ để so.</p>
+<h2>Áp dụng: đo agent lịch</h2>
+<pre><code class="language-luong">📝 | 30 câu | 20 thường, 5 mơ hồ, 5 không được làm
+🔧 | Chấm công cụ | Đúng tên, đúng tham số
+🏁 | Chấm kết quả | Lịch cuối cùng có đúng không
+👣 | Chấm đường đi | Bao nhiêu bước, có đi vòng không
+</code></pre>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Chỉ số</th>
+<th>Mục tiêu tự đặt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Gọi đúng công cụ</td>
+<td>≥ 90%</td>
+</tr>
+<tr>
+<td>Kết quả đúng</td>
+<td>≥ 85%</td>
+</tr>
+<tr>
+<td>Từ chối đúng câu không được làm</td>
+<td><strong>100%</strong></td>
+</tr>
+<tr>
+<td>Số bước trung bình</td>
+<td>≤ 4</td>
+</tr>
+<tr>
+<td>Chi phí mỗi câu</td>
+<td>Ghi lại, theo dõi</td>
+</tr>
+</tbody></table></div>
+<h2>Đánh giá theo ba tầng</h2>
+<pre><code class="language-lotrinh">Mỗi lần sửa | 10 câu, vài phút | Chỉ chấm bằng code
+Trước khi phát hành | Đủ 30 câu | Code và LLM judge
+Mỗi quý, đổi model | Bộ lớn | Thêm người chấm
+</code></pre>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Điểm cao ở bộ đo công khai không có nghĩa là tốt cho việc của bạn.</li>
+<li>GAIA cần xin quyền truy cập trên Hugging Face và token.</li>
+<li>Tác giả lưu ý gói <code>bfcl-eval</code> dễ xung đột phiên bản numpy, nên cài ở môi trường riêng.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Vì sao cần câu mà đáp án đúng là <em>không gọi gì</em>?</li>
+<li>Win rate 80% là tin tốt hay đáng nghi?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Benchmark</td>
+<td>Bộ đề chung để so các hệ thống</td>
+</tr>
+<tr>
+<td>AST</td>
+<td>Cây cấu trúc của một câu lệnh</td>
+</tr>
+<tr>
+<td>Normalize</td>
+<td>Đưa về cùng dạng trước khi so</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

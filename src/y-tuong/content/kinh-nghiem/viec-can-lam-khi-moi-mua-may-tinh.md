@@ -1,3 +1,11 @@
+```lotrinh
+= Làm theo thứ tự này
+Trong ngày | Kiểm tra hàng | Còn đổi trả được
+Ngày đầu | Lưu mốc gốc, cập nhật | `pc-snapshot`, Windows Update
+Ngày 2 | Dọn, chia ổ, bảo mật | Trước khi chép dữ liệu vào
+Ngày 3 | Cài phần mềm, sao lưu | Một lệnh `winget`
+```
+
 ## 1. Kiểm tra ngay khi nhận máy (càng sớm càng tốt, còn đổi trả được)
 
 - **Ngoại hình:** vết xước, móp, ốc vít có dấu bị mở, tem bảo hành còn nguyên.
@@ -8,6 +16,14 @@
 - **Pin (laptop):** chạy `powercfg /batteryreport` rồi mở file `battery-report.html`. So *Full charge capacity* với *Design capacity*: máy mới thì hai số này phải gần bằng nhau.
 - **Windows có bản quyền:** *Settings → System → Activation* phải ghi *Active*.
 - **Giữ lại** hoá đơn, phiếu bảo hành, hộp. Chụp ảnh tem serial của máy.
+
+```sosanh
+= Đọc CrystalDiskInfo và pin
+Máy mới thật | Đáng nghi, hỏi lại chỗ bán
+Giờ chạy ổ cứng: vài giờ | Vài trăm giờ trở lên
+Số lần bật: vài lần | Vài trăm lần
+Pin còn gần 100% thiết kế | Pin đã tụt rõ rệt
+```
 
 ## 2. Lưu "mốc gốc" của máy
 
@@ -47,6 +63,17 @@ winget install -e --id Docker.DockerDesktop
 ```
 
 Tìm ID của phần mềm khác bằng lệnh `winget search <tên>`. Về sau, `winget upgrade --all` sẽ cập nhật tất cả cùng lúc.
+
+```manhinh
+= Bảng tự kiểm tra
+[ ] Cấu hình khớp hoá đơn
+[ ] Màn hình không có điểm chết
+[ ] Mọi cổng và phím đều chạy
+[ ] Windows ghi Active
+[ ] Đã chụp tem serial
+[ ] Đã lưu recovery key của BitLocker
+! Mất recovery key là mất dữ liệu
+```
 
 ## 6. Chốt lại
 

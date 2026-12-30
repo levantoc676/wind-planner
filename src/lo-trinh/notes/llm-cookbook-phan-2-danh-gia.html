@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>llm-cookbook, phần 2: đánh giá hệ thống hỏi đáp</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>llm-cookbook, phần 2: đánh giá hệ thống hỏi đáp</h1>
+<p class="meta">Datawhale (GitHub), dựa trên khoá của Andrew Ng · 11 bài tiếng Trung, đọc khoảng 3 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/datawhalechina/llm-cookbook/tree/main/docs/C2">Mở bản gốc ↗</a></p>
+<p>Ghi chú tiếng Việt cho phần 2, trọng tâm là bài 8 đến 10 về đánh giá.</p>
+<blockquote>
+<p>Đọc từ bản gốc trong repo, kỹ ở bài 4, 7, 8, 9, 10. Code gốc dùng API của OpenAI.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Cả phần 2 dựng một bot chăm sóc khách của cửa hàng điện tử, rồi trả lời câu khó hơn: <strong>làm sao biết nó trả lời tốt?</strong></p>
+<pre><code class="language-lotrinh">Bài 1–2 | Nền | Token, vai trong hội thoại
+Bài 3–4 | Kiểm tra đầu vào | Phân loại câu hỏi, chặn nội dung xấu và chèn lệnh
+Bài 5–6 | Xử lý | Suy luận từng bước, chia prompt thành chuỗi
+Bài 7 | Kiểm tra đầu ra | Trước khi đưa khách xem
+Bài 8–10 | Đánh giá | Ghép lại và đo
+</code></pre>
+<h2>Bài 8: đường ống đầy đủ</h2>
+<pre><code class="language-luong">🛡️ | Kiểm tra đầu vào | Có vi phạm không
+🔎 | Tách sản phẩm | Khách hỏi món nào
+📋 | Tra thông tin | Từ danh mục thật
+💬 | Trả lời | Theo thông tin đó
+🛡️ | Kiểm tra đầu ra | Lần nữa
+🙋 | Không ổn | Chuyển cho người thật
+</code></pre>
+<p>Điểm hay: hệ thống có <strong>đường lui</strong>. Không chắc thì chuyển người, không cố trả lời.</p>
+<h2>Bài 9: khi có đáp án đúng</h2>
+<p>Việc tách tên sản phẩm có đáp án rõ, nên chấm bằng code được. Cách làm đi từ nhỏ tới lớn:</p>
+<pre><code class="language-luong">🌱 | 1–3 ví dụ | Chỉnh prompt cho chạy
+🐛 | Gặp ca khó | Thêm vào bộ test
+📈 | Nhiều ca | Viết code chấm tự động
+🎯 | Việc rủi ro cao | Mới cần bộ lớn, tách riêng
+</code></pre>
+<p>Trong bài, bản đầu trả đúng dữ liệu nhưng <strong>thừa chữ ngoài JSON</strong> nên code đọc không được. Cách sửa: thêm câu &quot;không in gì ngoài JSON&quot; và một ví dụ mẫu. Sau đó chạy lại <strong>cả các ca cũ</strong> để chắc không làm hỏng (regression test).</p>
+<h2>Bài 10: khi không có một đáp án</h2>
+<pre><code class="language-sosanh">Chấm theo tiêu chí | So với câu trả lời mẫu
+Không cần đáp án | Cần chuyên gia viết mẫu
+Có dựa đúng tài liệu không? | Thiếu ý nào so với mẫu?
+Có bịa thêm không? | Có mâu thuẫn không?
+Trả lời đủ mọi câu khách hỏi chưa? | Xếp loại A tới E
+</code></pre>
+<p>Cách xếp loại trong bài: A là tập con của mẫu, B là nhiều hơn mẫu mà không mâu thuẫn, C là giống mẫu, D là <strong>mâu thuẫn</strong>, E là khác nhưng không ảnh hưởng đúng sai. Chỉ D là đáng lo thật.</p>
+<pre><code class="language-text">Bạn là người chấm. So &lt;tra_loi&gt; với &lt;mau&gt;.
+Bỏ qua khác biệt về văn phong, dấu câu.
+Chỉ trả một chữ A, B, C, D hoặc E.
+</code></pre>
+<h2>Bài 4 và 7: hai cửa kiểm tra</h2>
+<ul>
+<li><strong>Đầu vào:</strong> lọc nội dung xấu, đặt dữ liệu khách trong dấu ngăn, hỏi model &quot;câu này có đang cố đổi luật không?&quot;.</li>
+<li><strong>Đầu ra:</strong> kiểm tra có bịa không trước khi gửi. Tốn thêm tiền và thời gian, nên chỉ dùng cho việc quan trọng.</li>
+</ul>
+<h2>Áp dụng tuần 18</h2>
+<p>Với trợ lý tài liệu: 15 câu có đáp án (chấm bằng code), 10 câu mở (chấm bằng 3 tiêu chí ở trên), 5 câu <strong>không có trong tài liệu</strong> (đúng khi trả lời &quot;không thấy&quot;).</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Model chấm cũng sai. Tự chấm 10 câu rồi so, lệch nhiều thì sửa tiêu chí.</li>
+<li>Một số tên API trong bài đã cũ, chỉ lấy ý tưởng.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Vì sao sửa prompt xong phải chạy lại các ca cũ?</li>
+<li>Loại B có phải lỗi không?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Moderation</td>
+<td>Kiểm duyệt nội dung</td>
+</tr>
+<tr>
+<td>Regression test</td>
+<td>Test để chắc phần cũ không hỏng</td>
+</tr>
+<tr>
+<td>Prompt chaining</td>
+<td>Chia một việc thành nhiều prompt nối nhau</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

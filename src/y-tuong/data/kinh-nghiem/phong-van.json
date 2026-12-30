@@ -3,7 +3,6 @@
     "id": "phong-van-8-cong-ty-thang-10-11-2026",
     "title": "Đi phỏng vấn Backend Java 4 năm kinh nghiệm không biết bị hỏi gì: trải nghiệm 8 công ty tháng 10–11/2026",
     "summary": "Trải nghiệm cá nhân khi phỏng vấn 8 công ty (Hongkong chứng khoán, Đức mảng Film, VPBank, TCB, Viettel Solution…) ở rank 4 năm: mỗi nơi hỏi gì, vòng nào.",
-    "details": "## Bối cảnh\nTrải nghiệm cá nhân khi phỏng vấn 8 công ty trong tháng 10–11/2026, rank 4 năm kinh nghiệm (Backend Java).\n\n## Từng công ty\n| Công ty | Nội dung phỏng vấn |\n|---|---|\n| Cty Hongkong (chứng khoán) | Round 1 full lý thuyết: OOP, Java Core, Spring Core. Round 2 behavior với CEO người Hongkong. |\n| Cty Đức (dự án mảng Film như Netflix) | Round 1 English check, tư duy giải quyết 1 bài toán cơ bản. Không pass round 1 nên không có round 2. |\n| VPBank | Dự án nổi bật trong CV, tư duy migrate hệ thống và cách sử dụng AI. |\n| TCB | Dự án nổi bật trong CV, mô tả các solution đã áp dụng, tradeoff giữa các solution khác. Cách giải quyết 1 vấn đề thực tế (case mà interviewer đưa ra). Đánh giá khả năng giao tiếp, khả năng trình bày ý kiến, khả năng sử dụng AI. |\n| Viettel Solution | Phỏng vấn quanh mindset vì apply role khác (thiên về định hướng và quản trị). |\n| Vài công ty khác | Hỏi loanh quanh CV, cách sử dụng AI. |\n\n## Điểm chung rút ra\n- Hầu hết đều hỏi **dự án nổi bật trong CV** và **cách sử dụng AI**.\n- Ngân hàng (VPBank, TCB) chú trọng tư duy hệ thống: migrate, solution, tradeoff, xử lý case thực tế.\n- Công ty nước ngoài có vòng **tiếng Anh** / behavior; cty Hongkong vẫn hỏi lý thuyết nền (OOP, Java Core, Spring Core).\n",
     "tags": [
       "phong-van",
       "java",
@@ -11,6 +10,7 @@
       "ai",
       "ngan-hang"
     ],
-    "created": "2026-12-01"
+    "created": "2026-12-01",
+    "bodyFile": "content/kinh-nghiem/phong-van-8-cong-ty-thang-10-11-2026.md"
   }
 ]

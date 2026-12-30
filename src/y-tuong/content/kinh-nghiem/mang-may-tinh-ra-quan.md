@@ -2,6 +2,13 @@
 
 Khi mang máy ra quán sửa hay vệ sinh, mình không thể ngồi canh suốt. Linh kiện có thể bị đổi (RAM, card, ổ cứng), BIOS/VBIOS có thể bị flash, hoặc có phần mềm lạ được cài thêm. Cách đơn giản nhất là **ghi lại mọi thứ trước khi mang đi**, rồi **chạy lại sau khi nhận về** để so sánh.
 
+```luong
+📸 | Trước khi đi | Chạy `pc-snapshot.bat`
+☁️ | Cất kết quả | Điện thoại hoặc cloud
+🔧 | Quán sửa | Bạn không cần ngồi canh
+🔁 | Nhận về | Chạy lại, tự so sánh
+```
+
 ## Cách làm
 
 1. **Trước khi mang đi:** chép `pc-snapshot.bat` vào USB (hoặc một thư mục trên máy) rồi nháy đúp để chạy. Script tự xin quyền Administrator.
@@ -11,6 +18,17 @@ Khi mang máy ra quán sửa hay vệ sinh, mình không thể ngồi canh suố
    - 🔴 **Thay đổi cần chú ý:** linh kiện mất hoặc mới xuất hiện, serial / part number / VBIOS / BIOS khác, Windows hoặc kích hoạt thay đổi, ứng dụng hay chương trình khởi động mới.
    - 🟡 **Thông số thay đổi bình thường:** nhiệt độ, quạt, giờ chạy ổ cứng, dung lượng trống, bản cập nhật driver.
 4. Mỗi lần mang máy đi sửa một lần mới thì xoá hoặc đổi tên thư mục `PC-Snapshot` cũ, để lần chụp đầu tiên đúng là "trước khi mang đi".
+
+```manhinh
+= Ví dụ kết quả so sánh (số liệu giả)
+# 🔴 Cần chú ý
+! RAM khe 2: serial A1B2… đổi thành 9F0C…
+- Chương trình khởi động mới | RemoteHelper
+# 🟡 Bình thường
+- Nhiệt độ GPU | 48 → 41 °C
+- Giờ chạy ổ cứng | 5.210 → 5.214
+> [Hỏi quán về dòng đỏ trước khi trả tiền]
+```
 
 ## Script ghi lại những gì
 
@@ -32,6 +50,14 @@ Khi mang máy ra quán sửa hay vệ sinh, mình không thể ngồi canh suố
 - `nvidia-smi-full.txt` – thông tin đầy đủ của card NVIDIA
 - `installed-apps.csv`, `startup-programs.csv`
 - `changes.txt` – kết quả so sánh (từ lần chạy thứ hai trở đi)
+
+```the
+= Chụp ảnh thêm bốn chỗ
+🧠 | Tem RAM | Cả hai mặt
+🎮 | Tem card màn hình | Serial hãng
+💽 | Tem ổ cứng | Model và serial
+🔩 | Toàn cảnh trong thùng | Vị trí từng món
+```
 
 ## Lưu ý
 

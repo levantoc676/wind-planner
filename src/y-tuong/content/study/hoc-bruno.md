@@ -10,6 +10,22 @@ Phiên bản hiện tại là **v4** (tháng 7/2026). Từ v4, **YAML (chuẩn O
 
 ---
 
+```luong
+= Từ lúc bấm thử đến lúc tự kiểm tra
+🖱️ | Bấm gửi | Thử một request trong app Bruno
+📄 | Lưu thành file | Nằm ngay trong repo
+🧪 | Thêm test | "phải trả về 200"
+🌿 | Commit | Cả team dùng chung
+🤖 | CI chạy `bru run` | Sai là báo đỏ
+```
+
+```sosanh
+Gõ tay mỗi lần | Dùng Bruno
+Đăng nhập, chép token, dán vào | Script tự lấy token
+Mỗi người giữ một bộ request | Lấy từ Git là có đủ
+Nhìn mắt xem đúng chưa | Test tự báo đúng sai
+```
+
 ## Phần 1 – Setup
 
 ### Cài app desktop
@@ -57,6 +73,20 @@ my-project/
 
 Mỗi request là **một file** trong thư mục, mở được bằng editor bất kỳ.
 
+```manhinh
+= Bruno trông như thế này
+# api-tests
+- Auth / Login | POST
+- Tickets / Danh sách vé | GET
+- Bookings / Đặt vé | POST
+# {{baseUrl}}/api/tickets
+- Trạng thái | 200 OK
+- Thời gian | 84 ms
+[x] trả về 200 | đạt
+[x] trả về danh sách vé | đạt
+> [Send]
+```
+
 ### 2. Environment và biến
 
 1. Góc trên bên phải → **Environments → Configure → Create**: tạo `local`, `dev`.
@@ -77,6 +107,13 @@ bru.setVar("token", res.body.accessToken);
 Rồi ở **Collection Settings → Auth**, chọn **Bearer Token** với giá trị `{{token}}`. Từ giờ, mọi request trong collection tự gắn token.
 
 > Ở v4, `bru.setEnvVar()` **ghi thẳng vào file environment trên đĩa**. Token và dữ liệu tạm nên dùng `bru.setVar()` (chỉ giữ trong bộ nhớ) để không lỡ commit lên Git.
+
+```luong
+= Token đi qua các request
+🔐 | Login | Server trả `accessToken`
+📥 | `bru.setVar` | Giữ trong bộ nhớ
+🎫 | `{{token}}` | Tự gắn vào request sau
+```
 
 ### 4. Viết test cho API
 

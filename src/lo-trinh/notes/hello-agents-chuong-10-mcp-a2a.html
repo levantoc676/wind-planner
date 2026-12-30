@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hello-agents, chương 10: giao thức MCP và A2A</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>hello-agents, chương 10: giao thức MCP và A2A</h1>
+<p class="meta">Datawhale (GitHub) · Có bản tiếng Anh, đọc khoảng 2 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter10/Chapter10-Agent-Communication-Protocols.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú cho chương so ba giao thức: MCP, A2A và ANP.</p>
+<blockquote>
+<p>Đọc phần lý thuyết của bản tiếng Anh trong repo. Code thực hành chỉ xem lướt.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<pre><code class="language-the">🔌 | MCP | Agent nói chuyện với **công cụ**
+🤝 | A2A | Agent nói chuyện với **agent khác**
+🌍 | ANP | Agent **tìm thấy nhau** trong mạng lớn
+</code></pre>
+<div class="tb"><table>
+<thead>
+<tr>
+<th></th>
+<th>MCP</th>
+<th>A2A</th>
+<th>ANP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ai đề xuất</td>
+<td>Anthropic</td>
+<td>Google</td>
+<td>Cộng đồng mở</td>
+</tr>
+<tr>
+<td>Ví như</td>
+<td>Ổ cắm</td>
+<td>Cuộc điện thoại</td>
+<td>Danh bạ và bưu điện</td>
+</tr>
+<tr>
+<td>Độ chín</td>
+<td>Dùng thật nhiều</td>
+<td>Đang lớn</td>
+<td>Còn sơ khai</td>
+</tr>
+<tr>
+<td>Bạn cần lúc nào</td>
+<td><strong>Ngay bây giờ</strong></td>
+<td>Khi hai hệ thống agent phải phối hợp</td>
+<td>Biết tên là đủ</td>
+</tr>
+</tbody></table></div>
+<h2>MCP và Function Calling không thay nhau</h2>
+<pre><code class="language-sosanh">Function Calling | MCP
+Khả năng của **model** | Quy ước giữa **phần mềm**
+Biết khi nào cần gọi, điền tham số gì | Công cụ được khai báo và nối ra sao
+Như biết cách gọi điện | Như chuẩn mạng để máy nào cũng gọi được máy nào
+</code></pre>
+<p>Hai thứ chạy cùng nhau: MCP đưa danh sách công cụ tới, function calling để model chọn.</p>
+<h2>MCP chọn công cụ thế nào</h2>
+<pre><code class="language-luong">📋 | `list_tools()` | Hỏi server có gì
+📝 | Đưa vào prompt | Tên, mô tả, tham số
+🧠 | Model chọn | Dựa vào **chất lượng mô tả**
+🔧 | Chạy | Qua server
+💬 | Trả lời | Ghép kết quả
+</code></pre>
+<p>MCP không phụ thuộc đường truyền. Chương liệt kê 5 cách, thực tế nhớ ba:</p>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Cách</th>
+<th>Dùng khi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trong bộ nhớ</td>
+<td>Viết test</td>
+</tr>
+<tr>
+<td>stdio</td>
+<td>Server chạy cùng máy</td>
+</tr>
+<tr>
+<td>HTTP</td>
+<td>Server ở nơi khác, nhiều người dùng</td>
+</tr>
+</tbody></table></div>
+<h2>A2A: giao việc cho agent khác</h2>
+<p>Chương so với kiểu &quot;một sếp điều phối mọi thứ&quot;: sếp chết là cả hệ thống dừng, mọi tin đi qua một chỗ nên nghẽn, thêm người phải sửa sếp.</p>
+<p>A2A xoay quanh hai khái niệm: <strong>Task</strong> (việc được giao, có trạng thái) và <strong>Artifact</strong> (sản phẩm trả về).</p>
+<pre><code class="language-lotrinh">Tạo | Giao việc | &quot;Viết báo cáo tháng 12&quot;
+Thương lượng | Nhận hay từ chối | Có đủ khả năng không
+Đang làm | Báo tiến độ | 40%
+Xong hoặc lỗi | Trả artifact | File báo cáo, hoặc lý do lỗi
+</code></pre>
+<h2>ANP: biết để đọc hiểu</h2>
+<p>Ba bước: tìm agent qua dịch vụ tra cứu, xác minh danh tính bằng chữ ký, rồi trao đổi theo định dạng chuẩn. Chưa có hệ sinh thái chín, không cần học sâu.</p>
+<h2>Chọn thế nào</h2>
+<pre><code class="language-luong">❓ | Nối với file, database, API? | MCP
+❓ | Nhiều agent khác hệ thống phối hợp? | A2A
+❓ | Hàng trăm agent chưa biết nhau? | ANP
+✅ | Một agent, vài công cụ | Có khi chẳng cần giao thức nào
+</code></pre>
+<h2>Cẩn thận</h2>
+<ul>
+<li><strong>Vài code mẫu A2A dùng <code>eval()</code></strong> để tính toán. Hàm này chạy bất cứ thứ gì người gửi viết vào. Chỉ chạy thử trên máy mình, không đưa ra mạng.</li>
+<li>Chọn MCP server của các hãng lớn hoặc repo chính thức, đọc quyền trước khi cài.</li>
+<li>Đừng dùng nhiều agent chỉ vì nghe hay.</li>
+</ul>
+<h2>Áp dụng tuần 8</h2>
+<p>Vẽ sơ đồ: app lịch, MCP server, Claude Code, và một agent nhắc việc trên Telegram. Đánh dấu đường nào là MCP, đường nào chỉ là gọi API thường.</p>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Chatbot tra đơn hàng cần giao thức nào?</li>
+<li>Vì sao mô tả công cụ quan trọng hơn code công cụ trong bước chọn?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Peer-to-peer</td>
+<td>Ngang hàng, không qua trung tâm</td>
+</tr>
+<tr>
+<td>Single point of failure</td>
+<td>Một chỗ hỏng làm cả hệ thống dừng</td>
+</tr>
+<tr>
+<td>DID</td>
+<td>Mã danh tính không do một bên nào quản lý</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

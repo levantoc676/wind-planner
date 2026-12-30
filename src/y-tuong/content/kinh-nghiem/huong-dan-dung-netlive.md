@@ -6,6 +6,13 @@ Tool nhỏ viết bằng **PowerShell**, dùng trên Windows: hiện trực ti�
 - Mình đã đọc toàn bộ mã nguồn: không có mã độc, không tự chạy cùng Windows, không gửi dữ liệu về cho tác giả.
 - Mã nguồn lưu ở repo private `levantoc676/netlive`.
 
+```luong
+👀 | Nhìn | Chương trình nào nối đi đâu
+🏷️ | Nhận diện | IP của Google hay của ai
+⏳ | Theo dõi | Vài tiếng tới một ngày
+⛔ | Chặn | Bằng Windows Firewall
+```
+
 ## Cài đặt
 
 Chỉ cần 2 file đặt chung một thư mục, ví dụ `E:\dev\opensource\NetLive\`:
@@ -39,6 +46,16 @@ Nếu tải từ bài gốc, **xoá (hoặc chuyển sang thư mục khác) các
 
 Click vào tiêu đề cột để sắp xếp. Khi sắp xếp, tool tự tắt *Tu cuon*; tick lại ô này để về thứ tự thời gian.
 
+```manhinh
+= Bảng NetLive, dữ liệu minh hoạ
+# Chương trình | Trạng thái
+- chrome → 142.250.x.x:443, Google | Starting
+- Zalo → 203.0.113.9:443 | Closed
+! Dòng vàng: updater.exe lần đầu ra mạng → 198.51.100.7:8080
+- 192.0.2.44 | CHAN IP
+> [Chan IP dang chon] [Bo chan IP dang chon]
+```
+
 ## Các ô tick và ô lọc
 
 | Ô | Nên để | Ghi chú |
@@ -71,6 +88,13 @@ Dải IP chỉ hỗ trợ IPv4.
 - Không cho chặn gateway, DNS, loopback hay IP của chính máy mình.
 - Không cho chặn dải rộng hơn `/8`.
 - Hỏi lại khi chặn IP trong mạng nội bộ.
+
+```the
+= Gặp IP lạ thì làm gì
+🏢 | Mô tả là Google, Microsoft, Cloudflare | Thường bình thường, đừng chặn cả dải
+🔍 | Không rõ tổ chức | Xem chương trình nào đang nối, ghi chú lại
+🚨 | Chương trình lạ và IP lạ | Chặn IP đó, quét máy bằng Windows Security
+```
 
 ## Bỏ chặn
 

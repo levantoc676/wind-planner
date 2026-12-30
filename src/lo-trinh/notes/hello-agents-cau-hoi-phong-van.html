@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hello-agents: câu hỏi phỏng vấn agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>hello-agents: câu hỏi phỏng vấn agent</h1>
+<p class="meta">Datawhale (GitHub) · 92 câu, tiếng Trung</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/datawhalechina/hello-agents/blob/main/Extra-Chapter/Extra01-%E9%9D%A2%E8%AF%95%E9%97%AE%E9%A2%98%E6%80%BB%E7%BB%93.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú chọn lọc: câu nào nên học trước, kèm gợi ý trả lời cho các câu hay gặp.</p>
+<blockquote>
+<p>Đọc danh sách câu hỏi qua bản tóm tắt. Gợi ý trả lời là tự viết, không dịch từ file đáp án. File đáp án (Extra01-参考答案.md) nằm cùng thư mục.</p>
+</blockquote>
+<h2>92 câu chia thế nào</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Số câu</th>
+<th>Với vị trí AI Engineer ứng dụng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LLM căn bản</td>
+<td>16</td>
+<td>Học 5 câu chính</td>
+</tr>
+<tr>
+<td>Model nhìn ảnh (VLM)</td>
+<td>11</td>
+<td>Bỏ qua</td>
+</tr>
+<tr>
+<td>RLHF, huấn luyện</td>
+<td>13</td>
+<td>Biết khái niệm</td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>13</td>
+<td><strong>Học hết</strong></td>
+</tr>
+<tr>
+<td><strong>RAG</strong></td>
+<td>12</td>
+<td><strong>Học hết</strong></td>
+</tr>
+<tr>
+<td><strong>Đánh giá</strong></td>
+<td>10</td>
+<td><strong>Học hết</strong></td>
+</tr>
+<tr>
+<td>Tương lai của LLM</td>
+<td>9</td>
+<td>Đọc cho vui</td>
+</tr>
+<tr>
+<td>Khác</td>
+<td>8</td>
+<td>Chuẩn bị 2 câu</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-manhinh">= Nên dồn sức vào đâu
+~ Agent, RAG, đánh giá | 60 | 35 câu
+~ LLM căn bản | 25 | 5 câu
+~ Phần còn lại | 15 | lướt
+</code></pre>
+<h2>Cách ôn một câu</h2>
+<pre><code class="language-luong">🙈 | Che đáp án | Tự nói 90 giây
+📝 | Ghi chỗ bí | Từ khoá thôi
+📖 | Đọc đáp án | Bù phần thiếu
+🔗 | Gắn dự án | &quot;Trong app lịch, tôi…&quot;
+🔁 | 3 ngày sau | Nói lại
+</code></pre>
+<h2>Gợi ý cho các câu hay gặp</h2>
+<h3>Agent</h3>
+<p><strong>Agent khác chatbot chỗ nào?</strong> Agent có mục tiêu, tự chọn bước tiếp theo, dùng được công cụ và nhìn kết quả để sửa hướng. Chatbot chỉ trả lời từng câu.</p>
+<p><strong>ReAct hoạt động thế nào?</strong> Lặp: nghĩ, làm, quan sát. Mạnh khi chưa biết trước các bước. Yếu ở chỗ dễ đi vòng, nên cần giới hạn số bước.</p>
+<p><strong>Thiết kế bộ nhớ ra sao?</strong> Ngắn hạn là hội thoại hiện tại, đầy thì tóm tắt. Dài hạn ghi ra ngoài, tìm lại khi cần. Nói thêm về <em>quên</em> và <em>xoá theo yêu cầu</em> là được điểm.</p>
+<p><strong>Khó nhất khi làm agent thật?</strong> Sai số cộng dồn. Mỗi bước đúng 95% thì 10 bước chỉ còn khoảng 60%. Cách bớt: ít bước hơn, kiểm tra giữa chừng, người duyệt ở chỗ rủi ro.</p>
+<p><strong>Làm sao cho an toàn?</strong> Quyền tối thiểu, xác nhận trước việc không quay lại được, coi nội dung từ web và tài liệu là dữ liệu chứ không phải lệnh, ghi log.</p>
+<h3>RAG</h3>
+<p><strong>RAG hay fine-tuning?</strong> Cần <em>kiến thức</em> hay đổi và có nguồn thì RAG. Cần <em>phong cách, thói quen</em> thì fine-tuning. Có thể dùng cả hai.</p>
+<p><strong>Chọn cỡ đoạn thế nào?</strong> Bắt đầu theo cấu trúc tài liệu, thử vài cỡ, đo tỉ lệ tìm đúng đoạn. Đừng nói một con số cố định.</p>
+<p><strong>&quot;Lost in the middle&quot; là gì?</strong> Thông tin ở giữa context dài dễ bị bỏ qua. Lấy ít đoạn hơn, xếp đoạn quan trọng lên đầu hoặc cuối.</p>
+<p><strong>Đo RAG thế nào?</strong> Tách hai tầng: tìm có đúng đoạn không, và trả lời có trung thành với đoạn đó không.</p>
+<h3>Đánh giá</h3>
+<p><strong>Vì sao BLEU, ROUGE không đủ?</strong> Chúng đếm chữ trùng. Trả lời đúng nhưng diễn đạt khác bị điểm thấp, sai một chữ &quot;không&quot; lại điểm cao.</p>
+<p><strong>Dùng LLM chấm có gì đáng ngờ?</strong> Thiên vị bài dài, bài đứng trước, giọng giống mình. Đảo thứ tự và cho người kiểm tra mẫu.</p>
+<h3>LLM căn bản: 5 câu là đủ</h3>
+<ol>
+<li>Self-attention là gì, vì sao hơn RNN với câu dài.</li>
+<li>Vì sao cần mã vị trí.</li>
+<li>Token là gì, vì sao tiếng Việt thường tốn token hơn tiếng Anh.</li>
+<li>Temperature và top-p.</li>
+<li>Vì sao model bịa.</li>
+</ol>
+<h2>Câu nên chuẩn bị sẵn chuyện thật</h2>
+<ul>
+<li>Dự án agent bạn thích nhất và vì sao.</li>
+<li>Bạn dùng AI khi viết code thế nào, kiểm tra ra sao.</li>
+</ul>
+<h2>Áp dụng tuần 24</h2>
+<p>Mỗi ngày 5 câu, quay video câu trả lời. Dùng mục <strong>Phỏng vấn thử</strong> trên web để tập phản xạ.</p>
+<h2>Tự kiểm tra</h2>
+<p>Chọn ngẫu nhiên 3 câu nhóm Agent, trả lời mỗi câu 90 giây có kèm ví dụ dự án của mình.</p>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

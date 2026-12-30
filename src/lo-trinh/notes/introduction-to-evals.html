@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Introduction to evals</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>Introduction to evals</h1>
+<p class="meta">Claude Academy · 4 bài, khoảng 1 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/introduction-to-evals">Mở khóa học ↗</a></p>
+<p>Ghi chú cho khoá ngắn về eval: dùng số liệu để chọn model và sửa prompt.</p>
+<blockquote>
+<p>Đã đọc: trang khoá, danh sách bài và mục tiêu. Chưa xem video và ví dụ Meridian bên trong. Ví dụ hoá đơn là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p><strong>Eval</strong> là bài kiểm tra trên <em>dữ liệu của bạn</em>, cho ra một con số để quyết định. Không có nó, mỗi lần sửa prompt là một lần đoán.</p>
+<pre><code class="language-sosanh">Không có eval | Có eval
+&quot;Hình như tốt hơn&quot; | &quot;Từ 14/20 lên 18/20&quot;
+Đổi model vì nghe khen | Đổi vì rẻ hơn mà vẫn đạt
+Khách báo mới biết hỏng | CI báo trước khi lên
+</code></pre>
+<h2>Bài 1: chọn model</h2>
+<ol>
+<li>Hỏi: <strong>một câu sai gây hại bao nhiêu?</strong> Từ đó đặt mức đúng tối thiểu.</li>
+<li>Trong các model đạt mức đó, chọn cái <strong>rẻ nhất</strong>.</li>
+<li>Tính giá theo <strong>việc làm xong</strong>, không theo lần gọi. Model rẻ mà phải thử lại 3 lần thì chưa chắc rẻ.</li>
+</ol>
+<pre><code class="language-manhinh">= Ví dụ: mức cần đạt 90% (số giả)
+~ Model nhỏ | 82 | 82%, loại
+~ Model vừa | 93 | 93%, chọn
+~ Model lớn | 96 | 96%, đắt hơn nhiều lần
+</code></pre>
+<h2>Bài 2: eval nhỏ nhất dùng được</h2>
+<pre><code class="language-luong">📂 | Dữ liệu thật | 20 trường hợp, có cả ca khó
+✅ | Đáp án | Người ghi tay
+🏃 | Chạy | Cùng prompt, cùng model
+📊 | Chấm | Ra một con số
+</code></pre>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Kiểu kết quả</th>
+<th>Chấm bằng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Số hoá đơn, ngày, tổng tiền</td>
+<td><strong>Code</strong>: so bằng nhau</td>
+</tr>
+<tr>
+<td>Phân loại</td>
+<td><strong>Code</strong></td>
+</tr>
+<tr>
+<td>Tóm tắt, thư trả lời</td>
+<td><strong>Model khác</strong> theo bảng tiêu chí</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-python">dung = 0
+for ca in bo_test:
+    kq = trich(ca[&quot;anh&quot;])
+    khop = kq[&quot;so&quot;] == ca[&quot;so&quot;] and kq[&quot;tong&quot;] == ca[&quot;tong&quot;]
+    dung += khop
+    if not khop: print(&quot;SAI&quot;, ca[&quot;id&quot;], kq)
+print(f&quot;{dung}/{len(bo_test)}&quot;)
+</code></pre>
+<p>Danh sách <strong>SAI</strong> quý hơn con số cuối.</p>
+<h2>Bài 3: sửa prompt trước, nâng model sau</h2>
+<pre><code class="language-luong">❌ | Đọc từng ca sai | Đừng nhìn mỗi điểm
+🗂️ | Gom nhóm | &quot;Sai ngày&quot;, &quot;thiếu thuế&quot;
+✏️ | Sửa prompt | Cho nhóm lớn nhất
+🔁 | Chấm lại | Cả bộ, xem có hỏng ca cũ
+💰 | Vẫn chưa đạt | Lúc này mới thử model lớn hơn
+</code></pre>
+<h2>Bài 4: sau khi đưa lên</h2>
+<pre><code class="language-the">🚦 | Trong CI | Mỗi pull request chạy bộ nhỏ, điểm thấp thì chặn merge
+🌙 | Theo lô | Bộ đầy đủ chạy qua Batch API lúc không ai chờ
+📉 | Chống trôi | Mỗi đêm chấm một mẫu từ câu hỏi thật
+</code></pre>
+<p><strong>Trôi (drift):</strong> prompt không đổi nhưng người dùng gửi thứ khác trước, điểm tụt dần mà không ai hay.</p>
+<h2>Phạm vi khoá</h2>
+<p>Chỉ cho prompt gọi <strong>một lần</strong>. Không dạy đánh giá agent nhiều bước, phần đó xem ghi chú hello-agents chương 12.</p>
+<h2>Áp dụng tuần 13 và 18</h2>
+<p>Làm 20 ca cho tool đọc hoá đơn hoặc trợ lý tài liệu. Ghi bảng: ngày, prompt bản mấy, model, điểm, giá. Bảng này là minh chứng rất tốt.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>20 ca mà lệch 1 ca là 5%. Chênh nhỏ có thể chỉ là may rủi.</li>
+<li>Đừng để đáp án lọt vào ví dụ mẫu trong prompt.</li>
+<li>Dữ liệu khách thật phải che tên, số tài khoản trước khi đưa vào bộ test.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Tóm tắt email chấm bằng code được không?</li>
+<li>Điểm tăng nhưng 2 ca cũ hỏng, có nhận bản mới không?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Smoke eval</td>
+<td>Bộ test nhỏ, chạy nhanh</td>
+</tr>
+<tr>
+<td>Rubric</td>
+<td>Bảng tiêu chí chấm</td>
+</tr>
+<tr>
+<td>LLM judge</td>
+<td>Dùng model chấm bài của model</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

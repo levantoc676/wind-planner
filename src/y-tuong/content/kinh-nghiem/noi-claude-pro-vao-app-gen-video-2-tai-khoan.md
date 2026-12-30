@@ -8,6 +8,13 @@ Có app gen video TikTok, muốn nối Claude vào để viết kịch bản nh�
 - Claude Code đăng nhập bằng tài khoản Pro → **trừ vào quota Pro**, không tính tiền riêng.
 - Mỗi tài khoản lưu đăng nhập ở **một thư mục riêng** (`CLAUDE_CONFIG_DIR`) → đổi tài khoản chỉ cần đổi thư mục.
 
+```luong
+🎬 | App Java | Cần kịch bản
+⌨️ | `claude -p` | Gọi như một lệnh
+📁 | `C:\claude-acc1` | Đăng nhập của tài khoản 1
+📝 | JSON | App đọc `result`
+```
+
 ## 1. Login 2 tài khoản (làm một lần, trong PowerShell)
 
 ```powershell
@@ -47,6 +54,16 @@ p.waitFor();
 
 Agent SDK chỉ có Python/TypeScript → app Java gọi `claude -p` là gọn nhất.
 
+```manhinh
+= Trong app nên có
+# Tài khoản Claude
+[x] acc1 | đang dùng
+[ ] acc2
+~ Kịch bản đã tạo hôm nay | 30 | 12
+! Báo hết quota thì đổi tài khoản bằng tay
+> [Tạo kịch bản]
+```
+
 ## 3. Khi dùng
 
 - Gen bằng tài khoản đang chọn.
@@ -60,6 +77,15 @@ Agent SDK chỉ có Python/TypeScript → app Java gọi `claude -p` là gọn n
 - "Gen nhiều" (Anthropic không công bố số cụ thể, đây là ước lượng): vài chục video/ngày cho kênh mình là bình thường; hàng trăm/ngày, chạy tự động 24/7, ngày nào cũng hết quota, hoặc làm dịch vụ cho người khác → nên chuyển sang API key.
 - Đừng dùng tài khoản quan trọng (nhiều project, lịch sử) để gen số lượng lớn.
 - Chính sách có thể đổi (Anthropic từng định tách `claude -p`/Agent SDK sang credit riêng rồi tạm hoãn) → viết code sao cho đổi sang API key chỉ sửa một chỗ.
+
+```sosanh
+= Gói Pro hay API key
+Dùng gói Pro | Dùng API key
+Làm video cho kênh của mình | App cho người khác dùng
+Vài chục kịch bản một ngày | Chạy tự động số lượng lớn
+Hết quota thì chờ | Trả theo lượng dùng
+Dùng chung quota với lúc chat | Tách riêng, đặt được hạn mức tiền
+```
 
 ## Phương án trả tiền: API key
 

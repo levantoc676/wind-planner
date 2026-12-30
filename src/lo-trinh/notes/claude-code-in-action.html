@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Code in action</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>Claude Code in action</h1>
+<p class="meta">Claude Academy · 9 bài, khoảng 1 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/claude-code-in-action">Mở khóa học ↗</a></p>
+<p>Ghi chú cho khoá nâng cao: cho Claude Code chạy lâu mà vẫn tin được kết quả.</p>
+<blockquote>
+<p>Đã đọc: trang khoá và nội dung bài 1. Các bài còn lại chỉ đọc mục tiêu. Ví dụ là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Việc 5 phút thì hỏi rồi xem. Việc vài giờ cần hai thói quen: <strong>chốt phạm vi trước</strong>, <strong>lái trong khi chạy</strong>. Sau đó mới tới tự động hoá và kiểm tra.</p>
+<pre><code class="language-lotrinh">Bài 1 | Lái phiên dài | Kế hoạch, nén, quay lại
+Bài 2–5 | Đặt luật | CLAUDE.md, skill kiểm tra, quyền, hook
+Bài 6–7 | Tự động | Chạy theo lịch, GitHub Actions
+Bài 8–9 | Tin và chia sẻ | Kiểm tra lần chạy không ai xem, plugin
+</code></pre>
+<h2>Bài 1: lái một phiên dài</h2>
+<h3>Chốt phạm vi</h3>
+<p>Bật plan mode, Claude chỉ nghiên cứu, không sửa file. Đọc kỹ kế hoạch: kế hoạch thiếu chỗ nào thì sau này bất ngờ ở chỗ đó.</p>
+<h3>Nén có hướng dẫn</h3>
+<pre><code class="language-sosanh">`/compact` | `/compact Giữ quy tắc trùng lịch và các test đang lỗi`
+Claude tự chọn giữ gì | Bạn chọn
+Có thể mất chi tiết quan trọng | Giữ đúng thứ cần cho phần sau
+</code></pre>
+<h3>Quay lại khi đi lạc</h3>
+<p>Mỗi câu bạn gửi tạo một mốc. Nhấn <strong>Esc hai lần</strong> khi ô nhập đang trống để mở danh sách mốc.</p>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Chọn</th>
+<th>Khi nào</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Khôi phục code và hội thoại</td>
+<td>Cả hướng đi đều sai</td>
+</tr>
+<tr>
+<td>Chỉ hội thoại</td>
+<td>Code ổn, nói chuyện lạc đề</td>
+</tr>
+<tr>
+<td>Chỉ code</td>
+<td>Code hỏng nhưng muốn giữ thảo luận</td>
+</tr>
+<tr>
+<td>Tóm từ đây / tóm tới đây</td>
+<td>Chỉ muốn gọn bớt một nửa</td>
+</tr>
+</tbody></table></div>
+<h3>Để nó tự chạy</h3>
+<pre><code class="language-the">🎯 | `/goal &lt;điều kiện&gt;` | Làm tới khi đạt. Ví dụ: &quot;mọi test trong lich/ đều qua&quot;
+🔁 | Loop | Lặp theo chu kỳ, hợp để chờ CI hoặc deploy
+🌳 | Worktree | Mỗi phiên một bản code riêng, chạy song song không đè nhau
+</code></pre>
+<p>Bộ phận chấm <code>/goal</code> <strong>chỉ đọc nội dung phiên</strong>. Vì thế điều kiện phải thấy được trên màn hình, như kết quả test. &quot;Code sạch đẹp&quot; thì không chấm được.</p>
+<h2>Bài 2–5: đặt luật</h2>
+<pre><code class="language-sosanh">= Đặt ở đâu
+Muốn nó biết | Muốn nó không thể làm khác
+CLAUDE.md, ngắn gọn | Hook, chạy bằng code
+&quot;Ưu tiên record thay cho class&quot; | Chặn sửa file test khi đang sửa lỗi
+</code></pre>
+<p><strong>Skill kiểm tra</strong> là ý hay nhất phần này: viết sẵn cách chứng minh một việc đã xong (build, chạy test, mở trang, chụp màn hình), để lần nào cũng kiểm tra giống nhau.</p>
+<h2>Bài 6–7: tự động</h2>
+<ul>
+<li><strong>Headless</strong> (<code>claude -p &quot;…&quot;</code>): chạy không cần ngồi gõ, gắn được vào script. Bạn đã dùng cách này trong bài &quot;Muốn nối Claude vào app gen video&quot;, mục Kinh nghiệm.</li>
+<li><strong>Theo lịch:</strong> việc lặp như tóm tắt lỗi mỗi sáng.</li>
+<li><strong>GitHub Actions:</strong> tự review mỗi pull request.</li>
+</ul>
+<h2>Bài 8: tin tới đâu</h2>
+<p>Nguyên tắc của khoá: <strong>càng ít ngồi xem thì càng phải kiểm tra nhiều</strong>.</p>
+<pre><code class="language-manhinh">= Sau một lần chạy qua đêm
+[ ] Đọc tổng kết và danh sách file đã đổi
+[ ] Tự chạy lại test trên máy mình
+[ ] Xem file test có bị sửa không
+[ ] Đọc kỹ chỗ đụng tới tiền, quyền, xoá dữ liệu
+! Test xanh vì test bị sửa cho dễ hơn thì không tính
+</code></pre>
+<h2>Áp dụng tuần 5</h2>
+<p>Làm API tạo sự kiện theo kiểu test trước: cho viết test từ spec, bạn đọc test, commit test, rồi đặt <code>/goal</code> &quot;mọi test qua, không đổi file trong src/test&quot;.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Chạy lâu tốn hạn mức. Đặt mục tiêu nhỏ, có điểm dừng.</li>
+<li>Tên lệnh có thể đổi theo phiên bản, gõ <code>/help</code> để xem bản đang dùng.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Viết một điều kiện <code>/goal</code> chấm được cho app lịch.</li>
+<li>Khi nào quay lại chỉ code mà giữ hội thoại?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Checkpoint</td>
+<td>Mốc để quay lại</td>
+</tr>
+<tr>
+<td>Headless</td>
+<td>Chạy không có giao diện</td>
+</tr>
+<tr>
+<td>Worktree</td>
+<td>Thêm một thư mục làm việc từ cùng một repo Git</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>Hệ thống tự build và test mỗi lần đẩy code</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

@@ -15,6 +15,13 @@ Website: **[News in Levels](https://www.newsinlevels.com)**: một bài tin ng�
 - Trình độ thấp vẫn đọc tin được: bắt đầu từ Level 1, vốn từ tăng thì lên Level 2 rồi Level 3.
 - Đọc nội dung vừa sức → gặp lại từ nhiều lần → hiểu dần → tăng level.
 
+```the
+= Cùng một tin, ba cách viết (câu tự đặt để minh hoạ)
+1️⃣ | Level 1 | A dog finds a boy. The boy is safe.
+2️⃣ | Level 2 | A dog found a boy who was lost in a forest.
+3️⃣ | Level 3 | A rescue dog located a boy who had gone missing in dense woodland.
+```
+
 ## Phù hợp với ai?
 
 1. **Người mới học hoặc đang ở A2–B1**: mở BBC, CNN thấy "ngợp" thì News in Levels dễ tiếp cận hơn nhiều.
@@ -23,6 +30,15 @@ Website: **[News in Levels](https://www.newsinlevels.com)**: một bài tin ng�
 4. **Người muốn duy trì tiếng Anh mỗi ngày nhưng ít thời gian**: không cần giáo trình 2 tiếng, chỉ cần một bài tin ngắn biến thành bài học của riêng mình.
 
 ## Cách khai thác hiệu quả
+
+```luong
+= Một bài tin thành một buổi học
+📖 | Đọc | Hiểu ý chính
+🎧 | Nghe | Có chữ, rồi không chữ
+🗣️ | Nói | Nhại theo, kể lại 30 giây
+🧩 | Từ | Chọn 3–5 cụm, đặt câu
+✍️ | Viết | 3–5 câu
+```
 
 ### Bước 1 – Test trình độ
 Làm bài test khoảng 3 phút để biết bắt đầu ở level nào: 1.000 từ → Level 1, 2.000 từ → Level 2, 3.000 từ → Level 3.
@@ -61,6 +77,17 @@ Dưới mỗi tin có câu hỏi để trả lời → dùng làm bài writing m
 | 5 phút | Viết 3–5 câu |
 
 Có nhiều thời gian hơn thì tăng thời lượng.
+
+```manhinh
+= Phiếu 30 phút hôm nay
+[ ] Đọc bài 1, gạch chỗ không hiểu | 10 phút
+[ ] Nghe có transcript, rồi nghe chay | 10 phút
+[ ] Kể lại: Who? What? Where? Why? | 5 phút
+[ ] Viết 3 câu có từ mới | 5 phút
+# Từ hôm nay
+- 1. … | câu của tôi: …
+- 2. … | câu của tôi: …
+```
 
 ## Mẹo hay: đọc cùng một tin ở cả 3 level
 1. Đọc **Level 1** để nắm ý chính.

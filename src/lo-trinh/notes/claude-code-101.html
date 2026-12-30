@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Code 101</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>Claude Code 101</h1>
+<p class="meta">Claude Academy · 12 bài, khoảng 1,5 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/claude-code-101">Mở khóa học ↗</a></p>
+<p>Ghi chú cho khoá nhập môn Claude Code: nó làm việc ra sao và quy trình dùng hằng ngày.</p>
+<blockquote>
+<p>Đã đọc: trang khoá, danh sách bài và phần đầu bài Subagents. Chưa xem video. Ví dụ cho dự án Java là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Chat trả lời cho bạn chép. Claude Code <strong>tự đọc file, sửa file, chạy lệnh</strong> trong dự án. Khoá xoay quanh một quy trình: <strong>tìm hiểu → lên kế hoạch → code → commit</strong>.</p>
+<h2>Nó làm việc thế nào</h2>
+<pre><code class="language-luong">📚 | Gom thông tin | Đọc file, tìm trong code
+🔧 | Hành động | Sửa file, chạy lệnh
+✅ | Kiểm tra | Chạy test, xem kết quả
+🔁 | Chưa xong | Quay lại từ đầu
+</code></pre>
+<p>Mỗi hành động đi qua <strong>quyền</strong> (permission). Bạn quyết định nó được làm gì mà không cần hỏi.</p>
+<h2>Bốn chế độ giám sát</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Chế độ</th>
+<th>Claude được làm</th>
+<th>Dùng khi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Manual</td>
+<td>Hỏi trước mỗi thay đổi</td>
+<td>Dự án lạ, code quan trọng</td>
+</tr>
+<tr>
+<td>Accept edits</td>
+<td>Sửa file tự do, lệnh vẫn hỏi</td>
+<td>Đã tin hướng đi</td>
+</tr>
+<tr>
+<td>Auto</td>
+<td>Tự làm nhiều hơn, có lớp kiểm tra</td>
+<td>Việc dài, dễ hoàn tác</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td>Chỉ đọc và lên kế hoạch</td>
+<td>Bắt đầu mọi việc lớn</td>
+</tr>
+</tbody></table></div>
+<h2>Quy trình 4 bước</h2>
+<pre><code class="language-lotrinh">Explore | Tìm hiểu | &quot;Đọc phần đặt lịch, giải thích luồng, chưa sửa gì&quot;
+Plan | Kế hoạch | Bật Plan Mode, đọc kỹ, sửa kế hoạch
+Code | Viết | Từng phần nhỏ, chạy test sau mỗi phần
+Commit | Lưu | Đọc diff rồi mới commit
+</code></pre>
+<pre><code class="language-sosanh">Hay làm | Nên làm
+&quot;Làm chức năng nhắc lịch&quot; | &quot;Đọc module lịch, đề xuất 2 cách làm nhắc lịch&quot;
+Để nó sửa 20 file một lượt | Chia 4 phần, mỗi phần một commit
+Tin khi nó nói &quot;xong&quot; | Bắt nó chạy test và dán kết quả
+</code></pre>
+<h2>Quản lý context</h2>
+<p>Phiên càng dài càng dễ lạc. Ba lệnh khoá nhắc tới:</p>
+<pre><code class="language-the">📊 | `/context` | Xem đang dùng bao nhiêu
+🗜️ | `/compact` | Tóm lại, giữ ý chính, làm tiếp
+🧹 | `/clear` | Xoá sạch khi đổi sang việc khác
+</code></pre>
+<h2>Năm cách tuỳ chỉnh</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Thứ</th>
+<th>Nói nôm na</th>
+<th>Ví dụ dự án Spring Boot</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>CLAUDE.md</strong></td>
+<td>Tờ dặn dò, đọc đầu mỗi phiên</td>
+<td>&quot;Test bằng <code>mvn test</code>, Java 21&quot;</td>
+</tr>
+<tr>
+<td><strong>Skill</strong></td>
+<td>Quy trình đóng gói, gọi khi cần</td>
+<td>Sinh CRUD theo mẫu</td>
+</tr>
+<tr>
+<td><strong>Subagent</strong></td>
+<td>Người phụ, làm riêng rồi báo cáo</td>
+<td>Review code với đầu óc mới</td>
+</tr>
+<tr>
+<td><strong>MCP</strong></td>
+<td>Dây cắm sang app khác</td>
+<td>Đọc task từ Jira</td>
+</tr>
+<tr>
+<td><strong>Hook</strong></td>
+<td>Luật cứng, luôn chạy</td>
+<td>Cấm sửa file migration cũ</td>
+</tr>
+</tbody></table></div>
+<p>CLAUDE.md là <em>lời dặn</em>, model có thể quên. Hook là <em>code</em>, chắc chắn chạy. Việc không được sai thì dùng hook.</p>
+<h2>Review trước khi commit</h2>
+<p>Khoá gợi ý dùng một người review <strong>có context mới</strong>: mở phiên khác hoặc subagent chỉ đọc diff. Nó không biết lý do bạn viết như vậy nên soi khách quan hơn.</p>
+<h2>Áp dụng tuần 4</h2>
+<ol>
+<li>Mở một dự án Java cũ, bảo Claude Code giải thích luồng chính.</li>
+<li>Ghi lại <strong>3 chỗ nó hiểu sai</strong>.</li>
+<li>Sửa CLAUDE.md để lần sau nó hiểu đúng, rồi hỏi lại ở phiên mới.</li>
+</ol>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Cần tài khoản trả phí (Pro, Max, Ultra, Team, Enterprise) hoặc API key.</li>
+<li>Làm trên nhánh Git riêng, commit trước khi giao việc lớn.</li>
+<li>Máy công ty: hỏi quy định trước khi cho công cụ AI đọc mã nguồn.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Khi nào <code>/compact</code>, khi nào <code>/clear</code>?</li>
+<li>Quy tắc &quot;không commit file .env&quot; nên đặt ở CLAUDE.md hay hook?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Agentic loop</td>
+<td>Vòng lặp gom thông tin, làm, kiểm tra</td>
+</tr>
+<tr>
+<td>Diff</td>
+<td>Phần khác nhau giữa trước và sau khi sửa</td>
+</tr>
+<tr>
+<td>Context window</td>
+<td>Lượng thông tin model nhìn được một lúc</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

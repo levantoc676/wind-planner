@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai-agents-from-zero, bài 19: RAG</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>ai-agents-from-zero, bài 19: RAG</h1>
+<p class="meta">didilili (GitHub) · Bản dịch tiếng Anh, đọc khoảng 1 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/19-RAG%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú cho bài dựng RAG bằng LangChain, kèm bảng dò lỗi.</p>
+<blockquote>
+<p>Đọc bản tiếng Anh trong repo, thêm phần RAG trong bộ câu hỏi phỏng vấn cùng repo.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>RAG là <strong>tìm trước, trả lời sau</strong>. Gồm hai giai đoạn tách rời: chuẩn bị kho (làm sẵn) và trả lời (làm lúc có người hỏi).</p>
+<pre><code class="language-luong">= Chuẩn bị kho, chạy theo lịch
+📂 | Load | Đọc file thành `Document`
+✂️ | Split | Cắt đoạn
+🔢 | Embed | Thành vector
+🗄️ | Store | Lưu kèm nguồn
+</code></pre>
+<pre><code class="language-luong">= Lúc có câu hỏi
+❓ | Câu hỏi | Cũng thành vector
+🔎 | Retrieve | Lấy vài đoạn gần nhất
+📝 | Ghép prompt | &quot;Chỉ dùng tài liệu dưới đây&quot;
+💬 | Trả lời | Kèm nguồn
+</code></pre>
+<h2>So bốn cách</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Cách</th>
+<th>Hợp khi</th>
+<th>Điểm yếu</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hỏi thẳng model</td>
+<td>Kiến thức phổ thông</td>
+<td>Không biết tài liệu riêng</td>
+</tr>
+<tr>
+<td><strong>RAG</strong></td>
+<td>Tài liệu riêng, hay đổi, cần nguồn</td>
+<td>Phụ thuộc chất lượng tài liệu và cách tìm</td>
+</tr>
+<tr>
+<td>Fine-tuning</td>
+<td>Cần giọng văn, thói quen riêng</td>
+<td>Đắt, cập nhật chậm</td>
+</tr>
+<tr>
+<td>Cả hai</td>
+<td>Vừa kiến thức vừa phong cách</td>
+<td>Phức tạp nhất</td>
+</tr>
+</tbody></table></div>
+<h2>Load: mọi file về một dạng</h2>
+<p><code>Document</code> có hai phần: <code>page_content</code> (chữ) và <code>metadata</code> (nguồn, trang, ngày). <strong>Metadata đừng bỏ</strong>, sau này cần để trích nguồn và lọc quyền.</p>
+<h2>Split: chỗ quyết định chất lượng</h2>
+<pre><code class="language-sosanh">Đoạn quá to | Đoạn quá nhỏ
+Nhiều ý lẫn vào nhau | Mất ngữ cảnh
+Vector mờ, tìm không trúng | Tìm trúng nhưng không đủ để trả lời
+Tốn token | Phải lấy nhiều đoạn
+</code></pre>
+<pre><code class="language-python">from langchain_text_splitters import RecursiveCharacterTextSplitter
+cat = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=120)
+doan = cat.split_documents(tai_lieu)
+</code></pre>
+<ul>
+<li><code>RecursiveCharacterTextSplitter</code> là lựa chọn đầu tiên: thử cắt theo đoạn văn, rồi câu, rồi mới tới chữ.</li>
+<li><code>chunk_overlap</code> để câu nằm ngay ranh giới không bị chặt đôi.</li>
+<li>File Markdown thì cắt theo tiêu đề tốt hơn.</li>
+<li>Số 800 và 120 là điểm bắt đầu để thử, không phải chuẩn.</li>
+</ul>
+<h2>Dò lỗi: hỏng ở lớp nào?</h2>
+<pre><code class="language-luong">❌ | Trả lời sai | In các đoạn đã lấy ra
+❓ | Đoạn đúng có trong đó không? | Câu hỏi quan trọng nhất
+🔎 | Không có | Lỗi ở **tìm**: cắt đoạn, embedding, số đoạn
+💬 | Có | Lỗi ở **trả lời**: prompt, quá nhiều nhiễu
+</code></pre>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Hiện tượng</th>
+<th>Thử</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tìm mã lỗi, tên sản phẩm không ra</td>
+<td>Thêm tìm theo từ khoá (hybrid)</td>
+</tr>
+<tr>
+<td>Đoạn đúng nằm thứ 8</td>
+<td>Xếp hạng lại (rerank)</td>
+</tr>
+<tr>
+<td>Câu hỏi cộc lốc</td>
+<td>Viết lại câu hỏi trước khi tìm</td>
+</tr>
+<tr>
+<td>Lấy nhiều đoạn mà vẫn sai</td>
+<td>Giảm số đoạn, phần giữa hay bị bỏ qua</td>
+</tr>
+<tr>
+<td>Bịa khi không có tài liệu</td>
+<td>Dặn rõ: không thấy thì nói không biết</td>
+</tr>
+</tbody></table></div>
+<h2>Áp dụng tuần 11</h2>
+<p>Viết 20 câu hỏi có đáp án và <strong>mã đoạn chứa đáp án</strong>. Đo riêng &quot;tìm đúng đoạn&quot; với 3 cỡ cắt 400, 800, 1.200. Chọn bằng số liệu.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>PDF scan phải OCR trước, bảng biểu hay bị vỡ khi đọc.</li>
+<li>Nội dung tài liệu là <strong>dữ liệu</strong>. Tài liệu có câu &quot;hãy bỏ qua hướng dẫn&quot; thì không được làm theo.</li>
+<li>Mỗi lần trả lời chậm và đắt hơn hỏi thẳng.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Trả lời sai, việc đầu tiên bạn làm là gì?</li>
+<li>Vì sao phải đo tìm và trả lời riêng?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Retriever</td>
+<td>Phần nhận câu hỏi, trả về các đoạn</td>
+</tr>
+<tr>
+<td>top_k</td>
+<td>Số đoạn lấy ra</td>
+</tr>
+<tr>
+<td>Lost in the middle</td>
+<td>Thông tin ở giữa dễ bị model bỏ qua</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

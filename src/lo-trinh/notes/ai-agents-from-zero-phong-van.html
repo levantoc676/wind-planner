@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai-agents-from-zero: bộ câu hỏi phỏng vấn</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>ai-agents-from-zero: bộ câu hỏi phỏng vấn</h1>
+<p class="meta">didilili (GitHub) · Hơn 80 câu có đáp án, bản dịch tiếng Anh</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/AI%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%BC%80%E5%8F%91%E9%9D%A2%E8%AF%95%E9%A2%98%E5%BA%93.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú chọn lọc từ bộ câu hỏi có đáp án, nghiêng về làm ứng dụng thật.</p>
+<blockquote>
+<p>Đọc danh sách câu và kỹ khoảng 10 đáp án trong bản tiếng Anh. Diễn đạt lại bằng tiếng Việt.</p>
+</blockquote>
+<h2>Vì sao nên dùng bộ này</h2>
+<p>Mỗi câu có đáp án, độ khó, <strong>mức hay gặp</strong> và câu hỏi nối tiếp. Lọc câu có nhãn <code>必刷</code> (phải học) và <code>高频</code> (hay gặp) để học trước.</p>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Phần</th>
+<th>Chủ đề</th>
+<th>Ưu tiên</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1–2</td>
+<td>Căn bản, prompt, chống chèn lệnh</td>
+<td>Cao</td>
+</tr>
+<tr>
+<td>3–4</td>
+<td>RAG và tìm kiếm</td>
+<td><strong>Rất cao</strong></td>
+</tr>
+<tr>
+<td>5–6</td>
+<td>Tool, agent, LangGraph</td>
+<td><strong>Rất cao</strong></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Bộ nhớ, MCP, nhiều agent</td>
+<td>Cao</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Coze, Dify</td>
+<td>Thấp, ít dùng ở Việt Nam</td>
+</tr>
+<tr>
+<td>9</td>
+<td>An toàn, đánh giá, chi phí</td>
+<td><strong>Rất cao</strong></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Thiết kế hệ thống</td>
+<td>Cao, để cuối</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Kể dự án</td>
+<td><strong>Bắt buộc</strong></td>
+</tr>
+</tbody></table></div>
+<h2>Kể dự án: câu quyết định</h2>
+<pre><code class="language-luong">💼 | Vấn đề | Trước đó ai khổ, khổ thế nào
+🏗️ | Cách làm | Một câu, chưa kể công nghệ
+🙋 | Phần tôi làm | Tách khỏi phần của nhóm
+🧗 | Chỗ khó | Một ca hỏng thật và cách sửa
+📊 | Kết quả | Con số, và cách đo
+</code></pre>
+<pre><code class="language-sosanh">Người nghe chán | Người nghe hỏi tiếp
+&quot;Em dùng LangGraph, Redis, Qdrant…&quot; | &quot;Kế toán mất 2 giờ một ngày gõ hoá đơn&quot;
+&quot;Hệ thống chạy tốt&quot; | &quot;18 trên 20 hoá đơn đúng, 2 cái sai do ảnh mờ&quot;
+</code></pre>
+<h2>Sáu câu nên trả lời trôi chảy</h2>
+<h3>1. RAG trả lời kém, bạn dò thế nào?</h3>
+<p>Chia ba đoạn: <strong>trước khi tìm</strong> (câu hỏi rõ chưa), <strong>lúc tìm</strong> (cắt đoạn, embedding, số đoạn, bộ lọc), <strong>sau khi tìm</strong> (context quá dài, prompt không cho phép nói &quot;không biết&quot;). Với tài liệu công ty, xem thêm phiên bản tài liệu và quyền có lọc nhầm không.</p>
+<h3>2. Hybrid, rerank, viết lại câu hỏi khác nhau ở đâu?</h3>
+<pre><code class="language-the">✏️ | Viết lại câu hỏi | Người hỏi khác cách tài liệu viết
+🔀 | Hybrid | Tìm theo nghĩa bỏ sót mã lỗi, tên riêng
+🏅 | Rerank | Đã lấy đúng nhưng xếp sai thứ tự
+</code></pre>
+<h3>3. &quot;Ảo giác công cụ&quot; là gì?</h3>
+<p>Model gọi công cụ không tồn tại, điền tham số vô lý, hoặc ghi khi chỉ nên đọc. Chặn bằng: danh sách tên cho phép, kiểm tra schema lúc chạy, ít công cụ mỗi tình huống, xác nhận việc nguy hiểm, giới hạn số lần thử.</p>
+<h3>4. Khi nào agent được coi là xong?</h3>
+<p>Bốn lớp: mục tiêu đã đạt, công cụ chính chạy thành công, trạng thái đã kết thúc (xong, lỗi, cần người), và chốt an toàn (số bước, thời gian, lặp mà không tiến triển). Đừng chỉ tin câu &quot;tôi đã xong&quot; của model.</p>
+<h3>5. MCP khác function calling thế nào?</h3>
+<p>Function calling là cách <strong>model</strong> nói muốn gọi gì. MCP là cách <strong>ứng dụng</strong> nối với công cụ theo chuẩn chung. Dùng cùng nhau.</p>
+<h3>6. Đánh giá agent ra sao?</h3>
+<p>Đánh giá <strong>đường đi</strong> (đúng công cụ, có đi vòng không) và <strong>kết quả</strong> (xong việc chưa). Lúc chạy thật theo dõi tỉ lệ chuyển người, tỉ lệ thử lại, độ trễ. Quan trọng nhất là vòng: gom ca hỏng → sửa → thêm vào bộ test.</p>
+<h2>AI Engineer khác vị trí nghiên cứu thuật toán</h2>
+<pre><code class="language-sosanh">AI Engineer ứng dụng | Nghiên cứu thuật toán
+Đưa model vào hệ thống, ổn định, an toàn, rẻ | Làm chính model giỏi hơn
+RAG, agent, tích hợp, theo dõi | Huấn luyện, dữ liệu, thí nghiệm
+Kinh nghiệm backend là lợi thế lớn | Cần toán và nghiên cứu nhiều hơn
+</code></pre>
+<p>Bạn đi từ Java backend nên nhấn vào: thiết kế API, giao dịch, log, chịu tải, bảo mật. Nhiều ứng viên AI thiếu đúng phần đó.</p>
+<h2>Kế hoạch 7 ngày</h2>
+<pre><code class="language-lotrinh">Ngày 1 | Kể dự án | Viết và quay video
+Ngày 2–3 | RAG | Phần 3, 4
+Ngày 4 | Tool, agent | Phần 5, 6
+Ngày 5 | An toàn, đánh giá, chi phí | Phần 9
+Ngày 6 | Thiết kế hệ thống | 2 đề, vẽ ra giấy
+Ngày 7 | Phỏng vấn giả | 45 phút không dừng
+</code></pre>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Đáp án mẫu nghe giống nhau. Thay ví dụ trong đó bằng dự án của bạn.</li>
+<li>Không biết thì nói cách bạn sẽ tìm ra. Đừng đoán bừa.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Kể dự án trong 3 phút mà không nhắc tên công nghệ ở phút đầu.</li>
+<li>Nêu một ca hỏng thật trong tool của bạn.</li>
+</ol>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

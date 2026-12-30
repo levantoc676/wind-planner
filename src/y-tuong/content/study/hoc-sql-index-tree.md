@@ -1,6 +1,14 @@
 ## Mục tiêu
 Học kỹ **SQL**, **Index** và **cấu trúc các loại Tree** để hiểu vì sao query nhanh hay chậm, chứ không chỉ "thêm index cho nhanh". Học xong phải tự đọc được `EXPLAIN` và giải thích được index nào được dùng, vì sao.
 
+```sosanh
+= Tìm một khách trong 1 triệu đơn
+Không có index | Có index
+Lật từng trang từ đầu tới cuối | Mở mục lục, tới đúng trang
+Đọc 1.000.000 dòng | Đọc vài khối của cây rồi tới dòng cần
+`Seq Scan` | `Index Scan`
+```
+
 ## Lộ trình
 
 ### 1. SQL nâng cao
@@ -24,6 +32,21 @@ Học kỹ **SQL**, **Index** và **cấu trúc các loại Tree** để hiểu 
 
 Câu hỏi cần tự trả lời được: *Vì sao DB dùng B+Tree chứ không dùng Red-Black Tree?* (Gợi ý: số lần đọc đĩa phụ thuộc chiều cao cây; B+Tree mỗi node chứa hàng trăm key nên cây chỉ cao 3–4 tầng cho hàng triệu dòng.)
 
+```luong
+= Đi trong cây B+Tree để tìm 4242
+🌳 | Gốc | 1–50.000 rẽ trái
+🌿 | Nhánh | 4.001–4.500
+🍃 | Lá | Có 4242
+📄 | Bảng | Nhảy tới đúng dòng
+```
+
+```manhinh
+= Vì sao không dùng cây nhị phân: số tầng cho 1 triệu dòng
+~ Cây nhị phân cân bằng | 100 | khoảng 20 tầng
+~ B+Tree, mỗi node vài trăm key | 15 | 3 tầng
+! Mỗi tầng có thể là một lần đọc đĩa, nên cây càng thấp càng nhanh
+```
+
 ### 3. Index
 - Clustered và non-clustered (InnoDB: bảng chính là cây B+Tree theo khoá chính; index phụ trỏ về khoá chính)
 - Composite index và quy tắc **leftmost prefix**
@@ -31,6 +54,13 @@ Câu hỏi cần tự trả lời được: *Vì sao DB dùng B+Tree chứ khôn
 - Selectivity: cột ít giá trị khác nhau (giới tính, trạng thái) thì index ít tác dụng
 - Những thứ làm index **không được dùng**: bọc cột trong hàm, `LIKE '%abc'`, ép kiểu ngầm, `OR` giữa các cột khác nhau
 - Cái giá của index: ghi (INSERT/UPDATE) chậm hơn, tốn dung lượng
+
+```the
+= Leftmost prefix với index (customer_id, created_at)
+✅ | Có `customer_id` | Dùng được
+✅ | Có cả hai | Dùng tốt nhất
+❌ | Chỉ `created_at` | Như tra danh bạ khi chỉ biết tên đệm
+```
 
 ## Lab Index (PostgreSQL trên Docker)
 
@@ -126,6 +156,16 @@ Kết luận cần rút ra: index không miễn phí, bảng ghi nhiều thì ch
 ```sql
 CREATE INDEX idx_orders_email_hash ON orders USING hash(email);
 -- So sánh: tìm '=' thì cả hai đều nhanh; tìm khoảng / ORDER BY thì chỉ B-Tree dùng được
+```
+
+```manhinh
+= Phiếu ghi kết quả lab
+# Lab | Trước → sau
+- 1. Thêm index | … ms → … ms
+- 3. Covering index | … ms → … ms
+- 4. Bọc cột trong hàm | dùng index? có / không
+- 6. Ghi 100.000 dòng | 6 index: … s, 1 index: … s
+[ ] Giải thích được từng con số bằng lời
 ```
 
 ## Làm tương tự với MySQL (tuỳ chọn)

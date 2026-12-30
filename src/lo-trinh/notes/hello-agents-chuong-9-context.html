@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hello-agents, chương 9: context engineering</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>hello-agents, chương 9: context engineering</h1>
+<p class="meta">Datawhale (GitHub) · Có bản tiếng Anh, đọc khoảng 3 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter9/Chapter9-Context-Engineering.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú cho chương quản lý thông tin đưa vào model khi agent chạy dài.</p>
+<blockquote>
+<p>Đọc phần chữ của bản tiếng Anh trong repo. Code chỉ xem lướt.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Prompt engineering hỏi <em>viết câu lệnh thế nào</em>. Context engineering hỏi <em>trong bộ nhớ của model lúc này nên có những gì</em>. Bộ nhớ to không cứu được: càng nhét nhiều, model càng dễ sót. Chương gọi đó là <strong>context rot</strong>.</p>
+<pre><code class="language-manhinh">= Model nhớ đúng bao nhiêu khi bộ nhớ đầy dần (minh hoạ)
+~ Ít, đúng trọng tâm | 95 | rất tốt
+~ Vừa | 80 | tốt
+~ Rất dài, nhiều thứ thừa | 55 | hay sót
+! Giảm dần chứ không sập một phát, nên dễ không để ý
+</code></pre>
+<h2>Bốn phần của một context tốt</h2>
+<pre><code class="language-the">📜 | System prompt | Không viết cứng như if-else, cũng không chung chung
+🔧 | Công cụ | Ít, không trùng việc. Người còn phân vân thì model cũng vậy
+🧩 | Ví dụ | Vài mẫu điển hình, không cố phủ mọi trường hợp lạ
+💬 | Lịch sử | Chỉ giữ phần còn dùng
+</code></pre>
+<p>Nguyên tắc: <strong>ít chữ nhất mà vẫn đủ để làm đúng</strong>.</p>
+<h2>Lấy đúng lúc cần</h2>
+<pre><code class="language-sosanh">Nạp sẵn tất cả | Lấy khi cần (just-in-time)
+Đưa 50 file vào ngay | Đưa danh sách tên file, cần thì mở
+Nhanh, nhưng loãng | Gọn, nhưng tốn thêm bước tìm
+Hợp tài liệu ngắn, ổn định | Hợp dự án lớn, hay đổi
+</code></pre>
+<p>Cách lai thường tốt nhất: nạp sẵn README và quy ước, còn lại để agent tự tìm. Claude Code làm đúng kiểu này với CLAUDE.md.</p>
+<h2>Ba cách cho việc dài</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Cách</th>
+<th>Làm gì</th>
+<th>Hợp với</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Compaction</strong></td>
+<td>Tóm tắt rồi mở bộ nhớ mới</td>
+<td>Trò chuyện dài liền mạch</td>
+</tr>
+<tr>
+<td><strong>Ghi chú</strong></td>
+<td>Viết tiến độ ra file, cần thì đọc lại</td>
+<td>Dự án nhiều ngày, có mốc</td>
+</tr>
+<tr>
+<td><strong>Sub-agent</strong></td>
+<td>Mỗi người phụ đọc riêng, chỉ gửi về bản tóm (khoảng 1.000–2.000 token)</td>
+<td>Tìm hiểu nhiều hướng cùng lúc</td>
+</tr>
+</tbody></table></div>
+<p>Khi nén: giữ quyết định, lỗi chưa xong, chi tiết quan trọng. Bỏ kết quả công cụ cũ. Ưu tiên <strong>không sót</strong> trước, gọn sau.</p>
+<h2>Dây chuyền GSSC</h2>
+<pre><code class="language-luong">🧺 | Gather | Gom từ lịch sử, bộ nhớ, tài liệu
+🎯 | Select | Chấm điểm theo liên quan và mới
+🗂️ | Structure | Xếp vào các mục cố định
+🗜️ | Compress | Vượt ngân sách thì rút gọn
+</code></pre>
+<p>Khung cố định giúp dễ dò lỗi và so sánh:</p>
+<pre><code class="language-text">[Role &amp; Policies]  vai trò, luật
+[Task]             việc đang làm
+[State]            đang ở đâu
+[Evidence]         tài liệu tìm được
+[Context]          lịch sử liên quan
+[Output]           định dạng cần trả
+</code></pre>
+<h2>Hai công cụ trong chương</h2>
+<p><strong>NoteTool:</strong> ghi chú Markdown có loại <code>task_state</code>, <code>conclusion</code>, <code>blocker</code>, <code>action</code>. Người đọc được, đưa vào Git được. Khi đọc lại thì ưu tiên <code>blocker</code>.</p>
+<p><strong>TerminalTool:</strong> cho agent xem file bằng lệnh, có 4 lớp chặn:</p>
+<pre><code class="language-the">📋 | Danh sách lệnh cho phép | Chỉ lệnh đọc
+📁 | Khoá thư mục | Không ra ngoài
+⏱️ | Giới hạn giờ | Lệnh treo thì ngắt
+📏 | Giới hạn chữ | Kết quả quá dài thì cắt
+</code></pre>
+<h2>Áp dụng tuần 15</h2>
+<p>Viết hàm <code>tao_context()</code> cho agent của bạn theo khung 6 mục, in ra số token từng mục. Mục nào phình to nhất thì xử lý trước.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Ghi chú tự động dễ thành bãi rác. Dọn định kỳ.</li>
+<li>Danh sách lệnh cho phép vẫn có thể bị lách. Agent chạy lệnh nên ở trong container.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Model nhận 1 triệu token rồi, sao vẫn phải chọn lọc?</li>
+<li>Việc của bạn hợp với nén, ghi chú hay sub-agent?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Context rot</td>
+<td>Nhớ kém dần khi context dài ra</td>
+</tr>
+<tr>
+<td>Attention budget</td>
+<td>Sức chú ý có hạn của model</td>
+</tr>
+<tr>
+<td>Token budget</td>
+<td>Số token tối đa dành cho một mục</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

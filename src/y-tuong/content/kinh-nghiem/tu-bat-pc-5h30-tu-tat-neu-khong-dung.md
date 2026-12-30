@@ -6,6 +6,14 @@
 
 Cách hoạt động: lúc máy tự bật, một task gắn "cờ". Đăng nhập thì cờ bị xoá. Đến 6h30, còn cờ của hôm nay thì tắt máy.
 
+```lotrinh
+= Một buổi sáng
+5:30 | BIOS bật máy | Task A gắn cờ
+5:31–6:29 | Bạn đăng nhập? | Có thì task B xoá cờ, máy chạy tiếp
+6:30 | Task C xem cờ | Còn cờ nghĩa là không ai dùng
+6:32 | Máy tự tắt | Có 2 phút để huỷ
+```
+
 Áp dụng cho PC có mainboard **ASRock B760M PG Lightning/D4**. Hãng khác thì tên mục trong BIOS khác (xem cuối bài).
 
 > Thời gian làm: khoảng 20 phút.
@@ -40,6 +48,16 @@ Cách hoạt động: lúc máy tự bật, một task gắn "cờ". Đăng nh�
    - Hour: **5**, Minute: **30**, Second: **0**
 6. Nếu có mục **Deep Sleep** → chọn **Disabled**.
 7. Bấm **F10** → **Yes** để lưu và khởi động lại.
+
+```manhinh
+= Mục cần chỉnh trong BIOS ASRock
+# Advanced › ACPI Configuration
+- RTC Alarm Power On | Enabled
+- RTC Alarm Date (Days) | 0
+- Hour : Minute : Second | 5 : 30 : 0
+- Deep Sleep | Disabled
+> [F10 Lưu và thoát]
+```
 
 ## Phần 2 – Tắt Fast Startup trong Windows
 
@@ -138,6 +156,13 @@ Thử với mốc giờ gần hiện tại thay vì chờ sáng mai. Ví dụ b�
 6. **Thử trường hợp có người dùng:** lặp lại nhưng đăng nhập trước 14:15 → máy **không** tắt là đúng.
 
 > **Test xong nhớ đổi lại:** `mark.ps1` về `05:25`/`05:50`, task C về `06:30`, BIOS về **5:30**.
+
+```sosanh
+= Hai lần thử phải ra kết quả này
+Không đăng nhập | Có đăng nhập
+Hiện cảnh báo lúc 14:15 | Không hiện gì
+Tắt sau 2 phút | Máy chạy bình thường
+```
 
 ## Phần 5 – Xử lý tình huống
 

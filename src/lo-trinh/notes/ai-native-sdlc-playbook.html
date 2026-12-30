@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The AI-native SDLC playbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>The AI-native SDLC playbook</h1>
+<p class="meta">Claude Academy · 14 bài, khoảng 1,5 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/ai-native-sdlc-playbook">Mở khóa học ↗</a></p>
+<p>Ghi chú cho cẩm nang đưa AI vào từng giai đoạn làm phần mềm. Rất hợp để lấy ý cho minh chứng quy trình.</p>
+<blockquote>
+<p>Đã đọc: bài mở đầu, Capture intent, CLAUDE.md, Feedback loop, PR review và phần đầu bài Parallel sessions. Các bài khác chỉ đọc tên. Ví dụ app lịch là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>AI viết code nhanh, nên chỗ nghẽn chuyển sang <strong>ý định rõ ràng</strong> và <strong>kiểm tra</strong>. Cẩm nang chia thành các &quot;bài đánh&quot; rời nhau, chọn một vài cái phù hợp để làm trước. Người vẫn chịu trách nhiệm ở mọi quyết định cần phán đoán.</p>
+<h2>Sáu giai đoạn đổi thế nào</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Giai đoạn</th>
+<th>Trước</th>
+<th>Có AI</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lên ý</td>
+<td>Họp nhiều, viết tay yêu cầu</td>
+<td>Claude gom vấn đề thành <code>intent.md</code></td>
+</tr>
+<tr>
+<td>Thiết kế</td>
+<td>Phân tích viết, thiết kế đọc lại</td>
+<td>Một buổi làm việc cùng agent, theo chuẩn có sẵn</td>
+</tr>
+<tr>
+<td>Xây</td>
+<td>Viết tay code và test, tài liệu viết sau</td>
+<td>AI viết, theo <code>CLAUDE.md</code> và skill</td>
+</tr>
+<tr>
+<td>Kiểm thử</td>
+<td>Cửa kiểm tra ở cuối</td>
+<td>Kiểm tra liên tục trong lúc viết</td>
+</tr>
+<tr>
+<td>Đưa lên</td>
+<td>Người đọc từng dòng</td>
+<td>AI soi nhiều lớp, người soi chỗ quan trọng</td>
+</tr>
+<tr>
+<td>Bảo trì</td>
+<td>Người trực màn hình</td>
+<td>Agent theo dõi, vấn đề thành <code>intent.md</code> mới</td>
+</tr>
+</tbody></table></div>
+<h2>Bắt đầu từ đâu</h2>
+<pre><code class="language-lotrinh">Bước 1 | Không cần gì trước | intent.md, plan mode, CLAUDE.md, skill, feedback loop, hook
+Bước 2 | Cần CLAUDE.md | Subagent. Eval cần thêm feedback loop
+Bước 3 | Cần eval, subagent | Review pull request bằng AI
+Bước 4 | Cần review, hook | CI/CD
+Bước 5 | Cần CI/CD | Khép vòng bằng số liệu thật
+</code></pre>
+<p>Không biết chọn gì thì làm <strong>CLAUDE.md</strong> trước.</p>
+<h2>Bài 1: intent.md</h2>
+<pre><code class="language-luong">🗣️ | Người có nhu cầu kể | Đang không làm được gì, ai bị ảnh hưởng
+❓ | Claude hỏi lại | Phạm vi, giới hạn, thế nào là xong
+📄 | Viết intent.md | Theo mẫu
+✏️ | Người kể sửa | Chỗ hiểu sai
+🌿 | Commit | Có lịch sử, có người duyệt
+</code></pre>
+<pre><code class="language-markdown"># Nhắc lịch qua Telegram
+Người viết: tên bạn · Trạng thái: nháp
+
+## Vấn đề
+Lịch chỉ hiện trên web, không mở web là quên.
+## Kết quả mong muốn
+Nhận tin trước giờ hẹn 15 phút.
+## Ảnh hưởng tới
+Người dùng app lịch, module sự kiện.
+## Giới hạn
+Không gửi nội dung riêng tư, chỉ gửi tiêu đề.
+## Câu hỏi còn mở
+Sự kiện lặp lại xử lý sao?
+</code></pre>
+<h2>Bài 2: CLAUDE.md dưới một trang</h2>
+<ol>
+<li>Chạy <code>/init</code> để có bản nháp.</li>
+<li>Cắt còn thứ một người mới cần trong ngày đầu.</li>
+<li>Đưa vào Git, sửa qua review như code.</li>
+<li><strong>Claude sai cùng một lỗi hai lần thì ghi vào file.</strong></li>
+<li>Giữ dưới một trang, vì phiên nào cũng đọc hết.</li>
+</ol>
+<p>Mẫu của khoá có 5 mục: tên dự án, lệnh, quy ước, kiến trúc, và <strong>&quot;Những thứ Claude hay làm sai&quot;</strong>.</p>
+<h2>Bài 3: cho Claude tự kiểm tra</h2>
+<pre><code class="language-luong">🔴 | Viết test lỗi trước | Lỗi đúng lý do
+📌 | Commit test | Khoá lại
+🟢 | Sửa code | Không đụng test
+📋 | Dán kết quả | Rồi mới báo xong
+</code></pre>
+<p>Gói mọi kiểm tra vào <strong>một lệnh</strong> trả lỗi khi hỏng. Dùng hook để cấm sửa file test trong lúc sửa lỗi.</p>
+<h2>Bài 4: review pull request</h2>
+<ul>
+<li>File <code>REVIEW.md</code> ghi các lượt soi: lỗi, bảo mật, đúng với spec và plan.</li>
+<li>Phân biệt <strong>Important</strong> (hỏng chức năng, lộ dữ liệu, trái quy định) và <strong>Nit</strong> (góp ý nhỏ, giới hạn số lượng).</li>
+<li>AI chỉ ra vấn đề, <strong>không tự duyệt</strong>. Người phụ trách phần code đó bấm duyệt.</li>
+</ul>
+<h2>Đo gì</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Bài</th>
+<th>Số xem sớm</th>
+<th>Số xem sau</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>intent.md</td>
+<td>Từ lúc nói tới lúc commit mất bao lâu</td>
+<td>Bao nhiêu ý được chấp nhận</td>
+</tr>
+<tr>
+<td>CLAUDE.md</td>
+<td>Tần suất lặp lại lỗi cũ</td>
+<td>Người mới merge PR đầu tiên sau mấy ngày</td>
+</tr>
+<tr>
+<td>Feedback loop</td>
+<td>CI xanh ngay lần đầu</td>
+<td>Thời gian review mỗi PR</td>
+</tr>
+<tr>
+<td>PR review</td>
+<td>Bao lâu có nhận xét đầu tiên</td>
+<td>Lỗi chặn được so với lỗi lọt</td>
+</tr>
+</tbody></table></div>
+<h2>Áp dụng: bộ minh chứng cho app lịch</h2>
+<pre><code class="language-manhinh">= Thư mục minh chứng
+[ ] intent.md có lịch sử Git
+[ ] CLAUDE.md, mục &quot;hay làm sai&quot; có ít nhất 3 dòng thật
+[ ] Commit test đứng trước commit code
+[ ] 1 PR có nhận xét của AI và phản hồi của bạn
+[ ] Bảng so thời gian: có AI và không có AI
+</code></pre>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Đừng làm cả 12 bài một lúc. Một bài làm thật hơn mười bài làm cho có.</li>
+<li>Nhật ký phiên có thể chứa dữ liệu nhạy cảm, đọc lại trước khi nộp làm minh chứng.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Vì sao test phải được commit trước khi sửa code?</li>
+<li>Việc nào trong dự án của bạn bắt buộc người duyệt?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SDLC</td>
+<td>Vòng đời phát triển phần mềm</td>
+</tr>
+<tr>
+<td>Intent</td>
+<td>Ý định: vấn đề và kết quả mong muốn</td>
+</tr>
+<tr>
+<td>Leading / lagging</td>
+<td>Số thấy sớm / số thấy muộn</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

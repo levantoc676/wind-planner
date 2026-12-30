@@ -18,6 +18,7 @@ button{font:inherit;color:inherit;cursor:pointer}a{color:var(--line)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="../nhung.css">
+<script src="../y-tuong/hinh.js"></script>
 <script>document.documentElement.classList.add("w-lt");try{document.documentElement.dataset.theme=parent!==window&&parent.document.documentElement.dataset.theme==="dark"?"dark":"light"}catch(e){}</script>
 </head>
 <body>
@@ -142,6 +143,7 @@ dialog::backdrop{background:#1b203255}
 dialog code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 .rd{display:block;min-height:44px;margin-top:10px;padding:0 14px;border:1px solid var(--oke);border-radius:10px;background:var(--ok);font-size:14px;font-weight:500}.rd:hover{border-color:var(--line)}
 .nt{display:flex;flex-wrap:wrap;gap:8px}.nt>*{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--hair);border-radius:10px;background:none;color:var(--ink);font-size:14px;text-decoration:none}.nt>:hover{border-color:var(--line)}
+#nb{--text:var(--ink);--muted:var(--mut);--chip:var(--ok);--accent:var(--line)}#nb .hinh{--line:var(--hair)}
 .note h2{margin:30px 0 8px;font-size:21px;line-height:1.25}.note h3{margin:22px 0 6px;font-size:17px}.note p{margin:8px 0}.note ul,.note ol{margin:6px 0;padding-left:22px}.note ul{list-style:disc}.note li{margin:5px 0}
 .note pre{overflow-x:auto;padding:14px;border-radius:12px;background:var(--card);font-size:13px;line-height:1.5}.note pre code{padding:0;overflow-wrap:normal}.note .tb{overflow-x:auto}.note table{width:100%;border-collapse:collapse;font-size:14px}.note th,.note td{padding:8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--hair)}.note th{background:var(--sub);font-weight:500}.note blockquote{margin:12px 0;padding:4px 14px;border-radius:12px;background:var(--sub)}
 .nav{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--hair);background:var(--card)}
@@ -166,59 +168,59 @@ const R={
 py:['Lập trình Python cơ bản, Howkteam','https://www.youtube.com/playlist?list=PL33lvabfss1xczCv2BA0SaNJHu_VXsFtg',V,'36 video. Lướt nhanh phần biến và vòng lặp nếu đã biết Java.','howkteam-python-co-ban'],
 kd:['Deep Dive into LLMs like ChatGPT, Andrej Karpathy',yt+'7xTGNNLPyMI',E,'Khoảng 3,5 giờ. Chia 3 buổi, xem để hiểu.','karpathy-llm-deep-dive'],
 ku:['How I use LLMs, Andrej Karpathy',yt+'EWvNQjAaOHw',E,'Hơn 2 giờ. Xem các phần dùng trong công việc.','karpathy-how-i-use-llms'],
-p1:['Claude Platform 101',ac+'claude-platform-101',E,'1,5 giờ. Học trước khi gọi API.'],
-api:['Building with the Claude API',ac+'building-with-the-claude-api',E,'9 giờ. Chặng 1 học phần API và prompt.'],
+p1:['Claude Platform 101',ac+'claude-platform-101',E,'1,5 giờ. Học trước khi gọi API.','claude-platform-101'],
+api:['Building with the Claude API',ac+'building-with-the-claude-api',E,'9 giờ. Trang khóa báo sắp ngừng, đọc ghi chú để biết học khóa nào thay.','building-with-the-claude-api'],
 cv:['Hướng dẫn Claude Code','https://www.youtube.com/playlist?list=PLCGWStO-BdfA',V,'Chuỗi video ngắn về cài đặt và lệnh cơ bản.','nghenhandev-huong-dan-claude-code'],
 cd:['Cách dùng Claude Code hiệu quả từ Dev Anthropic',yt+'Pdjlk88VKWg',V,'Bản Việt hóa. Ghi lại 5 mẹo để áp dụng.','claude-code-best-practices-anthropic'],
-c1:['Claude Code 101',ac+'claude-code-101',E,'1,5 giờ.'],
-c2:['Claude Code in action',ac+'claude-code-in-action',E,'1 giờ.'],
-sk:['Introduction to agent skills',ac+'introduction-to-agent-skills',E,'1 giờ. Học trước khi tạo skill.'],
-sa:['Introduction to subagents',ac+'introduction-to-subagents',E,'30 phút.'],
-sd:['The AI-native SDLC playbook',ac+'ai-native-sdlc-playbook',E,'1,5 giờ. Lấy ý cho minh chứng quy trình.'],
-tu:['Tool use with the Messages API',ac+'tool-use-with-the-messages-api',E,'1,5 giờ.'],
+c1:['Claude Code 101',ac+'claude-code-101',E,'1,5 giờ.','claude-code-101'],
+c2:['Claude Code in action',ac+'claude-code-in-action',E,'1 giờ.','claude-code-in-action'],
+sk:['Introduction to agent skills',ac+'introduction-to-agent-skills',E,'1 giờ. Học trước khi tạo skill.','introduction-to-agent-skills'],
+sa:['Introduction to subagents',ac+'introduction-to-subagents',E,'30 phút.','introduction-to-subagents'],
+sd:['The AI-native SDLC playbook',ac+'ai-native-sdlc-playbook',E,'1,5 giờ. Lấy ý cho minh chứng quy trình.','ai-native-sdlc-playbook'],
+tu:['Tool use with the Messages API',ac+'tool-use-with-the-messages-api',E,'1,5 giờ.','tool-use-with-the-messages-api'],
 ef:['How We Build Effective Agents, Barry Zhang',yt+'D7_ipDqhtwk',E,'Khi nào nên và không nên dùng agent.','barry-zhang-effective-agents'],
-m1:['Introduction to Model Context Protocol',ac+'introduction-to-model-context-protocol',E,'1 giờ.'],
-m2:['Build an MCP server',ac+'build-an-mcp-server',E,'2,5 giờ. Làm theo rồi đổi sang app lịch.'],
+m1:['Introduction to Model Context Protocol',ac+'introduction-to-model-context-protocol',E,'1 giờ. Trang khóa báo sắp ngừng, nên học khóa Build an MCP server.','introduction-to-model-context-protocol'],
+m2:['Build an MCP server',ac+'build-an-mcp-server',E,'2,5 giờ. Làm theo rồi đổi sang app lịch.','build-an-mcp-server'],
 m3:['Building Agents with MCP, Mahesh Murag','https://ai.engineer/talks/building-agents-with-mcp',E,'1 giờ 44 phút. Xem thêm nếu còn thời gian.','mahesh-murag-building-agents-with-mcp'],
 rv:['Tất tần tật về RAG cơ bản trong 20 phút',yt+'NQOYXmZxqvI',V,'Xem đầu tiên để nắm bức tranh chung.','viet-nguyen-rag-co-ban'],
 rs:['Learn RAG From Scratch, freeCodeCamp',yt+'sVcwVQRHIc8',E,'2 giờ 33 phút, đăng năm 2024. Học ý tưởng, cú pháp có thể đã đổi.','langchain-rag-from-scratch'],
 hy:['Hybrid Search in RAG Explained',yt+'D8LmsEOJvPI',E,'BM25 kết hợp tìm kiếm vector.','hybrid-search-in-rag'],
 cr:['Contextual retrieval, BM25 và rerank',yt+'tmiBae2goJM',E,'Xem sau video hybrid search.','contextual-retrieval'],
-cx:['Give Claude the right context',ac+'give-claude-the-right-context',E,'2 giờ.'],
+cx:['Give Claude the right context',ac+'give-claude-the-right-context',E,'2 giờ.','give-claude-the-right-context'],
 lv:['Lập trình AI Agent từ số 0 bằng LangGraph, tập 1',yt+'30zePU-12aI',V,'Xem đầu tiên.','dev-xin-langgraph-tap-1'],
-lg:['Introduction to LangGraph, LangChain Academy','https://academy.langchain.com/courses/intro-to-langgraph',E,'Miễn phí, khoảng 6 giờ. Học module 1 đến 4.'],
+lg:['Introduction to LangGraph, LangChain Academy','https://academy.langchain.com/courses/intro-to-langgraph',E,'Miễn phí, khoảng 6 giờ. Học module 1 đến 4.','langchain-academy-intro-to-langgraph'],
 lf:['LangGraph full course, freeCodeCamp',yt+'jGg_1h0qzaM',E,'Khoảng 3 giờ. Dùng thay nếu khóa trên khó theo.','freecodecamp-langgraph-full-course'],
 sp:['AI for Java Developers, Dan Vega',yt+'FzLABAppJfM',E,'5,5 giờ. Tập trung phần RAG, tools và MCP.','dan-vega-spring-ai'],
-e1:['Introduction to evals',ac+'introduction-to-evals',E,'1 giờ.'],
+e1:['Introduction to evals',ac+'introduction-to-evals',E,'1 giờ.','introduction-to-evals'],
 e2:['Why AI evals are the hottest new skill, Hamel Husain và Shreya Shankar',yt+'BsWxPI9UM4c',E,'1 giờ 46 phút. Xem kỹ demo đọc trace từ phút 9:56.','hamel-shreya-ai-evals'],
 la:['Langfuse Walkthrough',yt+'THfB4p2xCFY',E,'Demo từ đồng sáng lập Langfuse.','langfuse-walkthrough'],
 pi:['Prompt Injection Explained: How AI Agents Leak Your Data',yt+'mzy91BYm8pc',E,'Cách thiết kế agent để hạn chế rò rỉ dữ liệu.','prompt-injection-explained'],
 f1:['Forward Deployed Engineering 101, Kevin Bai',yt+'KwhgfwOSToQ',E,'Gần 18 phút. Xem trước khi phỏng vấn người dùng.','kevin-bai-fde-101'],
 f2:['The Dirty Secret of Forward Deployed Engineering, Natalie Meurer',yt+'Byv311hdoHE',E,'Gần 17 phút.','natalie-meurer-fde-secret'],
-cl:['AI capabilities and limitations',ac+'ai-capabilities-and-limitations',E,'3,5 giờ. Việc gì nên và không nên giao cho AI.'],
-fb:['AI Fluency for builders',ac+'ai-fluency-for-builders',E,'9 bài.'],
+cl:['AI capabilities and limitations',ac+'ai-capabilities-and-limitations',E,'3,5 giờ. Việc gì nên và không nên giao cho AI.','ai-capabilities-and-limitations'],
+fb:['AI Fluency for builders',ac+'ai-fluency-for-builders',E,'9 bài.','ai-fluency-for-builders'],
 mp:['Quy trình code với AI từ đầu đến cuối, Matt Pocock',yt+'M6mYodf0dJM',E,'17 phút. Phỏng vấn, spec, ticket, review.','matt-pocock-ai-coding-workflow'],
 ns:['Khóa Claude Code đầy đủ 4 tiếng, Nick Saraev',yt+'QoQBzR1NIqI',E,'Đọc ghi chú trước, rồi chọn phần cần xem. Bỏ qua phần kinh doanh.','nick-saraev-claude-code-4h'],
 fs:['Các MCP server giúp code với AI, Fireship',yt+'PLKrSVuT-Dg',E,'Gần 6 phút. Xem nhanh để biết MCP dùng vào việc gì.','fireship-mcp-servers'],
-fp:['Lộ trình Claude FDE','https://anthropic-partners.skilljar.com/path/claude-fde',E,'11 khóa. Trọn bộ chỉ dành cho thành viên Claude Partner Network, nên hỏi công ty có tham gia không.'],
+fp:['Lộ trình Claude FDE','https://anthropic-partners.skilljar.com/path/claude-fde',E,'Trang hiện 9 khóa. Trọn bộ chỉ dành cho thành viên Claude Partner Network, nên hỏi công ty có tham gia không.','lo-trinh-claude-fde'],
 // Repo đọc thêm
 dv:['Dive into LLMs: học chương nào, bỏ chương nào','https://github.com/Lordog/dive-into-llms',C,'Đọc ghi chú tiếng Việt trước. Chỉ cần chương 2 và chương 10.','dive-into-llms-tong-quan'],
 d2:['Dive into LLMs, chương 2: prompt và chuỗi suy luận','https://github.com/Lordog/dive-into-llms/tree/main/documents/chapter2',C,'Có ghi chú và bài thực hành tiếng Việt, làm bằng Claude API.','dive-into-llms-chuong-2-prompt'],
 d10:['Dive into LLMs, chương 10: an toàn agent','https://github.com/Lordog/dive-into-llms/tree/main/documents/chapter10',C,'Tập chấm hành động của agent là an toàn hay nguy hiểm.','dive-into-llms-chuong-10-an-toan-agent'],
-hl:['happy-llm, chương 2: kiến trúc Transformer','https://github.com/datawhalechina/happy-llm/blob/main/docs/chapter2/%E7%AC%AC%E4%BA%8C%E7%AB%A0%20Transformer%E6%9E%B6%E6%9E%84.md',C,'Không bắt buộc. Chỉ đọc khi muốn hiểu sâu bên trong model.'],
-ck:['llm-cookbook, phần 1: viết prompt cho lập trình viên','https://github.com/datawhalechina/llm-cookbook/tree/main/docs/C1',C,'Dựa trên khóa của Andrew Ng. Đọc bài 2 và 3, bỏ qua phần đã biết.'],
-ck2:['llm-cookbook, phần 2: đánh giá hệ thống hỏi đáp','https://github.com/datawhalechina/llm-cookbook/tree/main/docs/C2',C,'Đọc bài 8 đến 10 về cách đánh giá.'],
-h4:['hello-agents, chương 4: các kiểu agent kinh điển','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter4/Chapter4-Building-Classic-Agent-Paradigms.md',E,'Tự viết ReAct, Plan-and-Solve, Reflection. Nên đọc trước khi viết vòng lặp.'],
-h10:['hello-agents, chương 10: giao thức MCP và A2A','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter10/Chapter10-Agent-Communication-Protocols.md',E,'Đọc phần MCP. Vài code mẫu A2A dùng eval(), chỉ chạy trên máy mình, đừng mở cổng ra mạng.'],
-h8:['hello-agents, chương 8: bộ nhớ và RAG','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter8/Chapter8-Memory-and-Retrieval.md',E,'Đọc thêm sau khi RAG đầu tiên của bạn chạy được.'],
-h9:['hello-agents, chương 9: context engineering','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter9/Chapter9-Context-Engineering.md',E,'Quản lý thông tin đưa vào model khi agent chạy dài.'],
-h12:['hello-agents, chương 12: đánh giá agent','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter12/Chapter12-Agent-Performance-Evaluation.md',E,'Đọc phần chỉ số và cách đánh giá.'],
-hq:['hello-agents: câu hỏi phỏng vấn agent','https://github.com/datawhalechina/hello-agents/blob/main/Extra-Chapter/Extra01-%E9%9D%A2%E8%AF%95%E9%97%AE%E9%A2%98%E6%80%BB%E7%BB%93.md',C,'Tự trả lời trước, sau đó mới mở file đáp án.'],
-z17:['ai-agents-from-zero, bài 17: gọi tool','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/17-Tools%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8.md',E,'Xem cách LangChain khai báo tool, so với cách gọi trực tiếp.'],
-z19:['ai-agents-from-zero, bài 19: RAG','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/19-RAG%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90.md',E,'Đọc thêm, code bằng LangChain.'],
-z22:['ai-agents-from-zero, bài 22 đến 26: LangGraph','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/22-LangGraph%E6%A6%82%E8%BF%B0%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%85%A5%E9%97%A8.md',E,'Dùng để tra khi khóa LangGraph khó theo.'],
-zq:['ai-agents-from-zero: bộ câu hỏi phỏng vấn','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/AI%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%BC%80%E5%8F%91%E9%9D%A2%E8%AF%95%E9%A2%98%E5%BA%93.md',E,'Mỗi ngày 5 câu, ưu tiên RAG, agent và tool.'],
-ag:['AgentGuide: lộ trình xin việc cho dev','https://github.com/adongwanai/AgentGuide/blob/main/docs/05-roadmaps/learning-roadmap-development.md',C,'Đối chiếu xem hồ sơ của bạn còn thiếu gì.']
+hl:['happy-llm, chương 2: kiến trúc Transformer','https://github.com/datawhalechina/happy-llm/blob/main/docs/chapter2/%E7%AC%AC%E4%BA%8C%E7%AB%A0%20Transformer%E6%9E%B6%E6%9E%84.md',C,'Không bắt buộc. Chỉ đọc khi muốn hiểu sâu bên trong model.','happy-llm-chuong-2-transformer'],
+ck:['llm-cookbook, phần 1: viết prompt cho lập trình viên','https://github.com/datawhalechina/llm-cookbook/tree/main/docs/C1',C,'Dựa trên khóa của Andrew Ng. Đọc bài 2 và 3, bỏ qua phần đã biết.','llm-cookbook-phan-1-prompt'],
+ck2:['llm-cookbook, phần 2: đánh giá hệ thống hỏi đáp','https://github.com/datawhalechina/llm-cookbook/tree/main/docs/C2',C,'Đọc bài 8 đến 10 về cách đánh giá.','llm-cookbook-phan-2-danh-gia'],
+h4:['hello-agents, chương 4: các kiểu agent kinh điển','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter4/Chapter4-Building-Classic-Agent-Paradigms.md',E,'Tự viết ReAct, Plan-and-Solve, Reflection. Nên đọc trước khi viết vòng lặp.','hello-agents-chuong-4-react'],
+h10:['hello-agents, chương 10: giao thức MCP và A2A','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter10/Chapter10-Agent-Communication-Protocols.md',E,'Đọc phần MCP. Vài code mẫu A2A dùng eval(), chỉ chạy trên máy mình, đừng mở cổng ra mạng.','hello-agents-chuong-10-mcp-a2a'],
+h8:['hello-agents, chương 8: bộ nhớ và RAG','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter8/Chapter8-Memory-and-Retrieval.md',E,'Đọc thêm sau khi RAG đầu tiên của bạn chạy được.','hello-agents-chuong-8-bo-nho-rag'],
+h9:['hello-agents, chương 9: context engineering','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter9/Chapter9-Context-Engineering.md',E,'Quản lý thông tin đưa vào model khi agent chạy dài.','hello-agents-chuong-9-context'],
+h12:['hello-agents, chương 12: đánh giá agent','https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter12/Chapter12-Agent-Performance-Evaluation.md',E,'Đọc phần chỉ số và cách đánh giá.','hello-agents-chuong-12-danh-gia'],
+hq:['hello-agents: câu hỏi phỏng vấn agent','https://github.com/datawhalechina/hello-agents/blob/main/Extra-Chapter/Extra01-%E9%9D%A2%E8%AF%95%E9%97%AE%E9%A2%98%E6%80%BB%E7%BB%93.md',C,'Tự trả lời trước, sau đó mới mở file đáp án.','hello-agents-cau-hoi-phong-van'],
+z17:['ai-agents-from-zero, bài 17: gọi tool','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/17-Tools%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8.md',E,'Xem cách LangChain khai báo tool, so với cách gọi trực tiếp.','ai-agents-from-zero-17-tools'],
+z19:['ai-agents-from-zero, bài 19: RAG','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/19-RAG%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90.md',E,'Đọc thêm, code bằng LangChain.','ai-agents-from-zero-19-rag'],
+z22:['ai-agents-from-zero, bài 22 đến 26: LangGraph','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/22-LangGraph%E6%A6%82%E8%BF%B0%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%85%A5%E9%97%A8.md',E,'Dùng để tra khi khóa LangGraph khó theo.','ai-agents-from-zero-22-26-langgraph'],
+zq:['ai-agents-from-zero: bộ câu hỏi phỏng vấn','https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/AI%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%BC%80%E5%8F%91%E9%9D%A2%E8%AF%95%E9%A2%98%E5%BA%93.md',E,'Mỗi ngày 5 câu, ưu tiên RAG, agent và tool.','ai-agents-from-zero-phong-van'],
+ag:['AgentGuide: lộ trình xin việc cho dev','https://github.com/adongwanai/AgentGuide/blob/main/docs/05-roadmaps/learning-roadmap-development.md',C,'Đối chiếu xem hồ sơ của bạn còn thiếu gì.','agentguide-lo-trinh-xin-viec']
 };
 // Chặng: chủ đề = [id, tuần, tên, [cần nắm], bài tập, [tài liệu]]
 const S=[
@@ -344,6 +346,7 @@ let tab=0;
 const box=(t,b,c='')=>b?`<section class="box ${c}"><h3>${t}</h3>${b}</section>`:'';
 const ul=a=>a?`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
 const isV=x=>/youtube|ai\.engineer/.test(R[x][1]),isG=x=>/github\.com/.test(R[x][1]);
+const loai=x=>isV(x)?['Ghi chú video','Xem video']:isG(x)?['Ghi chú tài liệu','Mở bản gốc']:['Ghi chú khóa học','Mở khóa học'];
 const tags=x=>`<span class="tag ${isV(x)?'':'kh'}">${isV(x)?'Video':isG(x)?'Repo':'Khóa học'}</span>${R[x][2]===V?`<span class="tag vi">${V}</span>`:''}`;
 const lks=k=>k.length?`<ul class="lks">${k.map(x=>`<li>${tags(x)}<a href="${R[x][1]}" target="_blank" rel="noopener">${R[x][0]}</a><p>${R[x][2]===V?'':R[x][2]+'. '}${R[x][3]}</p>${rd(x)}</li>`).join('')}</ul>`:'';
 const rec=x=>box('Nên học trước',`<div class="row"><div><b>${R[x][0]}</b><span>${R[x][2]}. ${R[x][3]}</span></div><a class="play" href="${R[x][1]}" target="_blank" rel="noopener">${isV(x)?'Xem':'Học'} ↗</a></div>${rd(x)}`,'rec');
@@ -366,13 +369,13 @@ $('db').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)
 // Mở ghi chú video ngay trong khung bên
 let seq=0;
 const note=async x=>{const me=++seq,back=$('dlg').open?cur:null,f='notes/'+R[x][4];
-$('tabs').hidden=$('sts').hidden=true;$('nav').style.display='none';$('dw').textContent=isG(x)?'Ghi chú tài liệu':'Ghi chú video';$('dt').textContent=R[x][0];$('dl').textContent=R[x][3];
-$('db').innerHTML=`<div class="nt"><button id="bk">← Quay lại</button><a href="${R[x][1]}" target="_blank" rel="noopener">${isG(x)?'Mở bản gốc':'Xem video'} ↗</a><button id="cp" disabled>Sao chép .md</button></div><div id="nb" class="note">Đang mở ghi chú…</div>`;
+$('tabs').hidden=$('sts').hidden=true;$('nav').style.display='none';$('dw').textContent=loai(x)[0];$('dt').textContent=R[x][0];$('dl').textContent=R[x][3];
+$('db').innerHTML=`<div class="nt"><button id="bk">← Quay lại</button><a href="${R[x][1]}" target="_blank" rel="noopener">${loai(x)[1]} ↗</a><button id="cp" disabled>Sao chép .md</button></div><div id="nb" class="note body">Đang mở ghi chú…</div>`;
 $('bk').onclick=()=>back?open(back):$('dlg').close();
 if(!$('dlg').open)$('dlg').showModal();$('dc').scrollTop=0;
 try{const [h,m]=await Promise.all(['.html','.md'].map(async e=>{const r=await fetch(f+e);if(!r.ok)throw 0;return r.text()}));if(me!==seq)return;
 const d=new DOMParser().parseFromString(h,'text/html').querySelector('main');d.querySelector('h1').remove();d.querySelector('.meta').remove();d.querySelector('.play').parentNode.remove();
-$('nb').innerHTML=d.innerHTML;$('cp').disabled=false;$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(m);$('cp').textContent='Đã sao chép'}catch{$('cp').textContent='Không sao chép được'}}
+$('nb').innerHTML=d.innerHTML;window.HINH?.ve($('nb'));$('cp').disabled=false;$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(m);$('cp').textContent='Đã sao chép'}catch{$('cp').textContent='Không sao chép được'}}
 }catch{if(me===seq)$('nb').textContent='Chưa mở được ghi chú. Hãy tải lại trang rồi thử lại.'}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(b)note(b.dataset.note)});
 $('cl').onclick=()=>$('dlg').close();

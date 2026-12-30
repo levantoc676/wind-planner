@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Introduction to agent skills</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>Introduction to agent skills</h1>
+<p class="meta">Claude Academy · 6 bài, khoảng 1 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/introduction-to-agent-skills">Mở khóa học ↗</a></p>
+<p>Ghi chú cho khoá dạy viết skill: dạy Claude Code một lần, dùng mãi.</p>
+<blockquote>
+<p>Đã đọc: nội dung chữ của các bài tạo skill, cấu hình, so sánh và sửa lỗi. Chưa xem video. Skill mẫu là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p><strong>Skill</strong> là một thư mục có file <code>SKILL.md</code>: tên, mô tả, cách làm. Claude chỉ đọc tên và mô tả lúc đầu, thấy yêu cầu khớp mới mở nội dung. Vì thế có nhiều skill mà không tốn bộ nhớ.</p>
+<pre><code class="language-luong">🚀 | Mở phiên | Chỉ nạp tên và mô tả
+💬 | Bạn yêu cầu | &quot;Tạo CRUD cho Khách hàng&quot;
+🎯 | So với mô tả | Khớp skill sinh CRUD
+📖 | Đọc SKILL.md | Lúc này mới tốn context
+🔧 | Làm theo | Đúng chuẩn của bạn
+</code></pre>
+<h2>Tạo skill đầu tiên</h2>
+<pre><code class="language-the">👤 | Cá nhân | `~/.claude/skills/ten-skill/SKILL.md`, dùng ở mọi dự án
+📁 | Dự án | `.claude/skills/ten-skill/SKILL.md`, cả nhóm dùng chung qua Git
+</code></pre>
+<pre><code class="language-markdown">---
+name: crud-spring
+description: Sinh CRUD Spring Boot gồm entity, repository, service,
+  controller và test. Dùng khi người dùng muốn thêm bảng mới, tạo API
+  quản lý một đối tượng, hoặc nói &quot;tạo CRUD&quot;.
+---
+
+1. Hỏi tên đối tượng và các trường nếu chưa có.
+2. Đọc `references/mau-controller.md` trước khi viết controller.
+3. Tạo đủ 5 file, đặt đúng package hiện có.
+4. Chạy `mvn test` và dán kết quả.
+</code></pre>
+<p>Kiểm tra: xem skill có trong danh sách không, rồi nói một câu <strong>giống cách bạn hay nói</strong> xem nó có được gọi không.</p>
+<h2>Mô tả quyết định skill có được gọi hay không</h2>
+<p>Một mô tả tốt trả lời hai câu: <em>làm gì?</em> và <em>dùng khi nào?</em></p>
+<pre><code class="language-sosanh">Yếu | Tốt
+&quot;Giúp với database&quot; | &quot;Viết file migration Flyway. Dùng khi thêm, sửa cột hoặc bảng&quot;
+Từ ngữ của người viết | Từ ngữ người dùng hay gõ
+</code></pre>
+<h2>Các trường hay dùng</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Tác dụng</th>
+<th>Lưu ý</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>Tên, mặc định là tên thư mục</td>
+<td>Trên Claude.ai: chữ thường, số, gạch ngang, tối đa 64 ký tự</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>Để so khớp</td>
+<td>Trên Claude.ai: tối đa 1.024 ký tự</td>
+</tr>
+<tr>
+<td><code>allowed-tools</code></td>
+<td>Cho dùng trước, khỏi hỏi</td>
+<td><strong>Không phải</strong> danh sách giới hạn</td>
+</tr>
+<tr>
+<td><code>disallowed-tools</code></td>
+<td>Cấm hẳn</td>
+<td>Dùng cái này khi muốn chặn</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>Chọn model khi gọi bằng <code>/ten-skill</code></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p>Ghi <code>Bash</code> trong <code>allowed-tools</code> là cho chạy mọi lệnh. Thu hẹp lại, ví dụ <code>Bash(git status *)</code>.</p>
+<h2>Skill nhiều file</h2>
+<pre><code class="language-manhinh">= Cấu trúc nên có
+# crud-spring/
+- SKILL.md | dưới 500 dòng
+- references/mau-controller.md | chỉ đọc khi cần
+- scripts/kiem-tra.sh | chạy, không đọc
+- assets/mau.sql | file mẫu
+</code></pre>
+<p>Script là cách tiết kiệm: bảo Claude <strong>chạy</strong> chứ đừng <strong>đọc</strong>, chỉ kết quả in ra mới tốn context.</p>
+<h2>Chọn đúng công cụ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Cần</th>
+<th>Dùng</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Luôn đúng ở mọi cuộc nói chuyện</td>
+<td>CLAUDE.md</td>
+</tr>
+<tr>
+<td>Quy trình cho một loại việc</td>
+<td><strong>Skill</strong></td>
+</tr>
+<tr>
+<td>Làm riêng, chỉ cần kết quả</td>
+<td>Subagent</td>
+</tr>
+<tr>
+<td>Tự chạy khi có sự kiện</td>
+<td>Hook</td>
+</tr>
+<tr>
+<td>Nối với hệ thống ngoài</td>
+<td>MCP</td>
+</tr>
+</tbody></table></div>
+<h2>Khi skill không chạy</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Hiện tượng</th>
+<th>Sửa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Không được gọi</td>
+<td>Thêm vào mô tả đúng câu bạn hay nói</td>
+</tr>
+<tr>
+<td>Không hiện trong danh sách</td>
+<td>File phải tên <code>SKILL.md</code>, nằm trong thư mục con có tên</td>
+</tr>
+<tr>
+<td>Gọi nhầm skill khác</td>
+<td>Hai mô tả quá giống, viết khác hẳn nhau</td>
+</tr>
+<tr>
+<td>Skill cá nhân bị bỏ qua</td>
+<td>Trùng tên với skill của công ty, đổi tên</td>
+</tr>
+<tr>
+<td>Script lỗi</td>
+<td>Cấp quyền chạy, dùng dấu <code>/</code> kể cả trên Windows</td>
+</tr>
+</tbody></table></div>
+<p>Thứ tự ưu tiên khi trùng tên: <strong>công ty → cá nhân → dự án</strong>.</p>
+<h2>Áp dụng tuần 5</h2>
+<p>Viết skill sinh CRUD theo chuẩn của bạn. Chạy trên 2 đối tượng khác nhau (Khách hàng, Hoá đơn), so kết quả. Khác nhau ở đâu thì bổ sung hướng dẫn ở đó.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Skill tải từ người lạ có thể chứa lệnh nguy hiểm. Đọc hết SKILL.md và script trước khi cài.</li>
+<li>Không để mật khẩu, API key trong skill.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Vì sao có 50 skill mà không đầy context?</li>
+<li><code>allowed-tools: Read</code> có ngăn Claude sửa file không?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Frontmatter</td>
+<td>Phần giữa hai dòng <code>---</code> ở đầu file</td>
+</tr>
+<tr>
+<td>Progressive disclosure</td>
+<td>Mở dần, cần tới đâu đọc tới đó</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

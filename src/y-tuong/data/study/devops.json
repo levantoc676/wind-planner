@@ -2,14 +2,15 @@
   {
     "id": "muc-tieu-hoc-k8s",
     "title": "Mục tiêu học Kubernetes (k8s)",
-    "summary": "Mục tiêu học Kubernetes (k8s).",
+    "summary": "Mục tiêu học Kubernetes (k8s): tự đưa app Spring Boot lên cụm chạy trên máy mình. Có giải thích từng khái niệm, lộ trình 6 tuần, lab 45 phút và danh sách tự kiểm tra.",
     "tags": [
       "k8s",
       "kubernetes",
       "devops"
     ],
     "status": "new",
-    "created": "2026-11-18"
+    "created": "2026-11-18",
+    "bodyFile": "content/study/muc-tieu-hoc-k8s.md"
   },
   {
     "id": "linux-homelab-laptop-cu",

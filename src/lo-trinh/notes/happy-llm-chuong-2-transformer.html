@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>happy-llm, chương 2: kiến trúc Transformer</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>happy-llm, chương 2: kiến trúc Transformer</h1>
+<p class="meta">Datawhale (GitHub) · Tài liệu tiếng Trung, đọc khoảng 2 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/datawhalechina/happy-llm/blob/main/docs/chapter2/%E7%AC%AC%E4%BA%8C%E7%AB%A0%20Transformer%E6%9E%B6%E6%9E%84.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú tiếng Việt cho chương giải thích Transformer, kiến trúc đứng sau mọi LLM.</p>
+<blockquote>
+<p>Đọc qua bản tóm tắt máy của cả chương. Ví dụ tiếng Việt là viết thêm. Phần này <strong>không bắt buộc</strong>, đọc để hiểu sâu.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Trước Transformer, model đọc câu <strong>từng chữ một</strong> như người đọc to, vừa chậm vừa quên đoạn đầu. Transformer nhìn <strong>cả câu cùng lúc</strong> và để mỗi chữ tự hỏi &quot;chữ nào liên quan tới tôi?&quot;. Cơ chế đó gọi là <strong>attention</strong>.</p>
+<pre><code class="language-sosanh">RNN, LSTM (cách cũ) | Transformer
+Đọc lần lượt từng chữ | Nhìn mọi chữ cùng lúc
+Khó tận dụng GPU | Chạy song song rất tốt
+Câu dài thì quên đầu câu | Chữ đầu và chữ cuối nối thẳng với nhau
+</code></pre>
+<h2>1. Attention: hỏi, khoá, giá trị</h2>
+<p>Hình dung thư viện:</p>
+<pre><code class="language-the">❓ | Query | Câu bạn hỏi: &quot;sách về trái cây&quot;
+🏷️ | Key | Nhãn trên từng cuốn
+📖 | Value | Nội dung bên trong cuốn
+</code></pre>
+<pre><code class="language-luong">❓ | So Query với mọi Key | Ra điểm giống nhau
+➗ | Chia cho √d | Giữ điểm không quá lớn
+📊 | Softmax | Biến thành phần trăm, tổng 100%
+🧮 | Trộn các Value | Theo phần trăm đó
+</code></pre>
+<p>Công thức: <code>attention(Q, K, V) = softmax(Q·Kᵀ / √d) · V</code></p>
+<p>Ví dụ câu <em>&quot;Con mèo không ăn vì <strong>nó</strong> no&quot;</em>. Khi xử lý chữ &quot;nó&quot;:</p>
+<pre><code class="language-manhinh">= Chữ &quot;nó&quot; chú ý tới đâu (số minh hoạ)
+~ mèo | 70 | 70%
+~ no | 15 | 15%
+~ ăn | 10 | 10%
+~ các chữ khác | 5 | 5%
+</code></pre>
+<p><strong>Vì sao chia cho √d?</strong> Vector càng dài thì điểm càng lớn, softmax dồn hết vào một chữ và model khó học tiếp. Chia đi để giữ cân bằng.</p>
+<h2>2. Ba biến thể</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Loại</th>
+<th>Q, K, V lấy từ đâu</th>
+<th>Dùng ở</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Self-attention</strong></td>
+<td>Cùng một câu</td>
+<td>Hiểu quan hệ trong câu</td>
+</tr>
+<tr>
+<td><strong>Masked</strong></td>
+<td>Cùng một câu, che phần phía sau</td>
+<td>Lúc sinh chữ: không được nhìn trộm đáp án</td>
+</tr>
+<tr>
+<td><strong>Cross-attention</strong></td>
+<td>Q từ câu đang viết, K và V từ câu gốc</td>
+<td>Dịch máy</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-manhinh">= Masked: mỗi chữ chỉ thấy phía trước
+- Tôi | thấy: Tôi
+- thích | thấy: Tôi, thích
+- bạn | thấy: Tôi, thích, bạn
+</code></pre>
+<p>Nhờ che như vậy, lúc huấn luyện có thể học mọi vị trí <strong>cùng lúc</strong> mà vẫn công bằng.</p>
+<h2>3. Multi-head: nhiều người cùng đọc</h2>
+<p>Một attention chỉ thấy một kiểu quan hệ. Dùng nhiều &quot;đầu&quot; song song: đầu này để ý ngữ pháp, đầu kia để ý &quot;nó&quot; chỉ ai. Ghép lại rồi trộn thành một kết quả.</p>
+<h2>4. Một lớp hoàn chỉnh</h2>
+<pre><code class="language-luong">📥 | Đầu vào | Vector của từng chữ
+⚖️ | LayerNorm | Đưa về cùng thang đo
+👀 | Attention | Trộn thông tin giữa các chữ
+➕ | Cộng lại đầu vào | Residual
+🧠 | FFN | Từng chữ tự &quot;nghĩ&quot; thêm
+➕ | Cộng lại lần nữa | Chuyển lớp sau
+</code></pre>
+<ul>
+<li><strong>Residual (cộng lại đầu vào):</strong> lớp sau chỉ cần học phần <em>khác đi</em>, nên chồng được nhiều lớp.</li>
+<li><strong>LayerNorm:</strong> chuẩn hoá trong từng câu. Không dùng kiểu theo lô (batch norm) vì câu dài ngắn khác nhau.</li>
+<li><strong>Pre-norm:</strong> chuẩn hoá trước rồi mới tính. Bài gốc làm sau, code của chương làm trước vì học ổn định hơn.</li>
+</ul>
+<h2>5. Vị trí của chữ</h2>
+<p>Attention không biết thứ tự: &quot;chó cắn người&quot; và &quot;người cắn chó&quot; với nó giống nhau. Vì vậy phải cộng thêm <strong>mã vị trí</strong> vào mỗi chữ. Chương dùng sóng sin và cos với nhiều tần số, giống kim giờ, kim phút, kim giây ghép lại thành một thời điểm duy nhất.</p>
+<h2>6. Ghép lại</h2>
+<pre><code class="language-luong">🔤 | Tách token | Chữ thành số
+📐 | Embedding + vị trí | Số thành vector
+🏗️ | N lớp | Encoder, decoder
+🎲 | Lớp cuối | Xác suất cho chữ tiếp theo
+</code></pre>
+<p>LLM ngày nay phần lớn chỉ giữ <strong>decoder</strong>.</p>
+<h2>Biết để làm gì khi dùng LLM</h2>
+<ul>
+<li><strong>Context càng dài càng tốn:</strong> mỗi chữ so với mọi chữ khác.</li>
+<li><strong>Model bịa</strong> vì nó chọn chữ có xác suất cao, không tra sự thật.</li>
+<li><strong>Prompt đặt chỗ nào cũng quan trọng:</strong> chữ nào cũng nhìn thấy nhau, nhưng không được chú ý đều nhau.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Giải thích Q, K, V cho người không biết lập trình.</li>
+<li>Bỏ mask lúc huấn luyện thì hỏng ở đâu?</li>
+<li>Vì sao cần mã vị trí?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Softmax</td>
+<td>Biến dãy số thành phần trăm, tổng bằng 100%</td>
+</tr>
+<tr>
+<td>Encoder / decoder</td>
+<td>Phần đọc hiểu / phần viết ra</td>
+</tr>
+<tr>
+<td>FFN</td>
+<td>Mạng nhỏ hai lớp áp dụng cho từng chữ</td>
+</tr>
+<tr>
+<td>Logits</td>
+<td>Điểm thô trước khi đổi thành xác suất</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

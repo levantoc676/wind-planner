@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Give Claude the right context</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>Give Claude the right context</h1>
+<p class="meta">Claude Academy · 11 bài, khoảng 2 giờ, dạng đọc</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/give-claude-the-right-context">Mở khóa học ↗</a></p>
+<p>Ghi chú cho khoá đưa đúng thông tin vào Claude, không thừa và không thiếu.</p>
+<blockquote>
+<p>Đã đọc: trang khoá, bài cache hội thoại, bài compaction, và phần đầu các bài file, đếm token, memory tool. Ví dụ là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<pre><code class="language-lotrinh">Bài 1–2 | Đưa file vào | Ảnh, PDF, tải lên một lần dùng nhiều lần
+Bài 3–4 | Có nguồn | Trích dẫn, chỉ gửi tài liệu liên quan
+Bài 5–8 | Tiết kiệm | Đếm token, cache, gửi theo lô
+Bài 9–11 | Agent chạy dài | Cắt token, nén, ghi nhớ
+</code></pre>
+<h2>Bài 1–2: file</h2>
+<ul>
+<li>Đặt <strong>ảnh hoặc PDF trước</strong>, câu hỏi sau. Claude thường trả lời tốt hơn.</li>
+<li>PDF được đọc cả chữ lẫn ảnh từng trang, nên không phải tách biểu đồ ra.</li>
+<li>File dùng nhiều lần thì tải lên bằng Files API và gửi mã, thay vì gửi cả file mỗi lượt.</li>
+</ul>
+<h2>Bài 3–4: trả lời có nguồn</h2>
+<pre><code class="language-luong">📚 | Kho tài liệu | Hàng nghìn trang
+🔎 | Tìm | Lấy vài đoạn khớp
+📎 | Gửi dạng search result | Kèm tên nguồn
+💬 | Câu trả lời | Mỗi ý trỏ về đoạn gốc
+</code></pre>
+<h2>Bài 5: đếm trước khi gửi</h2>
+<p><code>count_tokens()</code> cho biết request nặng bao nhiêu <strong>trước</strong> khi trả tiền. Hợp với app cho người dùng tải file: người gửi 2 trang, người gửi 500 trang. Đặt trần, quá thì báo hoặc chia nhỏ.</p>
+<h2>Bài 6–7: prompt caching</h2>
+<p>API đọc lại từ đầu mỗi lượt. Cache nhớ <strong>phần đầu giống hệt</strong> để lượt sau đọc rẻ hơn.</p>
+<pre><code class="language-sosanh">= Thứ tự trong prompt
+Sai: phần đổi đứng trước | Đúng: phần đổi đứng sau
+&quot;Bây giờ là 14:02…&quot; + tài liệu dài | Tài liệu dài + &quot;Bây giờ là 14:02…&quot;
+Lượt nào cũng khác, cache vô dụng | Tài liệu được đọc từ cache
+</code></pre>
+<p>Số liệu trong khoá cho một hội thoại 3 lượt:</p>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Lượt</th>
+<th>Đọc từ cache</th>
+<th>Ghi mới</th>
+<th>Không cache</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>0</td>
+<td>14.050</td>
+<td>4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>14.050</td>
+<td>680</td>
+<td>4</td>
+</tr>
+<tr>
+<td>3</td>
+<td>14.730</td>
+<td>300</td>
+<td>4</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-python">r = client.messages.create(
+    model=&quot;claude-opus-5-6&quot;, max_tokens=800,
+    cache_control={&quot;type&quot;: &quot;ephemeral&quot;},   # đặt ở mọi request
+    system=HUONG_DAN, messages=lich_su,
+)
+print(r.usage.cache_read_input_tokens)     # lớn hơn 0 là cache chạy
+</code></pre>
+<p><strong>Cache bằng 0 thì kiểm tra:</strong> có sửa tin cũ không, có quá 5 phút không, prompt có ngắn hơn mức tối thiểu không, có thêm từ 20 khối nội dung trở lên trong một lượt không. Cache 1 giờ ghi đắt gấp đôi, chỉ đáng khi có ít nhất hai lần đọc lại.</p>
+<h2>Bài 8: gửi theo lô</h2>
+<p>Việc không gấp (chấm 500 hoá đơn qua đêm) thì gom vào Message Batches. Mỗi yêu cầu có <code>custom_id</code> để ghép kết quả, vì kết quả có thể về không theo thứ tự.</p>
+<h2>Bài 9–11: agent chạy dài</h2>
+<pre><code class="language-the">✂️ | Cắt token | Chỉ nạp công cụ cần, xoá kết quả cũ, cho Claude viết script gọi công cụ
+🗜️ | Compaction | Thay tin cũ bằng bản tóm tắt
+📓 | Memory tool | Ghi điều quan trọng ra file, nén xong vẫn còn
+</code></pre>
+<pre><code class="language-luong">📏 | Đo sau mỗi lượt | Cộng cả token đọc từ cache
+🚨 | Gần đầy | Đừng đợi API báo lỗi
+🗜️ | Xin tóm tắt | Claude phải đọc được cả hội thoại
+🔄 | Thay lịch sử | Tóm tắt + việc tiếp theo
+📎 | Gửi lại file | PDF cũ không còn trong bản tóm tắt
+</code></pre>
+<p>Compaction phía server đang là bản thử nghiệm, tên header có thể đổi.</p>
+<h2>Áp dụng tuần 12–13</h2>
+<ol>
+<li>Bật cache cho trợ lý tài liệu, ghi chi phí 10 lượt trước và sau.</li>
+<li>Chuyển một câu dặn quan trọng sang memory tool, nén hội thoại, hỏi lại xem còn nhớ không.</li>
+</ol>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Memory tool ghi file: phải kiểm tra đường dẫn nằm trong đúng thư mục, tránh ghi ra ngoài.</li>
+<li>Có cache thì <code>input_tokens</code> chỉ là phần <strong>không</strong> cache. Cộng đủ ba số mới ra tổng.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Vì sao để ngày giờ ở đầu prompt làm hỏng cache?</li>
+<li>Nén xong, agent quên file PDF. Sửa ở đâu?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Compaction</td>
+<td>Nén hội thoại thành bản tóm tắt</td>
+</tr>
+<tr>
+<td>Batch</td>
+<td>Gửi nhiều yêu cầu một lần, nhận kết quả sau</td>
+</tr>
+<tr>
+<td>Citation</td>
+<td>Trích dẫn trỏ về nguồn</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

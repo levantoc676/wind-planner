@@ -3,6 +3,14 @@
 - Định kỳ **3–6 tháng** một lần.
 - Khi máy khởi động chậm, ổ C sắp đầy, hoặc vừa mua máy mới (có nhiều phần mềm cài sẵn).
 
+```luong
+📋 | Liệt kê | `app-audit.bat`
+🤔 | Phân loại | Giữ hay xoá
+🗑️ | Gỡ | Có điểm khôi phục
+🚀 | Tắt khởi động thừa | Task Manager
+🧹 | Dọn rác | Storage, WizTree
+```
+
 ## Bước 1 – Liệt kê toàn bộ phần mềm
 
 Tải [`app-audit.bat`](files/app-audit.bat), nháy đúp để chạy (script tự xin quyền Admin). Script tạo thư mục `App-Audit_<ngày-giờ>\` gồm:
@@ -21,6 +29,15 @@ Tải [`app-audit.bat`](files/app-audit.bat), nháy đúp để chạy (script t
 
 > "Lần chạy gần nhất" được lấy từ Windows Prefetch, nơi chỉ nhớ khoảng 1024 chương trình gần nhất, nên đây chỉ là **ước tính**. Hãy xem lại trước khi xoá.
 
+```manhinh
+= apps.csv sau khi mở bằng Excel (số liệu ví dụ)
+# Phần mềm | Nhóm
+- IntelliJ IDEA, hôm qua | 2. Đang dùng
+- Realtek Audio, chạy ngầm | 1. Giữ
+- PC Cleaner Trial, 210 ngày | 4. Cân nhắc xoá
+- Không rõ tên, không có lịch sử | 5. Tra trước đã
+```
+
 ## Bước 2 – Phân loại: Giữ / Xoá
 
 Mở `apps.csv` bằng Excel, thêm cột **Quyết định** rồi tự hỏi với từng phần mềm:
@@ -35,6 +52,14 @@ Mở `apps.csv` bằng Excel, thêm cột **Quyết định** rồi tự hỏi v
 - Driver: Intel, AMD, NVIDIA, Realtek, phần mềm của hãng máy điều khiển phím Fn hay quạt.
 - **Microsoft Visual C++ Redistributable**, **.NET**, **WebView2**: nhiều phần mềm khác cần chúng để chạy.
 - Phần mềm của công việc đang làm (VPN công ty, JDK, Docker…).
+
+```the
+= Quyết định trong 10 giây
+🔧 | Driver, runtime | Giữ, không cần nghĩ
+📅 | 3 tháng không mở | Xoá
+👯 | Trùng việc với app khác | Giữ một cái
+❓ | Không biết là gì | Tra tên và hãng, chưa xoá
+```
 
 ## Bước 3 – Gỡ đúng cách
 

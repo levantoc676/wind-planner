@@ -11,6 +11,21 @@ Nếu lệch theo chiều ngược lại (máy xuất Full, màn hình hiểu Li
 
 > Trong NVIDIA Control Panel, mục *Connector* hiện **HDMI - HDTV** là dấu hiệu driver đang coi màn hình như tivi.
 
+```manhinh
+= Màu đen được gửi đi là số mấy
+~ Full: đen là 0, trắng là 255 | 100 | đủ dải
+~ Limited: đen là 16, trắng là 235 | 86 | bị thu hẹp
+! Card gửi 16 làm màu đen, màn hình hiểu 16 là xám đậm. Vì thế hình bị nhạt
+```
+
+```sosanh
+= Nhìn là biết lệch chiều nào
+Card Limited, màn Full | Card Full, màn Limited
+Đen thành xám | Vùng tối đen kịt
+Hình như phủ sương | Mất chi tiết trong bóng tối
+Đổi card sang Full | Đổi Black Level của màn sang High
+```
+
 ## Bước 1 – Chỉnh trên card đồ hoạ
 
 **NVIDIA**
@@ -31,6 +46,15 @@ Làm lần lượt cho **từng màn hình** (chọn màn hình ở mục 1).
 **Linux (Xorg)**:
 ```bash
 xrandr --output HDMI-1 --set "Broadcast RGB" "Full"
+```
+
+```luong
+= Thứ tự thử, dừng ở bước nào hết nhạt
+1️⃣ | Card: Full RGB | Lỗi hay gặp nhất
+2️⃣ | Black Level trên màn | High
+3️⃣ | HDR của Windows | Tắt
+4️⃣ | Picture Mode | Custom
+5️⃣ | Night light, ICC | Tắt
 ```
 
 ## Bước 2 – Nếu card đã để Full mà vẫn nhạt

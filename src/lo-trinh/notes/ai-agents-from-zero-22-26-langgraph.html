@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai-agents-from-zero, bài 22 đến 26: LangGraph</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>ai-agents-from-zero, bài 22 đến 26: LangGraph</h1>
+<p class="meta">didilili (GitHub) · 5 bài, bản dịch tiếng Anh, đọc khoảng 4 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/22-LangGraph%E6%A6%82%E8%BF%B0%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%85%A5%E9%97%A8.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú tra cứu cho 5 bài LangGraph. Dùng khi khoá LangChain Academy khó theo.</p>
+<blockquote>
+<p>Đọc phần chữ của các mục chính trong bản tiếng Anh. Bài 23 có một phần chưa dịch, vẫn là tiếng Trung.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Bài</th>
+<th>Nội dung</th>
+<th>Tra khi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>22</td>
+<td>Khi nào cần, 5 bước dựng đồ thị</td>
+<td>Mới bắt đầu</td>
+</tr>
+<tr>
+<td>23</td>
+<td>State, reducer, cách chạy bên trong</td>
+<td>State bị mất hoặc ghi đè</td>
+</tr>
+<tr>
+<td>24</td>
+<td>Node, edge, cache, thử lại, Send, Command</td>
+<td>Cần rẽ nhánh, lặp</td>
+</tr>
+<tr>
+<td>25</td>
+<td>Streaming, lưu trạng thái, dừng chờ, đồ thị con</td>
+<td>Làm tính năng thật</td>
+</tr>
+<tr>
+<td>26</td>
+<td>Nhiều agent, A2A, skill</td>
+<td>Một agent không kham nổi</td>
+</tr>
+</tbody></table></div>
+<h2>Bài 22: có cần LangGraph không?</h2>
+<pre><code class="language-sosanh">Chưa cần | Cần
+Prompt → model → đọc kết quả | Có rẽ nhánh, lặp, quay lại
+Chạy vài giây là xong | Chạy lâu, hỏng giữa chừng phải chạy tiếp
+Không ai duyệt | Có bước chờ người
+Làm thử ý tưởng | Cần dò từng bước đã đi
+</code></pre>
+<pre><code class="language-luong">1️⃣ | Định nghĩa State | Những trường gì
+2️⃣ | Viết node | Hàm trả về phần thay đổi
+3️⃣ | Nối edge | Có START và END
+4️⃣ | `compile()` | Kiểm tra cấu trúc
+5️⃣ | `invoke()` | Chạy
+</code></pre>
+<p>Node <strong>không nhất thiết gọi LLM</strong>. Việc gì code làm được thì để code làm.</p>
+<h2>Bài 23: reducer</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Trường</th>
+<th>Gộp kiểu gì</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kết quả mới nhất, bước hiện tại</td>
+<td>Ghi đè (mặc định)</td>
+</tr>
+<tr>
+<td>Tin nhắn</td>
+<td><code>add_messages</code></td>
+</tr>
+<tr>
+<td>Danh sách tài liệu, đếm số lần, chi phí</td>
+<td><code>operator.add</code></td>
+</tr>
+<tr>
+<td>Gộp theo mã, bỏ trùng</td>
+<td>Tự viết</td>
+</tr>
+</tbody></table></div>
+<p>Bên trong, đồ thị chạy theo <strong>từng nhịp</strong> (superstep): chọn các node đến lượt, chạy chúng song song, rồi gộp kết quả. Vì vậy hai node cùng nhịp mà cùng ghi một trường thì phải có reducer.</p>
+<h2>Bài 24: điều khiển đường đi</h2>
+<pre><code class="language-the">🔀 | Conditional edge | Nhìn state rồi rẽ
+📤 | Send | Chia N việc chạy song song, N chỉ biết lúc chạy
+🧭 | Command | Vừa cập nhật state vừa nhảy tới node khác
+💾 | CachePolicy | Cùng đầu vào thì dùng lại kết quả
+🔁 | RetryPolicy | Lỗi mạng thì thử lại, chờ lâu dần
+</code></pre>
+<ul>
+<li>Chỉ thử lại lỗi <strong>tạm thời</strong>. Sai tham số thì thử 10 lần vẫn sai.</li>
+<li>Không cache node có tác dụng phụ hoặc cần dữ liệu tức thời.</li>
+<li>Mọi vòng lặp phải có điều kiện dừng, thêm <code>recursion_limit</code> làm chốt an toàn.</li>
+</ul>
+<h2>Bài 25: ba điều phải nhớ</h2>
+<p><strong>1. Node chứa <code>interrupt</code> chạy lại từ đầu khi tiếp tục.</strong></p>
+<pre><code class="language-sosanh">Sai: hành động trước interrupt | Đúng: hành động ở node sau
+`gui_email()` rồi `interrupt()` | node duyệt: chỉ `interrupt()`
+Duyệt xong, email gửi **lần hai** | node gửi: `gui_email()` một lần
+</code></pre>
+<p><strong>2. Hai loại nhớ:</strong> checkpointer nhớ trong <em>một cuộc</em> (<code>thread_id</code>), Store nhớ <em>qua các cuộc</em>.</p>
+<p><strong>3. Streaming có nhiều kiểu:</strong> <code>values</code> là cả state, <code>updates</code> là phần vừa đổi, <code>messages</code> là từng chữ của model, <code>custom</code> là tiến độ tự gửi.</p>
+<h2>Bài 26: đừng vội dùng nhiều agent</h2>
+<pre><code class="language-luong">❓ | Prompt quá dài? | Tách thành skill
+❓ | Nhiều công cụ, một vai? | Sắp xếp lại công cụ
+❓ | Khác vai, khác quyền? | Lúc này mới nhiều agent
+</code></pre>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Kiểu</th>
+<th>Hình dung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Supervisor</td>
+<td>Có sếp luôn ngồi đó phân việc và gom kết quả</td>
+</tr>
+<tr>
+<td>Handoff</td>
+<td>Chuyển máy: &quot;từ giờ bạn A phụ trách&quot;</td>
+</tr>
+<tr>
+<td>Router</td>
+<td>Lễ tân xem loại việc rồi chỉ đúng phòng</td>
+</tr>
+</tbody></table></div>
+<p>MCP nối agent với <em>công cụ</em>, A2A nối agent với <em>agent ở hệ thống khác</em>.</p>
+<h2>Áp dụng tuần 14</h2>
+<p>Vẽ ra giấy đồ thị cho agent lịch: hiểu câu → tìm trùng → (trùng thì hỏi lại) → chờ duyệt → lưu. Ghi rõ state có trường gì và mỗi trường gộp kiểu nào. Vẽ xong mới code.</p>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Vì sao không gửi email trước <code>interrupt</code>?</li>
+<li>Khi nào chọn Handoff thay vì Supervisor?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Superstep</td>
+<td>Một nhịp chạy của đồ thị</td>
+</tr>
+<tr>
+<td>Backoff</td>
+<td>Chờ lâu dần giữa các lần thử lại</td>
+</tr>
+<tr>
+<td>Subgraph</td>
+<td>Đồ thị con dùng như một node</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

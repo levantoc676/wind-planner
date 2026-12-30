@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Platform 101</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>Claude Platform 101</h1>
+<p class="meta">Claude Academy · 13 bài, khoảng 1,5 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/claude-platform-101">Mở khóa học ↗</a></p>
+<p>Ghi chú cho khoá dạy gọi Claude bằng code, từ request đầu tiên tới agent tự chạy.</p>
+<blockquote>
+<p>Đã đọc: trang giới thiệu khoá, danh sách bài và phần mở đầu của vài bài. Chưa xem video. Phần code và ví dụ là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Chat với Claude là bạn gõ, Claude trả lời. <strong>Claude Platform</strong> là để <em>chương trình của bạn</em> gửi câu hỏi và nhận câu trả lời có cấu trúc. Khoá đi theo 4 nấc: gọi API, làm agent, thêm khả năng cho agent, rồi để Anthropic chạy agent hộ.</p>
+<pre><code class="language-lotrinh">Bài 1–3 | Gọi API | Request đầu tiên, đọc kết quả, chọn model
+Bài 4–6 | Làm agent | Vòng lặp, công cụ, suy nghĩ sâu
+Bài 7–10 | Thêm khả năng | Công cụ có sẵn, Skills, MCP, quản lý context
+Bài 11–13 | Agent chạy hộ | Managed agent, viết code cùng Claude Code
+</code></pre>
+<h2>Một request gồm những gì</h2>
+<pre><code class="language-luong">🔑 | API key | Như mật khẩu, để ở server
+📨 | `messages.create` | model, max_tokens, messages
+🧠 | Claude | Xử lý
+📦 | Kết quả | `content`, `stop_reason`, `usage`
+</code></pre>
+<pre><code class="language-python">import anthropic
+client = anthropic.Anthropic()          # tự đọc ANTHROPIC_API_KEY
+
+r = client.messages.create(
+    model=&quot;claude-sonnet-5-6&quot;,
+    max_tokens=500,
+    system=&quot;Trả lời bằng tiếng Việt, tối đa 3 câu.&quot;,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Index trong database là gì?&quot;}],
+)
+print(r.content[0].text)
+print(r.stop_reason, r.usage)
+</code></pre>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Phần trả về</th>
+<th>Đọc để biết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>content</code></td>
+<td>Câu trả lời, là một danh sách khối, không phải một chuỗi</td>
+</tr>
+<tr>
+<td><code>stop_reason</code></td>
+<td>Vì sao dừng: <code>end_turn</code> là xong, <code>max_tokens</code> là bị cắt, <code>tool_use</code> là đang xin dùng công cụ</td>
+</tr>
+<tr>
+<td><code>usage</code></td>
+<td>Bao nhiêu token vào, ra. Dùng để tính tiền</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>API không nhớ gì.</strong> Muốn hỏi tiếp thì phải gửi lại cả đoạn hội thoại trước.</li>
+<li><strong>Key không được nằm trong code chạy trên trình duyệt</strong>, vì ai mở trang cũng đọc được. Khoá dặn để trong file env và cho file đó vào <code>.gitignore</code>.</li>
+</ul>
+<h2>Chọn model</h2>
+<p>Khoá dạy so các model (Fable, Opus, Sonnet, Haiku) bằng <strong>ví dụ của chính bạn</strong>, cân giữa độ đúng, giá và tốc độ.</p>
+<pre><code class="language-luong">📝 | 20 ví dụ thật | Có đáp án
+🏃 | Chạy từng model | Cùng một prompt
+📊 | Ghi điểm, giá, giây | Vào một bảng
+✅ | Chọn cái rẻ nhất đủ đúng | Không phải cái mạnh nhất
+</code></pre>
+<h2>Agent là một vòng lặp</h2>
+<pre><code class="language-luong">🎯 | Mục tiêu | &quot;Đặt lịch họp chiều mai&quot;
+🤔 | Claude quyết | Cần xem lịch trước
+🔧 | Code chạy công cụ | `xem_lich()`
+👀 | Đưa kết quả lại | Lặp tới khi xong
+</code></pre>
+<p>Khoá cho viết vòng lặp này bằng tay một lần để hiểu, rồi mới dùng <strong>Tool Runner</strong> có sẵn trong SDK. Nên làm đúng thứ tự đó.</p>
+<h2>Thêm khả năng cho agent</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Thứ thêm</th>
+<th>Dùng khi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Công cụ có sẵn (tìm web, chạy code, đọc trang)</td>
+<td>Không muốn tự viết. Chạy trên máy của Anthropic</td>
+</tr>
+<tr>
+<td>Skills</td>
+<td>Có một quy trình dùng lại nhiều lần</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>Nối với app khác theo chuẩn chung</td>
+</tr>
+<tr>
+<td>Quản lý context</td>
+<td>Agent chạy dài, sắp đầy bộ nhớ</td>
+</tr>
+<tr>
+<td>Managed agent</td>
+<td>Không muốn tự nuôi server chạy vòng lặp</td>
+</tr>
+</tbody></table></div>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Cần nạp tiền ở trang Billing trước khi gọi lần đầu. Đặt hạn mức chi tiêu ngay.</li>
+<li>Phần lớn demo dùng Python, vài bài dùng TypeScript. Bạn quen Java thì chỉ cần đọc hiểu.</li>
+<li>Một số tính năng về sau (chạy code, Skills, MCP connector, Managed Agents) không có khi gọi Claude qua Amazon Bedrock hoặc bản Google tự vận hành.</li>
+</ul>
+<h2>Áp dụng tuần 2</h2>
+<p>Viết chatbot dòng lệnh: giữ danh sách <code>messages</code>, mỗi lượt thêm câu hỏi và câu trả lời, in <code>usage</code> sau mỗi lượt. Bạn sẽ thấy số token vào <strong>tăng dần</strong>, vì cả hội thoại được gửi lại.</p>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>Vì sao lượt thứ 10 đắt hơn lượt thứ nhất?</li>
+<li><code>stop_reason</code> là <code>max_tokens</code> thì câu trả lời có dùng được không?</li>
+<li>Khi nào nên tự viết vòng lặp, khi nào dùng Managed agent?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API key</td>
+<td>Chuỗi bí mật chứng minh request là của bạn</td>
+</tr>
+<tr>
+<td>Token</td>
+<td>Mẩu chữ, đơn vị tính tiền</td>
+</tr>
+<tr>
+<td>System prompt</td>
+<td>Chỉ dẫn chung, đặt trước mọi câu hỏi</td>
+</tr>
+<tr>
+<td>Tool Runner</td>
+<td>Phần có sẵn trong SDK, lo vòng lặp gọi công cụ</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

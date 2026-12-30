@@ -4,7 +4,6 @@
     "title": "Muốn học cấu trúc dữ liệu & giải thuật bài bản: khoá tương tác Algo Lab (86 bài)",
     "summary": "Khoá học DSA dạng tương tác: 86 bài ngắn, mỗi bài đi từng bước kèm sơ đồ động, từ Big-O đến quy hoạch động và đồ thị.",
     "url": "https://byte-sized-algorithms.vercel.app/#/big-o/3",
-    "details": "**Link:** [byte-sized-algorithms.vercel.app](https://byte-sized-algorithms.vercel.app/#/big-o/3) – *Algo Lab*, 86 bài học.\n\n**Lộ trình (14 chương):**\n1. Nền tảng (4) – Big-O, bộ nhớ & con trỏ, đệ quy, chia để trị\n2. Mảng và chuỗi (10)\n3. Danh sách liên kết (6)\n4. Ngăn xếp và hàng đợi (7)\n5. Băm (5)\n6. Cây (8)\n7. Heap (6)\n8. Đồ thị (13)\n9. Sắp xếp và tìm kiếm (8)\n10. Thuật toán tham lam (3)\n11. Quay lui (4)\n12. Quy hoạch động (8)\n13. Thao tác bit (3)\n14. Bài toán khó (1)\n\n**Đang học:** chương 1 – Ký hiệu Big-O.\n\n> Trang cần bật JavaScript; nên xem trên máy tính để sơ đồ hiển thị rõ.",
     "tags": [
       "thuat-toan",
       "cau-truc-du-lieu",
@@ -13,6 +12,7 @@
       "link"
     ],
     "status": "exploring",
-    "created": "2026-11-24"
+    "created": "2026-11-24",
+    "bodyFile": "content/study/algo-lab-cau-truc-du-lieu-giai-thuat.md"
   }
 ]

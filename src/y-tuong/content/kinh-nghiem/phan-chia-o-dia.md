@@ -4,6 +4,14 @@
 
 Hai ổ C và D là đủ. Chia ra nhiều ổ nhỏ chỉ khiến ổ nào cũng nhanh đầy.
 
+```sosanh
+= Khi Windows hỏng phải cài lại
+Chỉ có ổ C | Có C và D
+Phải cứu dữ liệu trước | Dữ liệu vẫn ở D
+Format là mất hết | Chỉ format C
+Mất cả buổi | Cài lại rồi làm tiếp
+```
+
 ## Chia bao nhiêu
 
 | Ổ cứng | Gợi ý |
@@ -15,6 +23,13 @@ Hai ổ C và D là đủ. Chia ra nhiều ổ nhỏ chỉ khiến ổ nào cũn
 
 - Ổ C **không nên dưới ~150 GB**. Windows, các bản cập nhật, IDE, Docker và WSL chiếm chỗ rất nhanh (riêng file ổ ảo của Docker/WSL đã có thể lên vài chục GB).
 - Luôn để C còn **ít nhất 15–20% trống** để máy chạy ổn định.
+
+```manhinh
+= Ổ ghi 512 GB, Windows hiện khoảng 476 GB
+~ C: Windows, phần mềm, Docker | 48 | 230 GB
+~ D: code, tài liệu, sao lưu | 52 | khoảng 246 GB
+! Hãng tính 1 GB khác Windows nên số hiện ra nhỏ hơn, ổ không bị thiếu
+```
 
 ## Gợi ý sắp xếp ổ D
 
@@ -43,6 +58,21 @@ D:\
 - Nên **sao lưu dữ liệu quan trọng** trước khi chia.
 - Ổ đang bật **BitLocker** vẫn shrink được bình thường. Nhớ bật BitLocker cho cả ổ D.
 
+```luong
+= Các bước trong Disk Management
+💾 | Sao lưu | Làm trước tiên
+➗ | Shrink Volume | Chuột phải ổ C
+⬛ | Unallocated | Vùng trống mới hiện ra
+🆕 | New Simple Volume | Chọn chữ D, NTFS
+```
+
 ## Chia ổ không phải là sao lưu
 
 C và D nằm trên **cùng một ổ cứng vật lý**. Ổ cứng hỏng thì mất cả hai. Vẫn cần thêm bản sao lưu theo quy tắc **3-2-1**: 3 bản sao, trên 2 loại thiết bị, 1 bản để ở nơi khác (cloud).
+
+```the
+= Quy tắc 3-2-1
+3️⃣ | 3 bản | Bản đang dùng và 2 bản sao
+2️⃣ | 2 loại thiết bị | Ổ trong máy và ổ ngoài
+1️⃣ | 1 bản ở nơi khác | Cloud, phòng khi cháy hoặc mất trộm
+```

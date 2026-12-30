@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hello-agents, chương 4: các kiểu agent kinh điển</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>hello-agents, chương 4: các kiểu agent kinh điển</h1>
+<p class="meta">Datawhale (GitHub) · Có bản tiếng Anh, đọc và làm khoảng 4 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/datawhalechina/hello-agents/blob/main/docs/chapter4/Chapter4-Building-Classic-Agent-Paradigms.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú cho chương tự viết ba kiểu agent bằng Python, không dùng framework.</p>
+<blockquote>
+<p>Đọc bản tiếng Anh trong repo. Ví dụ tiếng Việt là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<pre><code class="language-the">🔄 | ReAct | Nghĩ một bước, làm một bước, nhìn kết quả, nghĩ tiếp
+🗺️ | Plan-and-Solve | Lập đủ kế hoạch trước, rồi làm lần lượt
+🪞 | Reflection | Làm xong tự phê bình rồi sửa
+</code></pre>
+<h2>Chọn kiểu nào</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Kiểu</th>
+<th>Hợp với</th>
+<th>Không hợp với</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ReAct</td>
+<td>Cần tra cứu, chưa biết trước các bước</td>
+<td>Việc có sẵn quy trình</td>
+</tr>
+<tr>
+<td>Plan-and-Solve</td>
+<td>Bài toán tách được thành bước rõ</td>
+<td>Tình huống thay đổi giữa chừng</td>
+</tr>
+<tr>
+<td>Reflection</td>
+<td>Chất lượng quan trọng hơn tốc độ</td>
+<td>Cần trả lời ngay</td>
+</tr>
+</tbody></table></div>
+<h2>1. ReAct</h2>
+<pre><code class="language-luong">🤔 | Thought | &quot;Cần biết chiều mai có lịch gì&quot;
+🔧 | Action | `tim_su_kien[2026-12-31]`
+👀 | Observation | &quot;14h họp nhóm&quot;
+🤔 | Thought | &quot;Vậy 16h rảnh&quot;
+🏁 | Finish | &quot;Bạn rảnh từ 16h&quot;
+</code></pre>
+<p>Các mảnh cần viết: lớp gọi LLM, sổ đăng ký công cụ (tên, mô tả, hàm), prompt quy định định dạng, đoạn đọc chữ <code>Thought:</code> và <code>Action:</code>, và vòng lặp có <code>max_steps</code>.</p>
+<pre><code class="language-python">for buoc in range(max_steps):
+    tra_loi = llm.think(prompt + &quot;\n&quot;.join(lich_su))
+    y_nghi, hanh_dong = doc(tra_loi)
+    if hanh_dong.startswith(&quot;Finish&quot;):
+        return lay_ket_qua(hanh_dong)
+    ket_qua = chay_cong_cu(hanh_dong)
+    lich_su += [f&quot;Action: {hanh_dong}&quot;, f&quot;Observation: {ket_qua}&quot;]
+raise RuntimeError(&quot;Hết số bước mà chưa xong&quot;)
+</code></pre>
+<p><strong>Điểm yếu:</strong> đọc bằng regex rất dễ gãy khi model viết lệch một ký tự. Ngày nay dùng tool use của API thì không phải đọc chữ nữa. Vẫn nên tự viết một lần để hiểu bên trong framework có gì.</p>
+<h2>2. Plan-and-Solve</h2>
+<pre><code class="language-luong">❓ | Câu hỏi | Bài toán nhiều bước
+🗺️ | Planner | Trả về danh sách bước
+👷 | Executor | Làm từng bước, mang theo kết quả trước
+🏁 | Bước cuối | Là đáp án
+</code></pre>
+<p>Kế hoạch đứng yên. Bước 2 cho kết quả lạ thì các bước sau vẫn chạy theo kế hoạch cũ. Bài tập của chương là thêm khả năng <strong>lập lại kế hoạch</strong>.</p>
+<h2>3. Reflection</h2>
+<pre><code class="language-luong">✍️ | Làm bản đầu | Viết code
+🔍 | Phê bình | &quot;Chậm vì thử mọi số&quot;
+✏️ | Sửa | Theo góp ý
+🔁 | Lặp | Tới khi hết góp ý hoặc đủ số lần
+</code></pre>
+<p>Ví dụ của chương là tìm số nguyên tố: từ cách thử chia lên cách sàng, nhanh hơn hẳn. Đổi lại, mỗi vòng tốn thêm <strong>ít nhất 2 lần gọi</strong>.</p>
+<pre><code class="language-manhinh">= Số lần gọi model cho cùng một việc (ước lượng)
+~ Hỏi thẳng | 10 | 1
+~ Plan-and-Solve, 4 bước | 45 | 5
+~ ReAct, 5 vòng | 45 | 5
+~ Reflection, 3 vòng | 65 | 7
+</code></pre>
+<h2>Chỗ cần sửa khi chạy code trong sách</h2>
+<p>Bản được đọc có vài lỗi nhỏ: thiếu <code>import re</code> và <code>import os</code>, prompt ReAct thừa một dấu nháy ngược, điều kiện dừng của Reflection so chuỗi quá cứng nên model viết khác đi một chút là không dừng. Repo cập nhật thường xuyên, có thể đã sửa.</p>
+<h2>Áp dụng tuần 7</h2>
+<p>Viết ReAct khoảng 100 dòng cho app lịch bằng tool use của API. In ra mọi bước. Cho hỏi 10 câu, đếm số bước trung bình và số lần đi vòng.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>Luôn có <code>max_steps</code>. Không có là có ngày agent chạy cả đêm.</li>
+<li>Khi agent sai, in <strong>toàn bộ prompt</strong> gửi đi rồi đọc như thể bạn là model.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>&quot;Tìm vé rẻ nhất rồi đặt&quot; dùng kiểu nào?</li>
+<li>Có 100 công cụ, nhét hết vào prompt thì hỏng ở đâu?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Observation</td>
+<td>Kết quả công cụ trả về</td>
+</tr>
+<tr>
+<td>Regex</td>
+<td>Mẫu để tìm chữ trong chuỗi</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

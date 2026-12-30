@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai-agents-from-zero, bài 17: gọi tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>ai-agents-from-zero, bài 17: gọi tool</h1>
+<p class="meta">didilili (GitHub) · Bản dịch tiếng Anh, đọc khoảng 40 phút</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://github.com/didilili/ai-agents-from-zero/blob/main/translations/en/17-Tools%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8.md">Mở bản gốc ↗</a></p>
+<p>Ghi chú cho bài gọi công cụ bằng LangChain, có so với cách gọi thẳng API.</p>
+<blockquote>
+<p>Đọc bản tiếng Anh trong repo, bỏ qua code nhúng.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Model <strong>quyết định</strong> gọi gì với tham số nào. Chương trình <strong>thực thi</strong>. Mọi kiểm soát (quyền, kiểm tra, ghi log) nằm ở phía bạn.</p>
+<pre><code class="language-luong">❓ | Người dùng | &quot;Hà Nội trời thế nào?&quot;
+🧠 | Model | Trả về `tool_calls`
+🔧 | Code của bạn | Gọi API thời tiết
+📥 | ToolMessage | Đưa kết quả lại
+💬 | Model | Viết câu trả lời
+</code></pre>
+<h2>Khai báo công cụ</h2>
+<pre><code class="language-python">from langchain_core.tools import tool
+from pydantic import BaseModel, Field
+
+class ThoiTiet(BaseModel):
+    thanh_pho: str = Field(description=&quot;Tên tiếng Anh, ví dụ Hanoi&quot;)
+
+@tool(args_schema=ThoiTiet)
+def xem_thoi_tiet(thanh_pho: str) -&gt; str:
+    &quot;&quot;&quot;Xem thời tiết hiện tại của một thành phố.
+    Không dùng cho dự báo ngày mai.&quot;&quot;&quot;
+    ...
+
+model_co_tool = model.bind_tools([xem_thoi_tiet])
+</code></pre>
+<p><code>bind_tools</code> <strong>không chạy</strong> công cụ. Nó chỉ báo cho model biết có công cụ này.</p>
+<pre><code class="language-sosanh">Gọi thẳng Messages API | LangChain
+Tự viết JSON Schema | Lấy từ kiểu dữ liệu và docstring
+Tự viết vòng lặp | Có agent dựng sẵn
+Thấy rõ mọi thứ gửi đi | Bị che bớt, khó dò lỗi hơn
+Gắn với một nhà cung cấp | Đổi model dễ hơn
+</code></pre>
+<h2>Ba thứ hay lẫn</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Tên</th>
+<th>Là gì</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AIMessage.tool_calls</code></td>
+<td><strong>Yêu cầu</strong> của model</td>
+</tr>
+<tr>
+<td>Kết quả hàm</td>
+<td>Dữ liệu thật sau khi chạy</td>
+</tr>
+<tr>
+<td><code>ToolMessage</code></td>
+<td><strong>Biên lai</strong> gửi lại, có <code>tool_call_id</code> để khớp với yêu cầu</td>
+</tr>
+</tbody></table></div>
+<h2>Vì sao dùng Pydantic</h2>
+<p>Giống DTO và <code>@Valid</code> trong Spring: kiểu rõ, sai thì báo ngay, đọc như tài liệu.</p>
+<h2>Nguyên tắc cho dự án thật</h2>
+<pre><code class="language-the">1️⃣ | Một việc | Mỗi công cụ làm một chuyện rõ ràng
+📦 | Đầu ra ổn định | Đừng lúc trả chuỗi, lúc trả object
+🔂 | Gọi lại không sao | Tách việc đọc và việc ghi
+⏱️ | Có giới hạn | Timeout, số lần thử, tần suất
+🔐 | Phân quyền | Xoá, trả tiền, gửi tin phải xác nhận
+📝 | Ghi log | Tham số, thời gian, lỗi
+</code></pre>
+<p>Cách chia lớp quen với dân Java:</p>
+<pre><code class="language-luong">🎛️ | tools | Vỏ mỏng cho model nhìn
+⚙️ | service | Nghiệp vụ thật
+🔌 | client | Gọi hệ thống ngoài
+</code></pre>
+<p>Nhờ vậy đổi model hay đổi framework không phải sửa nghiệp vụ.</p>
+<h2>Khi nào không cần công cụ</h2>
+<p>Hỏi khái niệm, tóm tắt đoạn văn đã có, viết lại câu. Chỉ thêm công cụ khi cần <strong>dữ liệu mới</strong>, <strong>hệ thống ngoài</strong>, <strong>tính chính xác</strong> hoặc <strong>hành động thật</strong>.</p>
+<h2>Áp dụng tuần 7</h2>
+<p>Viết cùng một công cụ <code>tim_su_kien</code> hai lần: gọi thẳng API và bằng LangChain. So số dòng code, và so xem khi lỗi thì bên nào dễ tìm hơn.</p>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li><code>bind_tools</code> có chạy hàm không?</li>
+<li>Thiếu <code>tool_call_id</code> khi model gọi 2 công cụ thì sao?</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Decorator</td>
+<td>Dòng <code>@…</code> trên hàm, giống annotation trong Java</td>
+</tr>
+<tr>
+<td>Docstring</td>
+<td>Đoạn mô tả ngay dưới tên hàm</td>
+</tr>
+<tr>
+<td>Idempotent</td>
+<td>Gọi nhiều lần kết quả vẫn như gọi một lần</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

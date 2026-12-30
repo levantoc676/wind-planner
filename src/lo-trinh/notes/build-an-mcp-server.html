@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build an MCP server</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#2b303b,#e8eaf0);--mut:light-dark(#636a79,#a5abba);--line:light-dark(#2f5fc4,#9db8f5);--hair:light-dark(#dfe3ea,#333845);--main:light-dark(#ffe9a8,#57491f);--sub:light-dark(#fff8e3,#2b2719);--card:light-dark(#f7f8fb,#1b1e26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:32px 18px 72px}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0 0 12px}h2{margin:40px 0 10px;font-size:24px;line-height:1.25}h3{margin:28px 0 6px;font-size:18px}
+a{color:var(--line);text-underline-offset:3px}li{margin:5px 0}
+.meta{color:var(--mut);font-size:15px;margin:0 0 20px}.play{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--main);color:var(--ink);font-weight:500;text-decoration:none}
+code{background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--card);padding:16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}pre code{padding:0;overflow-wrap:normal}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--hair)}th{background:var(--sub);font-weight:500}
+blockquote{margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--sub)}blockquote p{margin:0}
+main{--text:var(--ink);--muted:var(--mut);--chip:var(--sub);--accent:var(--line)}main .hinh{--line:var(--hair)}
+</style>
+</head>
+<body>
+<main class="body">
+<h1>Build an MCP server</h1>
+<p class="meta">Claude Academy · 13 bài, khoảng 2,5 giờ</p>
+<p><a class="play" target="_blank" rel="noopener" href="https://academy.claude.com/courses/build-an-mcp-server">Mở khóa học ↗</a></p>
+<p>Ghi chú cho khoá làm MCP server từ đầu tới lúc người khác dùng được.</p>
+<blockquote>
+<p>Đã đọc: trang khoá, bài chọn cách nối, bài đăng nhập, và phần đầu các bài tool, resource, prompt, HTTP. Ví dụ app lịch là viết thêm.</p>
+</blockquote>
+<h2>Tóm tắt</h2>
+<p>Khoá theo chân một công ty giả định làm server đặt phòng họp. Bài học lớn nhất: <strong>thiết kế công cụ theo việc người ta nhờ, không theo API đang có</strong>.</p>
+<pre><code class="language-lotrinh">Bài 1–4 | Server đầu tiên | Có cần MCP không, viết, thử, gắn vào Claude Code
+Bài 5–6 | Viết chữ cho Claude đọc | Mô tả và thông báo lỗi
+Bài 7–9 | Resource và prompt | Thứ người dùng tự chọn
+Bài 10–13 | Cho người khác dùng | URL, đăng nhập, giữ trạng thái, việc chạy lâu
+</code></pre>
+<h2>Bài 1: có cần MCP không?</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Ai dùng</th>
+<th>Chọn</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Người dùng app Claude trên web, điện thoại</td>
+<td><strong>MCP server có URL</strong></td>
+</tr>
+<tr>
+<td>Chỉ lập trình viên dùng Claude Code, đã có sẵn lệnh CLI</td>
+<td><strong>CLI</strong></td>
+</tr>
+<tr>
+<td>Chỉ một app của bạn gọi Claude API</td>
+<td><strong>Gọi API trực tiếp</strong></td>
+</tr>
+<tr>
+<td>Nhiều kiểu cùng lúc</td>
+<td>MCP server có URL</td>
+</tr>
+</tbody></table></div>
+<h2>Bài 2: một việc, một công cụ</h2>
+<pre><code class="language-sosanh">= Người dùng nói: &quot;Tìm phòng cho 6 người lúc 14h rồi đặt&quot;
+Bê nguyên API | Theo việc cần làm
+`get_rooms`, `get_room_detail`, `get_bookings`, `check_conflict`, `post_booking` | `find_available_rooms`, `book_room`
+Claude phải gọi 5 lần, dễ sót | 2 lần
+Trả về mọi trường | Chỉ trả tên phòng, sức chứa, giờ trống
+</code></pre>
+<ul>
+<li><strong>Tách đọc và ghi.</strong> Người dùng cho tìm thoải mái mà vẫn được hỏi trước khi đặt.</li>
+<li>Trả về ít trường thôi, vì mọi thứ đều chiếm bộ nhớ của Claude.</li>
+</ul>
+<h2>Bài 5–6: mô tả và lỗi</h2>
+<p>Thông báo lỗi là <strong>chỉ dẫn cho bước tiếp theo</strong>.</p>
+<pre><code class="language-sosanh">Lỗi vô ích | Lỗi giúp Claude tự sửa
+&quot;400 Bad Request&quot; | &quot;Ngày phải dạng YYYY-MM-DD, nhận được 31/12&quot;
+&quot;Conflict&quot; | &quot;Phòng A đã có người 14h–15h. Gọi find_available_rooms để tìm phòng khác&quot;
+</code></pre>
+<h2>Bài 7–9: tool, resource hay prompt</h2>
+<pre><code class="language-luong">❓ | Ai quyết định dùng? | Bắt đầu từ câu này
+🧠 | Claude | → tool
+📎 | Người, muốn đính kèm dữ liệu | → resource, gõ `@`
+💬 | Người, hay gửi lại một câu | → prompt
+</code></pre>
+<h2>Bài 10–11: đưa lên mạng</h2>
+<p>App Claude nối tới server <strong>từ máy của Anthropic</strong>, không phải từ máy bạn. Nên cần URL HTTPS công khai, server trong mạng nội bộ sẽ không nối được.</p>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Đăng nhập</th>
+<th>Biết là ai?</th>
+<th>Dùng khi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Không có</td>
+<td>Không</td>
+<td>Chỉ đọc dữ liệu công khai, chạy rẻ</td>
+</tr>
+<tr>
+<td>API key</td>
+<td>Không, cả nhóm chung một key</td>
+<td>Chỉ cần chặn người ngoài</td>
+</tr>
+<tr>
+<td>OAuth</td>
+<td><strong>Có</strong></td>
+<td>Công cụ hành động thay từng người</td>
+</tr>
+</tbody></table></div>
+<p>Chọn trước khi cho người khác thêm URL, vì đổi sau phải gỡ ra và thêm lại.</p>
+<h2>Bài 12–13: hai chuyện hay gặp</h2>
+<ul>
+<li><strong>Chuyển dữ liệu giữa hai công cụ:</strong> trả về một <em>mã</em> (handle) để lần gọi sau đưa lại, đừng bắt Claude chép cả khối dữ liệu.</li>
+<li><strong>Việc chạy lâu:</strong> báo tiến độ đều, nếu không phía gọi tưởng đã treo và ngắt.</li>
+</ul>
+<h2>Áp dụng: MCP cho app lịch</h2>
+<pre><code class="language-manhinh">= Thiết kế đề xuất
+# Tool đọc
+- tim_su_kien | theo khoảng ngày
+- tim_gio_trong | theo thời lượng
+# Tool ghi, cần xác nhận
+- luu_su_kien | tạo hoặc sửa
+- xoa_su_kien | theo mã
+# Resource
+- lich://tuan-nay
+# Prompt
+- Tổng kết tuần
+</code></pre>
+<p>API Spring Boot giữ nguyên, server MCP chỉ là lớp mỏng gọi vào.</p>
+<h2>Cẩn thận</h2>
+<ul>
+<li>URL không có đăng nhập là ai biết cũng gọi được.</li>
+<li>Token OAuth chỉ cho biết <em>là ai</em>. <em>Được làm gì</em> thì server của bạn phải tự kiểm tra.</li>
+</ul>
+<h2>Tự kiểm tra</h2>
+<ol>
+<li>App lịch chỉ mình bạn dùng trong Claude Code thì cần HTTP không?</li>
+<li>Viết lại lỗi &quot;Event not found&quot; cho hữu ích.</li>
+</ol>
+<h2>Thuật ngữ</h2>
+<div class="tb"><table>
+<thead>
+<tr>
+<th>Từ</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Streamable HTTP</td>
+<td>Cách MCP chạy qua mạng</td>
+</tr>
+<tr>
+<td>OAuth</td>
+<td>Chuẩn đăng nhập bằng tài khoản có sẵn</td>
+</tr>
+<tr>
+<td>Handle</td>
+<td>Mã ngắn trỏ tới dữ liệu server đang giữ</td>
+</tr>
+</tbody></table></div>
+</main>
+<script src="../../y-tuong/hinh.js"></script>
+<script>window.HINH && window.HINH.ve(document.querySelector("main"))</script>
+</body>
+</html>

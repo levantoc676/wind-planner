@@ -6,6 +6,14 @@ Dùng để trả lời các câu hỏi như: *API chịu được bao nhiêu re
 
 ---
 
+```luong
+= k6 làm gì
+📝 | Script | "Một người dùng làm gì"
+👥 | Nhân lên | 10, 100, 1.000 người ảo
+🎯 | Bắn vào API | Của chính bạn
+📊 | Đo | Nhanh chậm, lỗi bao nhiêu
+```
+
 ## Phần 1 – Setup
 
 ### Cài đặt
@@ -86,6 +94,15 @@ k6 run script.js
 - Nếu một **threshold** không đạt, k6 kết thúc với **exit code khác 0**, nên pipeline CI/CD tự báo đỏ.
 - Bản tóm tắt mặc định ở dạng gọn. Muốn xem đầy đủ thì chạy `k6 run --summary-mode=full script.js`.
 
+```manhinh
+= Đọc p95 thế nào: 100 request xếp từ nhanh đến chậm
+~ Nhanh nhất | 8 | 40 ms
+~ Trung bình | 24 | 120 ms
+~ p95: 95 request nhanh hơn mức này | 60 | 300 ms
+~ 1 request chậm nhất | 100 | 2.400 ms
+! Trung bình 120 ms nghe rất ổn, nhưng cứ 20 người thì có 1 người chờ trên 300 ms
+```
+
 ### 3. Các kiểu test – dùng `stages`
 
 ```javascript
@@ -105,6 +122,15 @@ export const options = {
 | **Stress** | Tìm ngưỡng chịu đựng | Tăng dần vượt mức dự kiến |
 | **Spike** | Tải tăng đột ngột (mở bán vé Tết!) | Từ 0 lên rất cao trong vài giây |
 | **Soak** | Chạy lâu có rò bộ nhớ không | Tải vừa, giữ vài giờ |
+
+```lotrinh
+= Nên chạy theo thứ tự này
+Smoke | 1–2 người | Script đúng chưa
+Load | Mức hằng ngày | Có đạt ngưỡng không
+Stress | Tăng dần tới khi gãy | Gãy ở đâu, gãy thế nào
+Spike | Vọt lên trong vài giây | Lúc mở bán vé Tết
+Soak | Giữ vài giờ | Có rò bộ nhớ không
+```
 
 ### 4. Test API thật: đăng nhập, gửi JSON, dùng token
 

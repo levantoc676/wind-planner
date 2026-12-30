@@ -189,3 +189,7 @@ wind-planner/
 ├─ .github/workflows/   # build và phát hành
 └─ package.json
 ```
+
+## Ghi chú Lộ trình AIE
+
+Mỗi ghi chú có hai file cùng tên trong `src/lo-trinh/notes/`: `.md` để sửa, `.html` để hiện trên web. Sửa `.md` xong chạy `node scripts/ghi-chu.js ten-file` để dựng lại `.html`. Hình minh hoạ viết như trong `src/y-tuong/HINH.md`. Ghi chú mới thì thêm tên file vào phần tử thứ 5 của tài liệu đó trong `R` ở `src/lo-trinh/trang.html`. Đầu mỗi ghi chú phải nói rõ đã đọc phần nào của nguồn.
