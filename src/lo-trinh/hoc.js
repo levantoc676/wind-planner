@@ -32,6 +32,7 @@ window.Hoc = ctx => {
   "use strict";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const chu = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+  const to = window.TO_MAU;
   const doc = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const luu = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bộ nhớ bị chặn */ } };
   const ngay = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -85,12 +86,14 @@ window.Hoc = ctx => {
   function veChay(pre, s, id, n) {
     const o = window.HOC_CHAY(s), k = cua(id), e = document.createElement("div"); e.className = "h-chay";
     e.innerHTML = `<div class="h-cd"><b>${o.kiem ? "Bài tập" : "Chạy thử"}</b><span>${o.kiem && k.xong[n] ? "✓ Đã đúng" : "Sửa được code"}</span></div>
-<textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code Python"></textarea>
+<div class="h-ed"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code Python"></textarea></div>
 <div class="h-nt"><button class="chinh" data-a="chay">▶ Chạy</button>${o.goi ? '<button data-a="goi">Gợi ý</button>' : ""}${o.dap ? '<button data-a="dap">Xem đáp án</button>' : ""}<button data-a="lai">Viết lại từ đầu</button></div>
 <div class="h-gy" hidden></div><div class="h-kq" aria-live="polite" hidden></div>`;
     pre.replaceWith(e);
     const t = e.querySelector("textarea"), kq = e.querySelector(".h-kq"), g = e.querySelector(".h-gy"), nut = e.querySelector(".chinh");
-    const cao = () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 4 + "px"; };
+    const nen = e.querySelector(".h-ed pre"), cuon = () => { nen.scrollLeft = t.scrollLeft; nen.scrollTop = t.scrollTop; };
+    const cao = () => { nen.innerHTML = to(t.value) + "\n "; t.style.height = "auto"; t.style.height = t.scrollHeight + 4 + "px"; cuon(); };
+    t.addEventListener("scroll", cuon);
     t.value = k.code[n] ?? o.code; setTimeout(cao); t.addEventListener("input", () => { k.code[n] = t.value; giu(); cao(); });
     t.addEventListener("keydown", v => {
       if (v.key === "Enter" && (v.ctrlKey || v.metaKey)) { v.preventDefault(); nut.click(); }
@@ -100,7 +103,7 @@ window.Hoc = ctx => {
     e.addEventListener("click", async v => {
       const a = v.target.dataset.a; if (!a) return;
       if (a === "goi") { g.hidden = !g.hidden; g.innerHTML = chu(o.goi); }
-      if (a === "dap") { g.hidden = false; g.innerHTML = `<pre><code>${esc(o.dap)}</code></pre><button data-a="chep">Đưa vào ô code</button>`; }
+      if (a === "dap") { g.hidden = false; g.innerHTML = `<pre><code>${to(o.dap)}</code></pre><button data-a="chep">Đưa vào ô code</button>`; }
       if (a === "chep") { t.value = k.code[n] = o.dap; giu(); cao(); g.hidden = true; }
       if (a === "lai") { t.value = o.code; delete k.code[n]; giu(); cao(); kq.hidden = true; }
       if (a !== "chay") return;
@@ -194,7 +197,8 @@ window.Hoc = ctx => {
     el.querySelectorAll("pre>code[class^=language-]").forEach(x => {
       const l = x.className.slice(9), s = x.textContent.replace(/\n$/, ""), p = x.parentElement;
       if (l === "chay") veChay(p, s, id, b.chay[c++]);
-      if (l === "javapy") { const [a, z] = s.split("\n---\n"), e = document.createElement("div"); e.className = "h-jp"; e.innerHTML = `<div><b>Java</b><pre><code>${esc(a)}</code></pre></div><div><b>Python</b><pre><code>${esc(z)}</code></pre></div>`; p.replaceWith(e); }
+      if (l === "python") x.innerHTML = to(s);
+      if (l === "javapy") { const [a, z] = s.split("\n---\n"), e = document.createElement("div"); e.className = "h-jp"; e.innerHTML = `<div><b>Java</b><pre><code>${to(a, "java")}</code></pre></div><div><b>Python</b><pre><code>${to(z)}</code></pre></div>`; p.replaceWith(e); }
       if (l === "mophong") { const e = document.createElement("div"), [k, ...t] = s.split("\n"); e.className = "h-mp"; e.innerHTML = `<p class="h-mt"><b>Thử ngay</b> ${chu(t.join(" "))}</p><div></div>`; p.replaceWith(e); MP[k](e.lastChild); }
       if (l === "tuluan") { const [q, m] = s.split("\n---\n"), e = document.createElement("div"), k = cua(id); e.className = "h-hoi"; e.innerHTML = `<p class="h-ch">${chu(q)}</p><textarea rows="5" aria-label="Câu trả lời của bạn" placeholder="Viết bằng lời của bạn"></textarea><div class="h-nt"><button data-a="c">Chép để nhờ Claude chấm</button><button data-a="m">Xem bài mẫu</button></div><div class="h-vi" aria-live="polite"></div>`; p.replaceWith(e);
         const t = e.querySelector("textarea"), v = e.querySelector(".h-vi"); t.value = k.viet || ""; t.oninput = () => { k.viet = t.value; giu(); };
@@ -280,8 +284,11 @@ window.Hoc = ctx => {
 #hoc .h-lua .dung{border-color:var(--line);background:var(--ok);font-weight:600}#hoc .h-lua .sai{border-color:#c0392b;opacity:1}
 #hoc p.dung{color:var(--line)}#hoc p.sai{color:light-dark(#a8172c,#ff9d98)}.nho,.h-chay .nho{font-size:14px;color:var(--mut)}
 .h-cd{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}.h-cd span{font-size:14px;color:var(--mut)}
-#hoc textarea{display:block;width:100%;padding:12px 14px;border:1.5px solid var(--hair);border-radius:12px;background:var(--bg);color:var(--ink);font:16px/1.55 inherit;resize:vertical}.h-chay textarea{font:15px/1.55 ui-monospace,Consolas,monospace!important;white-space:pre;overflow-x:auto;overflow-y:hidden;tab-size:4}
-@media(max-width:680px){.h-chay textarea{font-size:16px!important}.h-than{padding-inline:16px}.h-hoi,.h-chay,.h-mp,.h-diem{padding:14px}}
+#hoc textarea{display:block;width:100%;padding:12px 14px;border:1.5px solid var(--hair);border-radius:12px;background:var(--bg);color:var(--ink);font:16px/1.55 inherit;resize:vertical}.h-ed{position:relative;border-radius:12px;background:var(--bg)}#hoc .h-ed textarea,#hoc .h-ed pre{margin:0;padding:12px 14px;border:1.5px solid var(--hair);border-radius:12px;font:15px/1.55 ui-monospace,Consolas,monospace;letter-spacing:0;white-space:pre;tab-size:4}
+#hoc .h-ed textarea{position:relative;overflow-x:auto;overflow-y:hidden;resize:none;background:transparent;color:transparent;caret-color:var(--ink)}#hoc .h-ed textarea::selection{background:light-dark(#9ccfa580,#5a9a6580)}
+#hoc .h-ed pre{position:absolute;inset:0;overflow:hidden;border-color:transparent;background:none;color:var(--ink);pointer-events:none}
+.m-ct{color:light-dark(#5f6f63,#9db09f)}.m-ch{color:light-dark(#9a4a00,#ffbe7d)}.m-so{color:light-dark(#1b5fa8,#8fc3ff)}.m-tk{color:light-dark(#8a2a8f,#e6a5ea)}.m-ha{color:light-dark(#12695f,#7fd8c9)}
+@media(max-width:680px){#hoc .h-ed textarea,#hoc .h-ed pre{font-size:16px}.h-than{padding-inline:16px}.h-hoi,.h-chay,.h-mp,.h-diem{padding:14px}}
 .h-nt,.h-chonj{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.h-chonj{margin:0 0 12px}#hoc .h-chonj [aria-pressed=true]{background:var(--ok);border-color:var(--line);font-weight:600}
 .h-gy{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--ok)}.h-kq{margin-top:12px}.h-kq pre{margin:0;padding:12px 14px;border-radius:12px;background:light-dark(#22302a,#0d120e)!important;color:#e6f0e4;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,Consolas,monospace}
 .h-jp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.h-jp>div{min-width:0}.h-jp pre{margin:4px 0 0}@media(max-width:760px){.h-jp{grid-template-columns:1fr}}
