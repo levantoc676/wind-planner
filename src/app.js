@@ -180,20 +180,49 @@
   let renderedView = null;
   // Mở một màn hình con, ghi nhớ trạng thái hiện tại để quay lại
   function goTo(view) {
-    UI.history.push({ view: UI.view, month: UI.month });
-    UI.view = view; render();
+    ghiUrl(true);
+    UI.history = [...UI.history, { view: UI.view, month: UI.month }];
+    UI.view = view; ghiUrl(); render();
   }
   // Chuyển màn hình từ thanh bên / phím tắt: không có lịch sử quay lại
   function switchView(view) {
-    UI.history = []; UI.view = view;
+    const cu = UI.view; if (cu !== view) ghiUrl(true);
+    UI.history = []; UI.view = view; if (cu !== view) ghiUrl();
     // Vào Kế hoạch từ thanh bên / phím tắt: luôn về tháng này và cuộn tới hôm nay
     if (view === "plan") { const d = new Date(); UI.month = new Date(d.getFullYear(), d.getMonth(), 1); UI.focusToday = true; }
     render();
   }
   function goBack() {
-    const h = UI.history.pop(); if (!h) return;
-    Object.assign(UI, h); render();
+    if (UI.history.length) history.back(); // moUrl lo phần còn lại
   }
+
+  // ---------- Mỗi mục một địa chỉ: /app/#/y-tuong/telegram/bot-nhac-viec ----------
+  const DUONG = { home: ["hom-nay", "Hôm nay"], plan: ["planner", "Planner"], news: ["tin-tuc", "Tin tức"], ideas: ["y-tuong", "Ý tưởng"], hub: ["hoc-tap", "Học tập"], java: ["phong-van-java", "Phỏng vấn Java"], sd: ["system-design", "System Design"], road: ["lo-trinh-aie", "Lộ trình AIE"],
+    study: ["mon-hoc", "Môn học"], notes: ["ghi-chu", "Ghi chú"], habits: ["thoi-quen", "Thói quen"], focus: ["tap-trung", "Tập trung"], money: ["chi-tieu", "Chi tiêu"], accounts: ["tai-khoan", "Tài khoản"], archive: ["luu-tru", "Lưu trữ"], settings: ["cai-dat", "Cài đặt"] };
+  // Thêm một bước vào lịch sử trình duyệt; sua = true thì chỉ sửa bước đang đứng
+  function ghiUrl(sua) {
+    const con = Gop.hashCon(UI.view).slice(1), url = "#/" + DUONG[UI.view][0] + (con ? "/" + con : "");
+    try { history[sua ? "replaceState" : "pushState"]({ month: +UI.month, sau: UI.history.map(h => ({ view: h.view, month: +h.month })) }, "", url); } catch (e) { /* bỏ qua */ }
+    if (!Focus.running) document.title = DUONG[UI.view][1] + " · Wind"; // đang đếm giờ thì tiêu đề là đồng hồ
+  }
+  // Đọc địa chỉ. Trả về false nếu địa chỉ không chỉ tới mục nào
+  function docUrl() {
+    const m = location.hash.match(/^#\/([a-z-]+)(?:\/(.*))?$/), v = m && Object.keys(DUONG).find(k => DUONG[k][0] === m[1]);
+    if (!v) return false;
+    UI.view = v; Gop.moTai(v, m[2] ? "#" + m[2] : "");
+    return true;
+  }
+  // Bấm Quay lại / Tiến tới của trình duyệt, hoặc tự sửa địa chỉ
+  function moUrl() {
+    if (!S) return;
+    const st = history.state;
+    if (!docUrl()) return ghiUrl(true);
+    if (st && st.month) UI.month = new Date(st.month);
+    UI.history = ((st && st.sau) || []).map(h => ({ view: h.view, month: new Date(h.month) }));
+    if ($("#modalRoot").children.length) closeModal();
+    closeUserMenu(); render(); ghiUrl(true);
+  }
+  window.addEventListener("popstate", moUrl);
   const backBtn = () => UI.history.length ? `<button class="icon-btn back-btn" data-act="back" title="Quay lại (Alt+←)">${I.back}</button>` : "";
 
   // ---------- Logic công việc ----------
@@ -381,7 +410,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
   // ---------- Web gộp: Hôm nay, Tin tức và khung các trang con (gop.js) ----------
   const banGo = () => $("#modalRoot").children.length || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   const Gop = window.WindGop({
-    main, esc, today, vnDate, switchView, save, render, toast, isTauri, state: () => S, view: () => UI.view, veLai: () => { if (S && !banGo()) render(); },
+    main, esc, today, vnDate, switchView, save, render, toast, isTauri, state: () => S, view: () => UI.view, suaUrl: () => ghiUrl(true), veLai: () => { if (S && !banGo()) render(); },
     icon: v => (document.querySelector(`.sidebar [data-view="${v}"] svg`) || { outerHTML: "" }).outerHTML,
     ivDir: () => ivDir(), get prog() { return IV.prog; },
     // Việc hôm nay theo giờ: buổi học và việc trong Planner (buổi học đã nối với việc thì chỉ hiện một lần)
@@ -3408,6 +3437,7 @@ S.google.deleted = S.google.deleted.filter(d => d.taskId !== t.id); dirty(t); },
     Core.pruneRemoved(S);
     reconcileStudy();
     restoreUIState();
+    docUrl(); ghiUrl(true);
     await moveTasksToEvents();
     const cleaned = cleanSamples();
     if (cleaned) setTimeout(() => toast("Đã dọn việc mẫu", `${cleaned} việc mẫu đã được xoá (cả bản trên Google Calendar)`), 800);

@@ -13,7 +13,18 @@ window.WindGop = ctx => {
   // ---------- Khung chứa ba trang con ----------
   // Tên file là trang.html (không phải index.html) để đường dẫn tương đối vẫn đúng khi Vercel bỏ đuôi .html
   const KHUNG = { java: ["Phỏng vấn Java", "phong-van/trang.html"], sd: ["System Design", "system-design/trang.html"], road: ["Lộ trình AIE", "lo-trinh/trang.html"], ideas: ["Ý tưởng", "y-tuong/trang.html"] };
-  const khung = {};
+  const khung = {}, muon = {}; // muon: chỗ cần mở trong trang con ở lần hiện tới ("#telegram/bot-nhac-viec")
+  // Phần "#..." đang mở trong trang con. null: trang con chưa tải xong hoặc đang ở file khác
+  function hashCon(k) {
+    try { const l = khung[k].contentWindow.location; return l.pathname.replace(/\.html$/, "").endsWith(KHUNG[k][1].replace(/\.html$/, "")) ? l.hash : null; } catch (e) { return null; }
+  }
+  // Trang con tự đổi chỗ (bấm link, sang bước khác, Quay lại): ghi vào địa chỉ của trang ngoài
+  function theoDoiCon(k, f) {
+    const w = f.contentWindow, bao = () => { if (ctx.view() === k) ctx.suaUrl(); };
+    w.addEventListener("hashchange", bao);
+    for (const h of ["pushState", "replaceState"]) { const goc = w.history[h].bind(w.history); w.history[h] = (...a) => { goc(...a); bao(); }; }
+    bao();
+  }
   function moKhung(k, hash) {
     let f = khung[k];
     if (!f) {
@@ -21,9 +32,13 @@ window.WindGop = ctx => {
       f.className = "khung"; f.title = KHUNG[k][0]; f.hidden = true;
       f.allow = "microphone; clipboard-write; screen-wake-lock";
       f.src = KHUNG[k][1] + (hash || "");
-      f.addEventListener("load", () => { mauKhung(f); if (k === "java") javaDoi(); });
+      f.addEventListener("load", () => { try { theoDoiCon(k, f); } catch (e) { /* mở bằng file:// */ } mauKhung(f); if (k === "java") javaDoi(); });
       main.after(f);
-    } else if (hash) try { f.contentWindow.location.hash = hash; } catch (e) { /* chưa tải xong */ }
+    } else if (hash != null) {
+      // replace: không thêm bước vào lịch sử, vì trang ngoài đã thêm rồi
+      const nay = hashCon(k);
+      if (nay == null) f.src = KHUNG[k][1] + hash; else if (nay !== hash) { const l = f.contentWindow.location; l.replace(l.href.split("#")[0] + (hash || "#")); } // địa chỉ đầy đủ, vì "#..." sẽ tính theo trang ngoài
+    }
     return f;
   }
   function mauKhung(f) {
@@ -36,7 +51,7 @@ window.WindGop = ctx => {
   }
   function hien(view) {
     const la = !!KHUNG[view];
-    if (la) { const f = moKhung(view); if (view === "java" && !doc("wind-java", 0)) ghi("wind-java", 1); mauKhung(f); }
+    if (la) { const f = moKhung(view, muon[view]); delete muon[view]; if (view === "java" && !doc("wind-java", 0)) ghi("wind-java", 1); mauKhung(f); }
     Object.entries(khung).forEach(([k, f]) => { f.hidden = k !== view; });
     main.hidden = la;
     return la;
@@ -114,7 +129,7 @@ window.WindGop = ctx => {
       if (i >= 0) l.splice(i, 1); else { const t = Object.values(Tin.ngay).flat().find(t => t.link === el.dataset.id); if (t) l.unshift(t); }
       ghi("wind-tin-luu", l); render();
     },
-    moTrang: el => { const [v, h] = el.dataset.id.split("|"); switchView(v); if (h && KHUNG[v]) moKhung(v, h); },
+    moTrang: el => { const [v, h] = el.dataset.id.split("|"); if (h && KHUNG[v]) muon[v] = h; switchView(v); },
     homTick: el => ctx.tickViec(el.dataset.id),
     homTin: () => { ghi("wind-tin-doc", daDoc() ? "" : moiNhat()); dauMoi(); render(); },
   };
@@ -160,5 +175,5 @@ window.WindGop = ctx => {
     // Đã từng mở Phỏng vấn Java: tải ngầm để lịch hôm nay có sẵn
     if (doc("wind-java", 0)) setTimeout(() => moKhung("java"), 600);
   }
-  return { home, news, hub, hien, act, javaDoi, batDau, laKhung: v => !!KHUNG[v], doiMau: () => Object.values(khung).forEach(mauKhung) };
+  return { home, news, hub, hien, act, javaDoi, batDau, laKhung: v => !!KHUNG[v], moTai: (v, h) => { if (KHUNG[v]) muon[v] = h; }, hashCon: v => KHUNG[v] ? muon[v] ?? hashCon(v) ?? "" : "", doiMau: () => Object.values(khung).forEach(mauKhung) };
 };

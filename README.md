@@ -33,7 +33,9 @@ Một app cho cả kế hoạch, lịch, to-do, ghi chú, thói quen, học tậ
 
 Nhập giờ: gõ số rồi Tab hoặc Enter (`9` = 09:00, `930` = 09:30, `15h30`, `3h chiều`, `0` = 00:00), phím ↑ ↓ chỉnh 15 phút. Ở ô thêm nhanh có thể gõ luôn `15h họp nhóm` hoặc `9h-11h học Java`.
 
-Phím tắt: `N` thêm việc · `Ctrl+K` thêm nhanh · `1`–`6` chuyển trang · `Esc` đóng hộp thoại.
+Phím tắt: `N` thêm việc · `Ctrl+K` thêm nhanh · `1`–`9` chuyển trang · `Esc` đóng hộp thoại.
+
+Mỗi mục có địa chỉ riêng, ví dụ `/app/#/planner`, `/app/#/y-tuong/telegram/bot-nhac-viec`. Nút Quay lại của trình duyệt về đúng chỗ trước đó. Bảng tên địa chỉ: `DUONG` trong `src/app.js`.
 
 ## Chạy nhanh
 
