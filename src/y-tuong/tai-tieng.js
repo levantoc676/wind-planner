@@ -86,7 +86,7 @@ const TAI_TIENG = (() => {
       <label class="tt-file">Hoặc chọn file có sẵn trên máy <input type="file" accept="audio/*,video/*"></label>
       <p class="tt-bao" role="status" aria-live="polite"></p><div class="tt-kq" hidden></div>`;
     const bao = e.querySelector(".tt-bao"), kq = e.querySelector(".tt-kq"), f = e.querySelector("form"), nut = f.querySelector("button");
-    let kenh, db, ds = [], ten = "", loa, nguon, ctx;
+    let kenh, db, ds = [], ten = "", loa, nguon, ctx, ban = {}, tho;
     const noi = (t, loi) => { bao.textContent = t; bao.classList.toggle("loi", !!loi); };
 
     async function mo(blob, tenGoc, laMp3) {
@@ -96,19 +96,49 @@ const TAI_TIENG = (() => {
       catch { return noi("Trình duyệt không đọc được tiếng trong file này. Thử file MP3 hoặc MP4 khác.", true); }
       if (b.duration > 900) return noi("File dài quá 15 phút, hãy cắt ngắn trước.", true);
       kenh = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i));
-      ten = tenFile(tenGoc); db = doTo(kenh);
+      ten = tenFile(tenGoc); ban = { goc: { kenh, blob, laMp3 } }; tho?.terminate(); tho = null; noi("");
+      hien("goc");
+    }
+    const TEN_BAN = { goc: "Bản gốc", sfx: "Chỉ hiệu ứng", nhac: "Nhạc", noi: "Giọng nói" };
+
+    /* Bỏ nhạc nền bằng AI, chạy trong worker để trang không bị đứng */
+    function boNhac(moHinh) {
+      const goc = ban.goc.kenh, t0 = Date.now(), nut = [...kq.querySelectorAll("[data-ai]")];
+      let buoc = "Đang chuẩn bị, lần đầu phải tải mô hình khoảng 45 MB";
+      const dongHo = setInterval(() => noi(`${buoc}… ${Math.round((Date.now() - t0) / 1000)} giây`), 1000);
+      const xong = (t, loi) => { clearInterval(dongHo); tho?.terminate(); tho = null; nut.forEach(n => n.disabled = false); noi(t, loi); };
+      nut.forEach(n => n.disabled = true); noi(buoc + "…"); tho?.terminate();
+      try { tho = new Worker("vendor/tach-ai.js", { type: "module" }); } catch { return xong("Trình duyệt này không chạy được AI. Thử Chrome hoặc Edge trên máy tính.", true); }
+      const cua = tho;
+      cua.onerror = () => cua === tho && xong("Máy không đủ sức chạy AI hoặc không tải được mô hình. Thử lại trên máy tính.", true);
+      cua.onmessage = ({ data: d }) => {
+        if (cua !== tho) return clearInterval(dongHo);
+        if (d.tong) { buoc = `AI đang bỏ nhạc nền, phần ${d.phan}/${d.tong}`; return; }
+        if (d.loi) { console.warn("tach-ai:", d.loi); return xong(/fetch|network|load failed/i.test(d.loi) ? "Không tải được mô hình AI. Kiểm tra mạng rồi thử lại." : "AI không xử lý được file này. Thử lại trên máy tính.", true); }
+        for (const [k, v] of Object.entries(d.ra)) ban[k] = { kenh: v };
+        xong(`Xong sau ${Math.round((Date.now() - t0) / 1000)} giây. Đang xem bản chỉ còn hiệu ứng.`); hien("sfx");
+      };
+      cua.postMessage({ kenh: goc, moHinh });
+    }
+
+    function hien(b) {
+      const x = ban[b], { laMp3 } = x; kenh = x.kenh; db = doTo(kenh);
+      const blob = x.blob || (x.blob = mp3(kenh)), duoi = b === "goc" ? "" : " - " + TEN_BAN[b].toLowerCase(), san = laMp3 || b !== "goc", co = Object.keys(ban).length > 1;
       if (loa) URL.revokeObjectURL(loa); loa = URL.createObjectURL(blob);
-      const n = tuDong(db); ds = timDoan(db, n); noi("");
+      const n = tuDong(db); ds = timDoan(db, n);
       kq.hidden = false;
       kq.innerHTML = `<h3></h3><audio controls></audio><div class="tt-hang"><button class="tai" data-a="goc">⬇ Tải MP3 cả bài</button></div>
+        <h3>Bỏ nhạc nền bằng AI</h3>${co ? `<div class="tt-hang" role="group" aria-label="Chọn bản để nghe và cắt">${Object.keys(ban).map(k => `<button data-ban="${k}" aria-pressed="${k === b}">${TEN_BAN[k]}</button>`).join("")}</div>`
+          : `<p class="tt-goi">Reel có nhạc hoặc giọng nói đè lên thì bấm nút này trước khi tách. AI chạy ngay trên máy bạn, không gửi file đi đâu. Nên dùng máy tính, điện thoại dễ thiếu bộ nhớ.</p>
+        <div class="tt-hang"><button class="tai" data-ai="mrx">✨ Bỏ nhạc nền</button><button data-ai="tiger">Kỹ hơn, chậm hơn nhiều</button></div>`}
         <h3>Tách từng tiếng</h3><canvas class="tt-song" height="72" aria-hidden="true"></canvas>
         <label class="tt-nhay">Độ nhạy <input type="range" min="-60" max="-10" step="1" value="${n}"><span></span></label>
         <p class="tt-goi">Tiếng dính vào nhau: kéo sang phải. Bị cắt vụn: kéo sang trái.</p>
         <ul class="tt-ds"></ul>
         <form class="tt-them"><span>Tự thêm đoạn, tính bằng giây:</span><input name="a" inputmode="decimal" placeholder="từ 1,2" aria-label="Từ giây" required><input name="b" inputmode="decimal" placeholder="đến 1,9" aria-label="Đến giây" required><button>Thêm</button></form>
         <div class="tt-hang"><button class="tai" data-a="zip">⬇ Tải các tiếng đã chọn (.zip)</button></div>`;
-      kq.querySelector("h3").textContent = ten; kq.querySelector("audio").src = loa;
-      kq.querySelector('[data-a="goc"]').onclick = async () => { if (laMp3) taiVe(blob, ten + ".mp3"); else { noi("Đang đổi sang MP3…"); await new Promise(r => setTimeout(r, 30)); taiVe(mp3(kenh), ten + ".mp3"); noi(""); } };
+      kq.querySelector("h3").textContent = ten + duoi; kq.querySelectorAll("[data-ai]").forEach(n => n.onclick = () => boNhac(n.dataset.ai)); kq.querySelectorAll("[data-ban]").forEach(n => n.onclick = () => hien(n.dataset.ban)); kq.querySelector("audio").src = loa;
+      kq.querySelector('[data-a="goc"]').onclick = async () => { if (san) taiVe(blob, ten + duoi + ".mp3"); else { noi("Đang đổi sang MP3…"); await new Promise(r => setTimeout(r, 30)); taiVe(mp3(kenh), ten + ".mp3"); noi(""); } };
       const keo = kq.querySelector('[type="range"]'); keo.oninput = () => { ds = timDoan(db, +keo.value); ve(); };
       const th = kq.querySelector(".tt-them"); th.onsubmit = v => {
         v.preventDefault(); const a = docGio(th.a.value), z = docGio(th.b.value), dai = kenh[0].length / RATE;
@@ -128,7 +158,7 @@ const TAI_TIENG = (() => {
     function ve() {
       const dai = kenh[0].length / RATE, keo = kq.querySelector('[type="range"]');
       kq.querySelector(".tt-nhay span").textContent = `${ds.length} tiếng`;
-      kq.querySelector(".tt-goi").textContent = ds.length > 1 ? "Tiếng dính vào nhau: kéo sang phải. Bị cắt vụn: kéo sang trái." : "Chỉ thấy một đoạn dài: có nhạc nền hoặc giọng nói liên tục. Kéo Độ nhạy sang phải, hoặc nghe rồi tự thêm đoạn bên dưới.";
+      kq.querySelector(".tt-goi").textContent = ds.length > 1 ? "Tiếng dính vào nhau: kéo sang phải. Bị cắt vụn: kéo sang trái." : "Chỉ thấy một đoạn dài: có nhạc nền hoặc giọng nói liên tục. Bỏ nhạc nền bằng AI trước, kéo Độ nhạy sang phải, hoặc nghe rồi tự thêm đoạn bên dưới.";
       kq.querySelector(".tt-ds").innerHTML = ds.map((d, i) => `<li data-i="${i}"><input type="checkbox" checked aria-label="Chọn tiếng ${i + 1}"><button type="button" class="tt-nghe" aria-label="Nghe tiếng ${i + 1}">▶</button><input type="text" value="sfx-${String(i + 1).padStart(2, "0")}" aria-label="Tên file" maxlength="50"><small>${so(d[0])} s, dài ${so(d[1] - d[0])} s</small><button type="button" class="tt-tai1" aria-label="Tải tiếng ${i + 1}">⬇</button></li>`).join("");
       const c = kq.querySelector("canvas"), W = c.width = Math.max(280, c.clientWidth) * 2, H = c.height = 144, g = c.getContext("2d"), mau = getComputedStyle(e);
       g.fillStyle = mau.getPropertyValue("--chip"); for (const [a, b] of ds) g.fillRect(a / dai * W, 0, Math.max(2, (b - a) / dai * W), H);
