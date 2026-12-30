@@ -106,8 +106,9 @@ const TAI_TIENG = (() => {
       const goc = ban.goc.kenh, t0 = Date.now(), nut = [...kq.querySelectorAll("[data-ai]")];
       let buoc = "Đang chuẩn bị, lần đầu phải tải mô hình khoảng 45 MB";
       const dongHo = setInterval(() => noi(`${buoc}… ${Math.round((Date.now() - t0) / 1000)} giây`), 1000);
-      const xong = (t, loi) => { clearInterval(dongHo); tho?.terminate(); tho = null; nut.forEach(n => n.disabled = false); noi(t, loi); };
-      nut.forEach(n => n.disabled = true); noi(buoc + "…"); tho?.terminate();
+      const xong = (t, loi) => { clearInterval(dongHo); tho?.terminate(); tho = null; dung.remove(); nut.forEach(n => n.disabled = false); noi(t, loi); };
+      const dung = Object.assign(document.createElement("button"), { textContent: "Dừng", onclick: () => xong("Đã dừng.") });
+      nut.forEach(n => n.disabled = true); nut[0].after(dung); noi(buoc + "…"); tho?.terminate();
       try { tho = new Worker("vendor/tach-ai.js", { type: "module" }); } catch { return xong("Trình duyệt này không chạy được AI. Thử Chrome hoặc Edge trên máy tính.", true); }
       const cua = tho;
       cua.onerror = () => cua === tho && xong("Máy không đủ sức chạy AI hoặc không tải được mô hình. Thử lại trên máy tính.", true);
@@ -130,7 +131,7 @@ const TAI_TIENG = (() => {
       kq.innerHTML = `<h3></h3><audio controls></audio><div class="tt-hang"><button class="tai" data-a="goc">⬇ Tải MP3 cả bài</button></div>
         <h3>Bỏ nhạc nền bằng AI</h3>${co ? `<div class="tt-hang" role="group" aria-label="Chọn bản để nghe và cắt">${Object.keys(ban).map(k => `<button data-ban="${k}" aria-pressed="${k === b}">${TEN_BAN[k]}</button>`).join("")}</div>`
           : `<p class="tt-ai">Reel có nhạc hoặc giọng nói đè lên thì bấm nút này trước khi tách. AI chạy ngay trên máy bạn, không gửi file đi đâu. Nên dùng máy tính, điện thoại dễ thiếu bộ nhớ.</p>`}
-        <div class="tt-hang">${co ? "" : `<button class="tai" data-ai="mrx">✨ Bỏ nhạc nền</button>`}<button data-ai="tiger">${co ? "Còn lẫn nhạc? Làm lại kỹ hơn" : "Kỹ hơn, chậm hơn nhiều"}</button></div>
+        <div class="tt-hang">${co ? `<button data-ai="tiger">Còn lẫn nhạc? Làm kỹ hơn, có thể mất hơn 20 phút</button>` : `<button class="tai" data-ai="mrx">✨ Bỏ nhạc nền</button>`}</div>
         <h3>Tách từng tiếng</h3><canvas class="tt-song" height="72" aria-hidden="true"></canvas>
         <label class="tt-nhay">Độ nhạy <input type="range" min="-60" max="-10" step="1" value="${n}"><span></span></label>
         <p class="tt-goi">Tiếng dính vào nhau: kéo sang phải. Bị cắt vụn: kéo sang trái.</p>
