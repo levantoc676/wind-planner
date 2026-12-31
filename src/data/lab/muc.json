@@ -154,5 +154,41 @@
     "Sai thứ tự"
    ]
   ]
+ },
+ {
+  "id": "upload-file-lon-s3",
+  "ten": "Upload file lớn lên S3",
+  "nhom": "Backend Java",
+  "mo": "File vài GB, mạng rớt ở 95%, server hết RAM. Đi từ upload qua server đến chia phần, tải tiếp, dọn rác và kiểm tra file.",
+  "th": [
+   [
+    1,
+    "Đọc cả file vào bộ nhớ"
+   ],
+   [
+    2,
+    "Đọc tới đâu gửi tới đó"
+   ],
+   [
+    3,
+    "Link ký sẵn"
+   ],
+   [
+    4,
+    "Chia file thành nhiều phần"
+   ],
+   [
+    5,
+    "Đóng trình duyệt rồi tải tiếp"
+   ],
+   [
+    6,
+    "Dọn phần tải dở"
+   ],
+   [
+    7,
+    "Kiểm tra file trước khi dùng"
+   ]
+  ]
  }
 ]
